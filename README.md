@@ -1,3 +1,76 @@
 # Mariya Peeva PMU Studio
 
-Company website for a permanent make-up (microblading) studio. Work in progress.
+Фирмен сайт за студио за перманентен грим (микроблейдинг, пудрови вежди, акварелни устни, очна линия)
+с онлайн записване на час. Изграден по дизайна от Figma – страница **„Вариант 3 — Коментари на клиента“**
+(desktop 1440 + mobile 390, светла и тъмна тема).
+
+| Desktop (светла)                        | Desktop (тъмна)                        | Mobile (светла)                        | Mobile (тъмна)                        |
+| --------------------------------------- | -------------------------------------- | -------------------------------------- | ------------------------------------- |
+| ![](docs/screenshots/desktop-light.jpg) | ![](docs/screenshots/desktop-dark.jpg) | ![](docs/screenshots/mobile-light.jpg) | ![](docs/screenshots/mobile-dark.jpg) |
+
+## Архитектура
+
+```
+frontend/   Vite + TypeScript (без framework), чист CSS с design tokens, self-hosted шрифтове
+backend/    Node 22 + Express 5 + TypeScript, SQLite (node:sqlite), zod валидация, helmet, rate limit
+e2e/        Playwright тестове (desktop + mobile), axe-core проверки за достъпност
+.github/    GitHub Actions: lint, typecheck, unit/API тестове, E2E, Lighthouse
+```
+
+В production backend-ът сервира готовия frontend (`frontend/dist`) и API-то на един порт.
+
+### API
+
+| Метод | Път                          | Описание                                                                        |
+| ----- | ---------------------------- | ------------------------------------------------------------------------------- |
+| GET   | `/api/health`                | Health check (200 / 503 ако базата не отговаря)                                 |
+| GET   | `/api/services`              | Списък с услуги и цени (EUR)                                                    |
+| GET   | `/api/slots?date=YYYY-MM-DD` | Свободни часове за дата (422 при невалидна/минала/неделя/твърде далечна дата)   |
+| GET   | `/api/slots/next`            | Първият свободен час (за мобилната лента „Свободен час“)                        |
+| POST  | `/api/bookings`              | Нова заявка → 201; 409 зает час; 415 не-JSON; 422 грешни полета; 429 rate limit |
+| GET   | `/api/bookings`              | Списък заявки за администратор (`Authorization: Bearer $ADMIN_TOKEN`)           |
+
+Грешките са в единен формат: `{ "error": { "code", "message", "fields?" } }`.
+
+**Правила за записване:** понеделник–събота, часове 09:00 / 10:30 / 13:00 / 15:30 / 17:00, от утре до 60 дни напред
+(часова зона Europe/Sofia). Един активен запис на час – гарантирано от уникален индекс в базата.
+
+**Сигурност:** CSP без inline скриптове, HSTS (production), nosniff, frame-ancestors none, лимит 10 KB на тялото,
+rate limit на POST, honeypot срещу ботове, само JSON (защита от CSRF чрез форми), параметризирани заявки,
+логове без лични данни. Известяване по имейл чрез Resend (по избор, през `RESEND_API_KEY`).
+
+## Локална разработка
+
+```bash
+nvm use            # Node 22
+npm ci
+cp .env.example .env
+npm run dev        # backend :3000 + Vite :5173 (proxy към /api)
+```
+
+Production билд: `npm run build && npm start` → http://localhost:3000
+
+## Тестове
+
+| Команда              | Какво проверява                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npm run lint`       | Prettier                                                                                                |
+| `npm run typecheck`  | TypeScript (frontend, backend, e2e)                                                                     |
+| `npm test`           | Unit + API тестове (Vitest + Supertest), coverage праг 90% за backend                                   |
+| `npm run test:e2e`   | Playwright, desktop 1440 и Pixel 7: потоци, axe (WCAG 2.1 AA) светла/тъмна тема, без хоризонтален скрол |
+| `npm run lighthouse` | Lighthouse CI: a11y ≥ 95, SEO ≥ 90, best practices ≥ 90 (грешка), performance ≥ 85 (предупреждение)     |
+
+E2E изисква билд (`npm run build`) – тестовете вдигат production сървъра с база в паметта.
+
+## Конфигурация
+
+Вижте [`.env.example`](.env.example). При билд `VITE_SITE_URL` задава домейна за canonical, Open Graph, sitemap и robots.
+
+## Placeholder съдържание (за потвърждение от студиото)
+
+- Телефон `+359 888 000 000`, адрес „ул. Примерна 12“, работно време, домейн `example.com`
+- Цени и продължителности на процедурите (в евро)
+- Статистики (1 200+ клиентки, 8 г., 4.9 ★, 240+ отзива) и трите отзива – от дизайна
+- Снимките „Преди/След“ и на услугите са градиенти до получаване на реални снимки
+- Линкове към Instagram / Facebook / TikTok, Google Maps
+- Отговорите на ЧЗВ (без първия) и текстът на политиката за поверителност

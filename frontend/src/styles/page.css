@@ -1,0 +1,40 @@
+.page {
+  padding-block: clamp(48px, 8vw, 96px);
+}
+.page .container {
+  max-width: 860px;
+}
+.page h1 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--fs-h2);
+  line-height: 1.1;
+  margin-bottom: 24px;
+}
+.page h2 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 1.5rem;
+  margin: 32px 0 12px;
+}
+.page p,
+.page li {
+  color: var(--muted);
+  line-height: 1.75;
+}
+.page p + p {
+  margin-top: 12px;
+}
+.page ul {
+  padding-left: 20px;
+}
+.page .btn {
+  margin-top: 32px;
+}
+.notice {
+  padding: 14px 18px;
+  border-radius: var(--r-sm);
+  background: var(--bg-tint);
+  border: 1px dashed var(--line-2);
+  color: var(--ink) !important;
+}
