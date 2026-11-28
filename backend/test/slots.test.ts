@@ -4,6 +4,7 @@ import {
   addDays,
   checkBookableDate,
   freeSlots,
+  isSlotFree,
   isSlotTime,
   isSunday,
   parseIsoDate,
@@ -78,8 +79,22 @@ describe('slot times', () => {
     expect(isSlotTime('10:30')).toBe(true);
     expect(isSlotTime('10:31')).toBe(false);
   });
-  it('returns free slots in order', () => {
-    expect(freeSlots(['10:30', '17:00'])).toEqual(['09:00', '13:00', '15:30']);
-    expect(freeSlots([])).toHaveLength(5);
+  it('returns all slots for short appointments on an empty day', () => {
+    expect(freeSlots(30, [])).toEqual(['09:00', '10:30', '13:00', '15:30', '17:00']);
+  });
+  it('excludes slots that would end after closing time (19:00)', () => {
+    expect(freeSlots(150, [])).toEqual(['09:00', '10:30', '13:00', '15:30']); // 17:00 + 2,5 ч. = 19:30
+    expect(isSlotFree('17:00', 120, [])).toBe(true); // ends exactly at 19:00
+  });
+  it('blocks slots that overlap an existing longer appointment', () => {
+    const existing = [{ time: '09:00', durationMinutes: 150 }]; // 09:00–11:30
+    expect(isSlotFree('10:30', 30, existing)).toBe(false);
+    expect(isSlotFree('13:00', 150, existing)).toBe(true);
+    expect(freeSlots(30, existing)).toEqual(['13:00', '15:30', '17:00']);
+  });
+  it('blocks a long appointment that would run into a later one', () => {
+    const existing = [{ time: '10:30', durationMinutes: 30 }]; // 10:30–11:00
+    expect(isSlotFree('09:00', 150, existing)).toBe(false); // 09:00–11:30 overlaps
+    expect(isSlotFree('09:00', 90, existing)).toBe(true); // 09:00–10:30 touches, no overlap
   });
 });

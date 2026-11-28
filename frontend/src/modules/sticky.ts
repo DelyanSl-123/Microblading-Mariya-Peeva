@@ -1,6 +1,6 @@
 import { api } from './api.ts';
 import type { BookingController } from './booking.ts';
-import { isoLocal, slotLabel } from './format.ts';
+import { slotLabel, studioToday } from './format.ts';
 
 /** Mobile sticky bar showing the next free slot; hidden while the booking section is visible. */
 export function initStickyCta(booking: BookingController | null, root: Document = document): void {
@@ -14,7 +14,7 @@ export function initStickyCta(booking: BookingController | null, root: Document 
   api
     .nextSlot()
     .then((slot) => {
-      text.textContent = slotLabel(slot.date, slot.time, isoLocal(new Date()));
+      text.textContent = slotLabel(slot.date, slot.time, studioToday());
       link.setAttribute('aria-label', `Запази свободния час ${text.textContent}`);
       link.addEventListener('click', () => void booking?.preselect(slot.date, slot.time));
       bar.hidden = false;

@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { BookingInput } from './lib/validation.ts';
+import { isSlotFree, type Appointment } from './lib/slots.ts';
 
 export interface BookingRow {
   id: string;
@@ -44,14 +45,24 @@ export function openDatabase(path: string) {
     `INSERT INTO bookings (id, name, phone, service, date, time, message, status, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
   );
-  const takenOn = db.prepare(`SELECT time FROM bookings WHERE date = ? AND status <> 'cancelled'`);
+  const takenOn = db.prepare(
+    `SELECT time, service FROM bookings WHERE date = ? AND status <> 'cancelled'`,
+  );
   const takenBetween = db.prepare(
-    `SELECT date, time FROM bookings WHERE date >= ? AND date <= ? AND status <> 'cancelled'`,
+    `SELECT date, time, service FROM bookings WHERE date >= ? AND date <= ? AND status <> 'cancelled'`,
   );
   const list = db.prepare(`SELECT * FROM bookings ORDER BY date, time LIMIT ? OFFSET ?`);
 
   return {
-    createBooking(input: Omit<BookingInput, 'consent' | 'website'>, now = new Date()): BookingRow {
+    /**
+     * Inserts a booking unless it overlaps an existing one. The check and the insert run in one
+     * IMMEDIATE transaction, so two requests can never both take overlapping time.
+     */
+    createBooking(
+      input: Omit<BookingInput, 'consent' | 'website'>,
+      durationOf: (serviceId: string) => number,
+      now = new Date(),
+    ): BookingRow {
       const row: BookingRow = {
         id: randomUUID(),
         name: input.name,
@@ -63,7 +74,13 @@ export function openDatabase(path: string) {
         status: 'pending',
         created_at: now.toISOString(),
       };
+      db.exec('BEGIN IMMEDIATE');
       try {
+        const existing: Appointment[] = (
+          takenOn.all(row.date) as { time: string; service: string }[]
+        ).map((r) => ({ time: r.time, durationMinutes: durationOf(r.service) }));
+        if (!isSlotFree(row.time, durationOf(row.service), existing))
+          throw new SlotTakenError('Slot overlaps');
         insert.run(
           row.id,
           row.name,
@@ -74,7 +91,10 @@ export function openDatabase(path: string) {
           row.message,
           row.created_at,
         );
+        db.exec('COMMIT');
       } catch (err) {
+        db.exec('ROLLBACK');
+        if (err instanceof SlotTakenError) throw err;
         if (err instanceof Error && /UNIQUE constraint failed/.test(err.message)) {
           throw new SlotTakenError('Slot already taken');
         }
@@ -82,11 +102,12 @@ export function openDatabase(path: string) {
       }
       return row;
     },
-    takenTimes(date: string): string[] {
-      return (takenOn.all(date) as { time: string }[]).map((r) => r.time);
+    /** Active bookings (time + service) on a date. */
+    bookedOn(date: string): { time: string; service: string }[] {
+      return takenOn.all(date) as { time: string; service: string }[];
     },
-    takenBetween(from: string, to: string): { date: string; time: string }[] {
-      return takenBetween.all(from, to) as { date: string; time: string }[];
+    bookedBetween(from: string, to: string): { date: string; time: string; service: string }[] {
+      return takenBetween.all(from, to) as { date: string; time: string; service: string }[];
     },
     listBookings(limit = 100, offset = 0): BookingRow[] {
       return list.all(limit, offset) as unknown as BookingRow[];

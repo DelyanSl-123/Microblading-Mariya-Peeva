@@ -57,8 +57,40 @@ export function isSlotTime(value: string): value is SlotTime {
   return (SLOT_TIMES as readonly string[]).includes(value);
 }
 
-/** Returns the slot times still free given the times already taken on that date. */
-export function freeSlots(taken: readonly string[]): SlotTime[] {
-  const set = new Set(taken);
-  return SLOT_TIMES.filter((t) => !set.has(t));
+/** Studio closing time: an appointment must end by then. */
+export const CLOSING_TIME = '19:00';
+/** Duration used when the visitor has not chosen a service yet. */
+export const DEFAULT_DURATION_MINUTES = 30;
+
+export interface Appointment {
+  time: string;
+  durationMinutes: number;
+}
+
+export function toMinutes(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
+}
+
+/**
+ * A slot is free when an appointment of `durationMinutes` starting at `time`
+ * ends by closing time and does not overlap any existing appointment.
+ */
+export function isSlotFree(
+  time: string,
+  durationMinutes: number,
+  existing: readonly Appointment[],
+): boolean {
+  const start = toMinutes(time);
+  const end = start + durationMinutes;
+  if (end > toMinutes(CLOSING_TIME)) return false;
+  return existing.every((a) => {
+    const s = toMinutes(a.time);
+    return end <= s || start >= s + a.durationMinutes;
+  });
+}
+
+/** Slot times still free for an appointment of the given duration. */
+export function freeSlots(durationMinutes: number, existing: readonly Appointment[]): SlotTime[] {
+  return SLOT_TIMES.filter((t) => isSlotFree(t, durationMinutes, existing));
 }
