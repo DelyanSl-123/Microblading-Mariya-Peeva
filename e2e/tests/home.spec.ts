@@ -56,6 +56,21 @@ test.describe('Home page', () => {
     }
   });
 
+  test('result and service photos load (Figma 3.1 photos)', async ({ page }) => {
+    await page.goto('/');
+    const imgs = page.locator('#results .compare__img img, #services .service-card__img img');
+    // 4 brow before/after pairs + 4 service cards.
+    await expect(imgs).toHaveCount(12);
+    for (const img of await imgs.all()) {
+      await img.scrollIntoViewIfNeeded();
+      await expect(img).toHaveAttribute('loading', 'lazy');
+      await expect(img).toHaveAttribute('alt', /\S{3,}/);
+      await expect
+        .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+  });
+
   test('hero CTA scrolls to the booking form', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: /Запази консултация/ }).click();

@@ -381,6 +381,17 @@
   position: absolute;
   inset: 0;
 }
+/* Photo variant: <picture> fills the slider, the image is cropped to cover it. */
+.compare__img img,
+.service-card__img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.compare__img img {
+  object-position: 50% 58%;
+}
 .compare__img--before {
   background: var(--ph-b);
 }
@@ -521,12 +532,12 @@
 .service-card__photo {
   position: relative;
   height: 300px;
-}
-.service-card__photo--a {
+  overflow: hidden;
   background: var(--ph-a);
 }
-.service-card__photo--b {
-  background: var(--ph-b);
+.service-card__img {
+  position: absolute;
+  inset: 0;
 }
 .service-card__body {
   display: flex;
