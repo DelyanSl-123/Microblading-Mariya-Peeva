@@ -1265,6 +1265,22 @@ a.contacts__value:hover {
   padding-top: 28px;
   font-size: var(--fs-small);
 }
+.site-footer__credit {
+  flex-basis: 100%;
+  margin-top: 4px;
+}
+.site-footer__bottom .site-footer__credit a {
+  display: inline-block;
+  padding: 12px 0;
+  margin: -12px 0;
+  color: var(--on-dark);
+  text-decoration: underline;
+  text-decoration-color: var(--line-dark);
+  text-underline-offset: 3px;
+}
+.site-footer__bottom .site-footer__credit a:hover {
+  text-decoration-color: currentColor;
+}
 @media (max-width: 1023px) {
   .site-footer__top {
     flex-direction: column;
