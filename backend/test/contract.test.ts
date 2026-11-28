@@ -12,7 +12,9 @@ const html = readFileSync(
 describe('frontend ↔ backend contract', () => {
   it('the booking form offers exactly the services the API accepts', () => {
     const select = html.match(/<select[^>]*id="bf-service"[\s\S]*?<\/select>/)?.[0] ?? '';
+    // the empty placeholder option forces an explicit choice and is not a service
     const values = [...select.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
+    expect(select).toMatch(/<option value="" disabled selected>/);
     expect(values).toEqual(SERVICE_IDS);
   });
 

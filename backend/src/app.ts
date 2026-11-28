@@ -2,21 +2,23 @@ import express, { type ErrorRequestHandler, type Request } from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import type { Config } from './config.ts';
 import { SlotTakenError, type Database } from './db.ts';
 import { HttpError } from './lib/errors.ts';
 import type { Logger } from './lib/logger.ts';
 import type { Mailer } from './lib/mailer.ts';
-import { SERVICES } from './lib/services.ts';
+import { SERVICES, findService } from './lib/services.ts';
 import {
   BOOKING_HORIZON_DAYS,
+  DEFAULT_DURATION_MINUTES,
   SLOT_TIMES,
   addDays,
   checkBookableDate,
   freeSlots,
   studioToday,
+  type Appointment,
 } from './lib/slots.ts';
 import { bookingSchema, fieldErrors } from './lib/validation.ts';
 
@@ -41,6 +43,23 @@ function safeEqual(a: string, b: string): boolean {
   const bb = Buffer.from(b);
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
+
+const durationOf = (serviceId: string) =>
+  findService(serviceId)?.durationMinutes ?? DEFAULT_DURATION_MINUTES;
+
+/** Optional `service` query parameter → appointment duration; 422 for an unknown service. */
+function requestedDuration(value: unknown): number {
+  if (value === undefined || value === '') return DEFAULT_DURATION_MINUTES;
+  const service = typeof value === 'string' ? findService(value) : undefined;
+  if (!service)
+    throw new HttpError(422, 'invalid_service', 'Непозната услуга.', {
+      service: 'Непозната услуга.',
+    });
+  return service.durationMinutes;
+}
+
+const toAppointments = (rows: { time: string; service: string }[]): Appointment[] =>
+  rows.map((r) => ({ time: r.time, durationMinutes: durationOf(r.service) }));
 
 export function createApp({ config, db, logger, mailer, now = () => new Date() }: AppDeps) {
   const app = express();
@@ -108,18 +127,22 @@ export function createApp({ config, db, logger, mailer, now = () => new Date() }
         date: DATE_MESSAGES[check.reason],
       });
     }
-    const free = new Set(freeSlots(db.takenTimes(date)));
+    const duration = requestedDuration(req.query.service);
+    const free = new Set(freeSlots(duration, toAppointments(db.bookedOn(date))));
     res.json({ date, slots: SLOT_TIMES.map((time) => ({ time, available: free.has(time) })) });
   });
 
-  api.get('/slots/next', (_req, res) => {
+  api.get('/slots/next', (req, res) => {
+    const duration = requestedDuration(req.query.service);
     const today = studioToday(now());
     const from = addDays(today, 1);
     const to = addDays(today, BOOKING_HORIZON_DAYS);
-    const taken = new Set(db.takenBetween(from, to).map((r) => `${r.date} ${r.time}`));
+    const byDate = new Map<string, { time: string; service: string }[]>();
+    for (const r of db.bookedBetween(from, to))
+      byDate.set(r.date, [...(byDate.get(r.date) ?? []), r]);
     for (let d = from; d <= to; d = addDays(d, 1)) {
       if (!checkBookableDate(d, today).ok) continue;
-      const time = SLOT_TIMES.find((t) => !taken.has(`${d} ${t}`));
+      const [time] = freeSlots(duration, toAppointments(byDate.get(d) ?? []));
       if (time) return void res.json({ date: d, time });
     }
     throw new HttpError(404, 'no_slots', 'Няма свободни часове в следващите седмици.');
@@ -130,6 +153,8 @@ export function createApp({ config, db, logger, mailer, now = () => new Date() }
     limit: config.bookingRateLimit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    // Only successful bookings count, so typos (422) or a taken slot (409) never lock a client out.
+    skipFailedRequests: true,
     handler: (_req, res) => {
       res.status(429).json({
         error: { code: 'rate_limited', message: 'Твърде много заявки. Опитай отново по-късно.' },
@@ -172,7 +197,7 @@ export function createApp({ config, db, logger, mailer, now = () => new Date() }
         throw new HttpError(422, 'validation_failed', 'Моля, провери въведените данни.', errors);
       }
       try {
-        const booking = db.createBooking(parsed.data, now());
+        const booking = db.createBooking(parsed.data, durationOf, now());
         logger.info('booking.created', {
           bookingId: booking.id,
           service: booking.service,
@@ -188,9 +213,14 @@ export function createApp({ config, db, logger, mailer, now = () => new Date() }
         });
       } catch (err) {
         if (err instanceof SlotTakenError) {
-          throw new HttpError(409, 'slot_taken', 'Този час току-що беше зает. Моля, избери друг.', {
-            time: 'Този час вече е зает.',
-          });
+          throw new HttpError(
+            409,
+            'slot_taken',
+            'Този час вече е зает или се застъпва с друга процедура. Моля, избери друг.',
+            {
+              time: 'Този час не е свободен за избраната услуга.',
+            },
+          );
         }
         throw err;
       }
@@ -219,7 +249,8 @@ export function createApp({ config, db, logger, mailer, now = () => new Date() }
       express.static(config.staticDir, {
         index: 'index.html',
         setHeaders(res, path) {
-          if (path.includes(`${join('assets', '')}`))
+          // Only hashed build files directly under <staticDir>/assets are immutable.
+          if (relative(config.staticDir, path).startsWith(`assets${sep}`))
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           else res.setHeader('Cache-Control', 'public, max-age=300');
         },
@@ -252,6 +283,11 @@ export function createApp({ config, db, logger, mailer, now = () => new Date() }
       return void res
         .status(413)
         .json({ error: { code: 'payload_too_large', message: 'Заявката е твърде голяма.' } });
+    }
+    if (typeof e.status === 'number' && e.status >= 400 && e.status < 500) {
+      return void res
+        .status(e.status)
+        .json({ error: { code: 'bad_request', message: 'Невалидна заявка.' } });
     }
     logger.error('request.failed', {
       method: req.method,

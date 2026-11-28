@@ -1,5 +1,5 @@
 import { api, ApiError } from './api.ts';
-import { addDaysIso, isoLocal, shortDate } from './format.ts';
+import { addDaysIso, shortDate, studioToday } from './format.ts';
 import { validateBooking, type BookingFormValues } from './validate.ts';
 
 const FIELD_IDS: Record<string, string> = {
@@ -24,6 +24,7 @@ export function initBooking(root: Document = document): BookingController | null
   if (!form || !success) return null;
 
   const dateInput = form.elements.namedItem('date') as HTMLInputElement;
+  const serviceSelect = form.elements.namedItem('service') as HTMLSelectElement;
   const slotsBox = form.querySelector<HTMLElement>('[data-slots]')!;
   const slotsDate = form.querySelector<HTMLElement>('[data-slots-date]')!;
   const status = form.querySelector<HTMLElement>('[data-form-status]')!;
@@ -31,7 +32,7 @@ export function initBooking(root: Document = document): BookingController | null
   const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
   const submitHtml = submitLabel.innerHTML;
 
-  const today = isoLocal(new Date());
+  const today = studioToday();
   dateInput.min = addDaysIso(today, 1);
   dateInput.max = addDaysIso(today, 60);
 
@@ -79,7 +80,7 @@ export function initBooking(root: Document = document): BookingController | null
     slotsDate.textContent = ` · ${shortDate(date)}`;
     renderSlotsMessage('Зареждане на свободните часове…');
     try {
-      const data = await api.slots(date);
+      const data = await api.slots(date, serviceSelect.value);
       if (req !== slotsRequest) return;
       const free = data.slots.filter((s) => s.available);
       if (!free.length) {
@@ -113,6 +114,12 @@ export function initBooking(root: Document = document): BookingController | null
   }
 
   dateInput.addEventListener('change', () => void loadSlots(dateInput.value));
+  // Availability depends on the procedure length, so refresh the slots when the service changes
+  // and keep the chosen time if it still fits.
+  serviceSelect.addEventListener('change', () => {
+    const checked = form.querySelector<HTMLInputElement>('input[name="time"]:checked');
+    if (dateInput.value) void loadSlots(dateInput.value, checked?.value);
+  });
 
   form.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;

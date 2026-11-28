@@ -64,6 +64,25 @@ describe('GET /api/slots', () => {
     expect(res.body.slots.find((s: { time: string }) => s.time === '10:30').available).toBe(false);
   });
 
+  it('takes the chosen service duration into account', async () => {
+    const { app } = makeApp();
+    await request(app)
+      .post('/api/bookings')
+      .send(validBooking({ time: '10:30', service: 'consultation' })); // 10:30–11:00
+    const res = await request(app).get(`/api/slots?date=${TOMORROW}&service=microblading`);
+    const free = res.body.slots
+      .filter((s: { available: boolean }) => s.available)
+      .map((s: { time: string }) => s.time);
+    // 09:00 + 2,5 ч. would run into 10:30; 10:30 is taken; 17:00 + 2,5 ч. ends after closing
+    expect(free).toEqual(['13:00', '15:30']);
+  });
+
+  it('rejects an unknown service with 422', async () => {
+    const { app } = makeApp();
+    const res = await request(app).get(`/api/slots?date=${TOMORROW}&service=botox`);
+    expect(res.status).toBe(422);
+  });
+
   it.each([
     ['', 'invalid'],
     ['?date=2026-02-31', 'invalid'],
@@ -87,27 +106,27 @@ describe('GET /api/slots/next', () => {
     expect(res.body).toEqual({ date: TOMORROW, time: '09:00' });
   });
 
-  it('skips taken slots', async () => {
+  it('skips taken and overlapping slots (microblading 09:00–11:30 also blocks 10:30)', async () => {
     const { app } = makeApp({ bookingRateLimit: 100 });
     await request(app)
       .post('/api/bookings')
       .send(validBooking({ time: '09:00' }));
     const res = await request(app).get('/api/slots/next');
-    expect(res.body).toEqual({ date: TOMORROW, time: '10:30' });
+    expect(res.body).toEqual({ date: TOMORROW, time: '13:00' });
   });
 
   it('returns 404 when everything is booked', async () => {
     const { app, db } = makeApp();
-    const spy = db.takenBetween;
-    db.takenBetween = (from, to) => {
-      const all: { date: string; time: string }[] = [];
+    const spy = db.bookedBetween;
+    db.bookedBetween = (from, to) => {
+      const all: { date: string; time: string; service: string }[] = [];
       for (const r of spy(from, to)) all.push(r);
       // pretend every slot is taken
       const d = new Date(`${from}T00:00:00Z`);
       for (let i = 0; i < 70; i++) {
         const iso = new Date(d.getTime() + i * 86400000).toISOString().slice(0, 10);
         for (const t of ['09:00', '10:30', '13:00', '15:30', '17:00'])
-          all.push({ date: iso, time: t });
+          all.push({ date: iso, time: t, service: 'consultation' });
       }
       return all;
     };
@@ -161,6 +180,34 @@ describe('POST /api/bookings', () => {
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('slot_taken');
     expect(res.body.error.fields.time).toBeTruthy();
+  });
+
+  it('returns 409 when the booking overlaps a longer procedure', async () => {
+    const { app, db } = makeApp();
+    expect(
+      (
+        await request(app)
+          .post('/api/bookings')
+          .send(validBooking({ time: '09:00' }))
+      ).status,
+    ).toBe(201);
+    const res = await request(app)
+      .post('/api/bookings')
+      .send(validBooking({ time: '10:30', service: 'consultation', name: 'Друга Клиентка' }));
+    expect(res.status).toBe(409);
+    expect(db.listBookings()).toHaveLength(1);
+  });
+
+  it('returns 409 when a long procedure would end after closing time', async () => {
+    const { app } = makeApp();
+    const res = await request(app)
+      .post('/api/bookings')
+      .send(validBooking({ time: '17:00', service: 'microblading' }));
+    expect(res.status).toBe(409);
+    const ok = await request(app)
+      .post('/api/bookings')
+      .send(validBooking({ time: '17:00', service: 'eyeliner' }));
+    expect(ok.status).toBe(201);
   });
 
   it('returns 422 with field errors for invalid input', async () => {
@@ -251,6 +298,31 @@ describe('POST /api/bookings', () => {
     expect(notified).toHaveLength(0);
   });
 
+  it('maps other body-parser client errors to 4xx, not 500', async () => {
+    const { app, logs } = makeApp();
+    const res = await request(app)
+      .post('/api/bookings')
+      .set('Content-Type', 'application/json; charset=latin1')
+      .send(JSON.stringify(validBooking()));
+    expect(res.status).toBe(415);
+    expect(res.body.error.code).toBe('bad_request');
+    expect(logs.join()).not.toContain('request.failed');
+  });
+
+  it('does not count failed attempts (422/409) towards the rate limit', async () => {
+    const { app } = makeApp({ bookingRateLimit: 2 });
+    for (let i = 0; i < 5; i++) {
+      expect(
+        (
+          await request(app)
+            .post('/api/bookings')
+            .send(validBooking({ phone: '1' }))
+        ).status,
+      ).toBe(422);
+    }
+    expect((await request(app).post('/api/bookings').send(validBooking())).status).toBe(201);
+  });
+
   it('rate-limits repeated requests with 429', async () => {
     const { app } = makeApp({ bookingRateLimit: 2 });
     await request(app)
@@ -312,5 +384,30 @@ describe('unknown routes', () => {
     const res = await request(app).get('/api/nope');
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('not_found');
+  });
+});
+
+describe('static files', () => {
+  it('caches only hashed files under /assets for a year, even if the deploy path contains "assets"', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const root = mkdtempSync(join(tmpdir(), 'assets-site-'));
+    mkdirSync(join(root, 'assets'));
+    writeFileSync(join(root, 'index.html'), '<!doctype html><title>x</title>');
+    writeFileSync(join(root, '404.html'), '<!doctype html><title>404</title>');
+    writeFileSync(join(root, 'assets', 'app-abc123.js'), 'console.log(1)');
+    const { app } = makeApp({ staticDir: root });
+
+    const html = await request(app).get('/');
+    expect(html.status).toBe(200);
+    expect(html.headers['cache-control']).toBe('public, max-age=300');
+
+    const js = await request(app).get('/assets/app-abc123.js');
+    expect(js.headers['cache-control']).toContain('immutable');
+
+    const missing = await request(app).get('/nope');
+    expect(missing.status).toBe(404);
+    expect(missing.text).toContain('404');
   });
 });

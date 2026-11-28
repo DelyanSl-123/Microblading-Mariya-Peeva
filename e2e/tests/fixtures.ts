@@ -37,17 +37,19 @@ export async function nextFreeSlot(page: Page): Promise<{ date: string; time: st
 }
 
 /**
- * A free slot that no parallel test will use: each project books on a different week.
+ * A free slot for `service` that no parallel test will use: each project searches its own 3-week window.
  */
 export async function isolatedFreeSlot(
   page: Page,
   projectIndex: number,
+  service: string,
 ): Promise<{ date: string; time: string }> {
   const first = await nextFreeSlot(page);
   const start = new Date(`${first.date}T12:00:00Z`);
-  for (let i = projectIndex * 7; i < projectIndex * 7 + 21; i++) {
+  // disjoint 21-day windows per project, so parallel projects never pick the same slot
+  for (let i = projectIndex * 21; i < projectIndex * 21 + 21; i++) {
     const d = new Date(start.getTime() + i * 86_400_000).toISOString().slice(0, 10);
-    const res = await page.request.get(`/api/slots?date=${d}`);
+    const res = await page.request.get(`/api/slots?date=${d}&service=${service}`);
     if (!res.ok()) continue;
     const free = (await res.json()).slots.find((s: { available: boolean }) => s.available);
     if (free) return { date: d, time: free.time };

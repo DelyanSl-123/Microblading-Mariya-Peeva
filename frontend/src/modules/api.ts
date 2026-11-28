@@ -42,8 +42,14 @@ export interface SlotsResponse {
 }
 
 export const api = {
-  slots: (date: string) => request<SlotsResponse>(`/api/slots?date=${encodeURIComponent(date)}`),
-  nextSlot: () => request<{ date: string; time: string }>('/api/slots/next'),
+  slots: (date: string, service = '') =>
+    request<SlotsResponse>(
+      `/api/slots?date=${encodeURIComponent(date)}${service ? `&service=${encodeURIComponent(service)}` : ''}`,
+    ),
+  nextSlot: (service = '') =>
+    request<{ date: string; time: string }>(
+      `/api/slots/next${service ? `?service=${encodeURIComponent(service)}` : ''}`,
+    ),
   createBooking: (payload: Record<string, unknown>) =>
     request<{ id: string | null; status: string; date: string; time: string }>('/api/bookings', {
       method: 'POST',

@@ -2,12 +2,15 @@ import { test, expect, isolatedFreeSlot, mockAllSlotsFree, nextFreeSlot } from '
 
 test.describe('Online booking', () => {
   test('shows validation errors for an empty form', async ({ page }) => {
+    const next = page.waitForResponse('**/api/slots/next');
     await page.goto('/#booking');
+    await next;
     await page.locator('#bf-date').fill('');
     await page.locator('#bf-date').dispatchEvent('change');
     await page.getByRole('button', { name: /Изпрати заявка/ }).click();
     await expect(page.locator('[data-error-for="name"]')).toHaveText('Моля, въведи име.');
     await expect(page.locator('[data-error-for="phone"]')).toHaveText('Моля, въведи телефон.');
+    await expect(page.locator('[data-error-for="service"]')).toHaveText('Моля, избери услуга.');
     await expect(page.locator('[data-error-for="date"]')).toHaveText('Моля, избери дата.');
     await expect(page.locator('[data-error-for="consent"]')).toContainText('съгласие');
     await expect(page.locator('#bf-name')).toHaveAttribute('aria-invalid', 'true');
@@ -39,7 +42,11 @@ test.describe('Online booking', () => {
   test('happy path: books a free slot, which then becomes unavailable', async ({
     page,
   }, testInfo) => {
-    const slot = await isolatedFreeSlot(page, testInfo.project.name === 'mobile' ? 1 : 0);
+    const slot = await isolatedFreeSlot(
+      page,
+      testInfo.project.name === 'mobile' ? 1 : 0,
+      'powder-brows',
+    );
     await page.goto('/#booking');
     await page.locator('#bf-name').fill('Тест Клиентка');
     await page.locator('#bf-phone').fill('0888 123 456');
@@ -82,6 +89,7 @@ test.describe('Online booking', () => {
     await page.goto('/#booking');
     await page.locator('#bf-name').fill('Мария');
     await page.locator('#bf-phone').fill('+359 888 000 001');
+    await page.locator('#bf-service').selectOption('microblading');
     await page.locator('#bf-date').fill(slot.date);
     await page.locator(`input[name="time"][value="${slot.time}"]`).check({ force: true });
     await page.getByLabel(/Съгласна съм/).check();
@@ -98,6 +106,7 @@ test.describe('Online booking', () => {
     await page.goto('/#booking');
     await page.locator('#bf-name').fill('Мария');
     await page.locator('#bf-phone').fill('0878123456');
+    await page.locator('#bf-service').selectOption('microblading');
     await page.locator('#bf-date').fill(slot.date);
     await page.locator(`input[name="time"][value="${slot.time}"]`).check({ force: true });
     await page.getByLabel(/Съгласна съм/).check();
