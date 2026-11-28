@@ -950,7 +950,7 @@
                 />
                 <label for="bf-consent">
                   Съгласна съм данните ми да се използват само за връзка относно записването (<a
-                    href="/privacy.html"
+                    href="%BASE_URL%privacy.html"
                     >поверителност</a
                   >).
                 </label>
@@ -985,6 +985,19 @@
               <button class="btn btn--outline-ink" type="button" data-booking-again>
                 Нова заявка
               </button>
+            </div>
+
+            <!-- Shown instead of the form when the site runs without the booking server (GitHub Pages) -->
+            <div class="booking-success booking-offline" hidden data-booking-offline>
+              <p class="booking-success__icon" aria-hidden="true">☎&#xFE0E;</p>
+              <h3 class="booking-form__title">Запиши се по телефона</h3>
+              <p>
+                Онлайн записването ще бъде активно съвсем скоро. Дотогава ми се обади или пиши — ще
+                намерим удобен час заедно.
+              </p>
+              <a class="btn btn--primary btn--block" href="tel:+359888000000"
+                >Обади се: +359 888 000 000</a
+              >
             </div>
           </div>
 
@@ -1072,8 +1085,8 @@
             <span class="hide-sm">Всички права запазени.</span>
           </p>
           <p class="hide-sm">
-            <a href="/privacy.html">Политика за поверителност</a> ·
-            <a href="/privacy.html#cookies">Бисквитки</a>
+            <a href="%BASE_URL%privacy.html">Политика за поверителност</a> ·
+            <a href="%BASE_URL%privacy.html#cookies">Бисквитки</a>
           </p>
         </div>
       </div>

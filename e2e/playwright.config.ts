@@ -1,10 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = Number(process.env.E2E_PORT ?? 4173);
-const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
+// E2E_PAGES=1 tests the static GitHub Pages build (no backend) served under its sub-path.
+const PAGES = !!process.env.E2E_PAGES;
+const PAGES_BASE = process.env.VITE_BASE ?? '/Microblading-Mariya-Peeva/';
+const PORT = Number(process.env.E2E_PORT ?? (PAGES ? 4174 : 4173));
+const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}${PAGES ? PAGES_BASE : ''}`;
 
 export default defineConfig({
   testDir: './tests',
+  ...(PAGES ? { testMatch: 'pages.spec.ts' } : { testIgnore: 'pages.spec.ts' }),
   outputDir: './test-results',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -30,17 +34,27 @@ export default defineConfig({
   // Runs the production build: backend serves the built frontend and the API on one port.
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : {
-        command: 'node --disable-warning=ExperimentalWarning backend/dist/server.js',
-        cwd: '..',
-        url: `${baseURL}/api/health`,
-        reuseExistingServer: !process.env.CI,
-        timeout: 30_000,
-        env: {
-          NODE_ENV: 'test',
-          PORT: String(PORT),
-          DATABASE_PATH: ':memory:',
-          BOOKING_RATE_LIMIT: '1000',
+    : PAGES
+      ? {
+          // Static preview of frontend/dist, like GitHub Pages serves it.
+          command: `npx vite preview --port ${PORT} --strictPort`,
+          cwd: '../frontend',
+          url: baseURL,
+          reuseExistingServer: !process.env.CI,
+          timeout: 30_000,
+          env: { VITE_BASE: PAGES_BASE },
+        }
+      : {
+          command: 'node --disable-warning=ExperimentalWarning backend/dist/server.js',
+          cwd: '..',
+          url: `${baseURL}/api/health`,
+          reuseExistingServer: !process.env.CI,
+          timeout: 30_000,
+          env: {
+            NODE_ENV: 'test',
+            PORT: String(PORT),
+            DATABASE_PATH: ':memory:',
+            BOOKING_RATE_LIMIT: '1000',
+          },
         },
-      },
 });

@@ -1,0 +1,65 @@
+import { test, expect, expectNoHorizontalScroll } from './fixtures';
+
+// Static GitHub Pages build: served under a sub-path and without the booking server.
+test.describe('GitHub Pages build', () => {
+  test('loads every asset from the sub-path and never calls the API', async ({ page }) => {
+    const failed: string[] = [];
+    const apiCalls: string[] = [];
+    page.on('response', (r) => {
+      if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`);
+    });
+    page.on('request', (r) => {
+      if (new URL(r.url()).pathname.includes('/api/')) apiCalls.push(r.url());
+    });
+
+    await page.goto('./');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('h1')).toBeVisible();
+
+    // All images in the page (lazy ones included) resolve.
+    await page.evaluate(() =>
+      document.querySelectorAll('img').forEach((img) => (img.loading = 'eager')),
+    );
+    await page.waitForLoadState('networkidle');
+    const broken = await page
+      .locator('img')
+      .evaluateAll((imgs) =>
+        (imgs as HTMLImageElement[])
+          .filter((i) => !i.complete || i.naturalWidth === 0)
+          .map((i) => i.src),
+      );
+    expect(broken).toEqual([]);
+
+    // Fonts and styles are applied (a missing stylesheet would leave the serif fallback).
+    const font = await page.locator('h1').evaluate((h) => getComputedStyle(h).fontFamily);
+    expect(font).toMatch(/Bona Nova/);
+    expect(await page.evaluate(() => document.fonts.check('16px "Ysabeau Office"'))).toBe(true);
+
+    expect(failed).toEqual([]);
+    expect(apiCalls).toEqual([]);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test('booking shows the call-us card instead of the form', async ({ page }) => {
+    await page.goto('./#booking');
+    await expect(page.locator('[data-booking-form]')).toBeHidden();
+    const card = page.locator('[data-booking-offline]');
+    await expect(card).toBeVisible();
+    await expect(card.getByRole('link', { name: /Обади се/ })).toHaveAttribute(
+      'href',
+      /^tel:\+359/,
+    );
+  });
+
+  test('links to the privacy page and back stay inside the sub-path', async ({ page }) => {
+    await page.goto('./');
+    // The footer link is hidden on mobile, so follow its href the way a browser would.
+    const href = await page.locator('footer a[href$="privacy.html"]').first().getAttribute('href');
+    expect(href).toBe('/Microblading-Mariya-Peeva/privacy.html');
+    await page.goto(href!);
+    await expect(page).toHaveURL(/\/Microblading-Mariya-Peeva\/privacy\.html$/);
+    await expect(page.locator('h1')).toBeVisible();
+    await page.getByRole('link', { name: 'Към началото' }).click();
+    await expect(page).toHaveURL(/\/Microblading-Mariya-Peeva\/$/);
+  });
+});
