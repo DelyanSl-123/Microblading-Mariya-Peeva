@@ -22,20 +22,10 @@ test.describe('Home page', () => {
   test('sections follow the client-approved order', async ({ page }) => {
     await page.goto('/');
     const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
-    expect(ids).toEqual([
-      'top',
-      'results',
-      'services',
-      'reviews',
-      'about',
-      'process',
-      'faq',
-      'booking',
-    ]);
-    await expect(page.locator('#reviews h2')).toHaveText('Какво казват хората');
-    await expect(page.locator('#reviews')).toContainText(
-      'Резултатите говорят, но най-силно говорят клиентите.',
-    );
+    expect(ids).toEqual(['top', 'results', 'services', 'about', 'process', 'faq', 'booking']);
+    // 3.1: no reviews section until there are real reviews.
+    await expect(page.locator('#reviews')).toHaveCount(0);
+    await expect(page.locator('a[href="#reviews"]')).toHaveCount(0);
     await expect(page.locator('#about h2')).toHaveText('Коя съм аз и защо да ми се довериш');
   });
 
@@ -56,6 +46,24 @@ test.describe('Home page', () => {
     }
   });
 
+  test('Figma 3.1 content: honest hero, illustrative gallery, about without invented stats', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const stats = page.locator('.hero__stats .stat__value');
+    await expect(stats).toHaveText(['1:1', '0 €', /✓/]);
+    await expect(page.locator('#site-nav a[href="#booking"]').first()).toHaveText('Записване');
+    await expect(page.locator('#results .eyebrow')).toHaveText('Галерия · илюстративни примери');
+    await expect(page.locator('.ba-card__meta')).toHaveText(Array(6).fill('Примерна визуализация'));
+    await expect(page.locator('#about .credentials strong')).toHaveText([
+      'Индивидуален подход',
+      'Планиране преди процедура',
+      'Грижа след процедурата',
+    ]);
+    // Invented numbers from earlier versions must be gone.
+    await expect(page.locator('main')).not.toContainText(/1 200|8 години|4\.9/);
+  });
+
   test('result and service photos load (Figma 3.1 photos)', async ({ page }) => {
     await page.goto('/');
     const imgs = page.locator('#results .compare__img img, #services .service-card__img img');
@@ -73,7 +81,7 @@ test.describe('Home page', () => {
 
   test('hero CTA scrolls to the booking form', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: /Запази консултация/ }).click();
+    await page.getByRole('link', { name: 'Запази своя час' }).click();
     await expect(page).toHaveURL(/#booking$/);
     await expect(page.getByRole('heading', { name: 'Онлайн записване' })).toBeInViewport();
   });
