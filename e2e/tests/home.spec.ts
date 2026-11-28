@@ -29,6 +29,20 @@ test.describe('Home page', () => {
     await expect(page.locator('#about h2')).toHaveText('Коя съм аз и защо да ми се довериш');
   });
 
+  test('footer credits Delio Technology with a safe external link', async ({ page }) => {
+    await page.goto('/');
+    const credit = page.locator('footer .site-footer__credit');
+    await expect(credit).toBeVisible();
+    await expect(credit).toContainText('Сайтът е изработен от Delio Technology');
+    const link = credit.getByRole('link', { name: /Delio Technology/ });
+    await expect(link).toHaveAttribute('href', 'https://delio.bg');
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', /noopener/);
+    // Comfortable tap target, also on mobile.
+    const box = await link.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  });
+
   test('has no horizontal scroll and all images have alt text and dimensions', async ({ page }) => {
     await page.goto('/');
     await expectNoHorizontalScroll(page);
