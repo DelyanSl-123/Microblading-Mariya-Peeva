@@ -29,7 +29,7 @@ function seoFiles(siteUrl: string): Plugin {
 process.env.VITE_SITE_URL ||= 'https://example.com';
 
 /** Preloads the above-the-fold Cyrillic fonts to avoid layout shift when they swap in. */
-function preloadFonts(patterns: RegExp[]): Plugin {
+function preloadFonts(patterns: RegExp[], base: string): Plugin {
   return {
     name: 'preload-fonts',
     apply: 'build',
@@ -45,7 +45,7 @@ function preloadFonts(patterns: RegExp[]): Plugin {
               rel: 'preload',
               as: 'font',
               type: 'font/woff2',
-              href: `/${f}`,
+              href: `${base}${f}`,
               crossorigin: '',
             },
             injectTo: 'head' as const,
@@ -57,14 +57,20 @@ function preloadFonts(patterns: RegExp[]): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  // Sub-path the site is served from, e.g. '/Microblading-Mariya-Peeva/' on GitHub Pages.
+  const base = env.VITE_BASE || process.env.VITE_BASE || '/';
   return {
+    base,
     plugins: [
       seoFiles(env.VITE_SITE_URL || 'https://example.com'),
-      preloadFonts([
-        /bona-nova-cyrillic-400-normal-.*\.woff2$/,
-        /bona-nova-cyrillic-400-italic-.*\.woff2$/,
-        /ysabeau-office-cyrillic-400-normal-.*\.woff2$/,
-      ]),
+      preloadFonts(
+        [
+          /bona-nova-cyrillic-400-normal-.*\.woff2$/,
+          /bona-nova-cyrillic-400-italic-.*\.woff2$/,
+          /ysabeau-office-cyrillic-400-normal-.*\.woff2$/,
+        ],
+        base,
+      ),
     ],
     build: {
       target: 'es2022',

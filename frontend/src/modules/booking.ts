@@ -18,10 +18,29 @@ export interface BookingController {
   prefillDate(date: string): Promise<void>;
 }
 
-export function initBooking(root: Document = document): BookingController | null {
+/** False on static hosting (GitHub Pages), where there is no booking server behind /api. */
+export const BOOKING_ENABLED = import.meta.env.VITE_BOOKING !== 'off';
+
+/** Replaces the form with a "book by phone" card when online booking is not available. */
+export function showBookingOffline(root: Document = document): void {
+  const form = root.querySelector<HTMLFormElement>('[data-booking-form]');
+  const offline = root.querySelector<HTMLElement>('[data-booking-offline]');
+  if (!form || !offline) return;
+  form.hidden = true;
+  offline.hidden = false;
+}
+
+export function initBooking(
+  root: Document = document,
+  enabled = BOOKING_ENABLED,
+): BookingController | null {
   const form = root.querySelector<HTMLFormElement>('[data-booking-form]');
   const success = root.querySelector<HTMLElement>('[data-booking-success]');
   if (!form || !success) return null;
+  if (!enabled) {
+    showBookingOffline(root);
+    return null;
+  }
 
   const dateInput = form.elements.namedItem('date') as HTMLInputElement;
   const serviceSelect = form.elements.namedItem('service') as HTMLSelectElement;

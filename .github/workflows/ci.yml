@@ -56,6 +56,35 @@ jobs:
             e2e/test-results
           retention-days: 7
 
+  pages:
+    name: E2E of the GitHub Pages build (sub-path, no backend)
+    runs-on: ubuntu-latest
+    env:
+      VITE_BASE: /Microblading-Mariya-Peeva/
+      VITE_SITE_URL: https://delyansl-123.github.io/Microblading-Mariya-Peeva
+      VITE_BOOKING: 'off'
+      E2E_PAGES: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w frontend
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Pages E2E tests
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-pages
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
   lighthouse:
     name: Lighthouse (performance, a11y, SEO, best practices)
     runs-on: ubuntu-latest
