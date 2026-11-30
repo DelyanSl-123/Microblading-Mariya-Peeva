@@ -21,9 +21,13 @@ export interface MyBooking {
   created_at: string;
 }
 
+/** open = bookable, blocked = shown as busy, review = a client cancelled a confirmed time. */
+export type SlotState = 'open' | 'blocked' | 'review';
+
 export interface ScheduleRow {
   slot_id: number;
   starts_at: string;
+  slot_state: SlotState;
   booking_id: number | null;
   status: BookingStatus | null;
   service: string | null;
@@ -38,6 +42,12 @@ export const STATUS_LABELS: Record<BookingStatus, string> = {
   pending: 'Чака потвърждение',
   confirmed: 'Потвърден',
   cancelled: 'Отказан',
+};
+
+export const SLOT_STATE_LABELS: Record<SlotState, string> = {
+  open: 'Свободен',
+  blocked: 'Зает',
+  review: 'Отказан от клиентката',
 };
 
 export class BookingError extends Error {

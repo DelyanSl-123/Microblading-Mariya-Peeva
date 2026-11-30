@@ -671,6 +671,43 @@
   text-decoration: line-through;
   color: var(--muted);
 }
+.status-badge[data-status='blocked'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.status-badge[data-status='review'] {
+  border-style: dashed;
+  border-color: var(--rose);
+  color: var(--ink);
+}
+.schedule-row[data-state='blocked'] {
+  border-left-color: var(--ink);
+}
+.schedule-row[data-state='review'] {
+  border-left-color: var(--rose);
+  border-left-style: dashed;
+}
+.slot-question {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: var(--bg-tint);
+}
+.slot-question__text {
+  font-weight: 600;
+  color: var(--ink);
+}
+.slot-question__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.schedule-row > .slot-question {
+  flex: 1 1 100%;
+}
 .btn.is-armed {
   border-color: #b3261e;
   background: #b3261e;

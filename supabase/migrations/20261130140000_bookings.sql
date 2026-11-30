@@ -15,8 +15,13 @@
 --   * Double booking is impossible: a partial UNIQUE index allows one active
 --     (pending or confirmed) booking per slot, so two parallel requests cannot both win.
 --   * Times are stored as timestamptz; the studio's wall clock is Europe/Sofia.
+--   * A slot has a state: open (bookable), blocked (shown as busy) or review. When the admin
+--     cancels a confirmed booking she chooses open or blocked; when a CLIENT cancels a confirmed
+--     booking the slot goes to review and stays busy until the admin decides.
+--   * A client can only create a request and cancel her own – nothing else (no edits).
 
 create type public.booking_status as enum ('pending', 'confirmed', 'cancelled');
+create type public.slot_state as enum ('open', 'blocked', 'review');
 
 -- ---------------------------------------------------------------------------------------------
 -- Tables
@@ -26,6 +31,7 @@ create table public.availability_slots (
   id bigint generated always as identity primary key,
   starts_at timestamptz not null
     constraint availability_slots_starts_at_key unique,
+  state public.slot_state not null default 'open',
   created_at timestamptz not null default now(),
   -- Whole minutes only, so the same wall-clock time cannot be added twice with seconds noise.
   constraint availability_slots_whole_minute
@@ -141,7 +147,8 @@ as $$
   select s.id, s.starts_at
   from public.availability_slots s
   cross join public.booking_settings() cfg
-  where s.starts_at > now() + cfg.min_lead
+  where s.state = 'open'
+    and s.starts_at > now() + cfg.min_lead
     and s.starts_at < (current_date + cfg.horizon_days + 1)::timestamp at time zone 'Europe/Sofia'
     and (p_from is null or s.starts_at >= p_from::timestamp at time zone 'Europe/Sofia')
     and (p_to is null or s.starts_at < (p_to + 1)::timestamp at time zone 'Europe/Sofia')
@@ -192,6 +199,9 @@ begin
   select * into v_slot from public.availability_slots where id = p_slot_id for update;
   if v_slot.id is null then
     raise exception 'slot_not_found' using errcode = 'P0002';
+  end if;
+  if v_slot.state <> 'open' then
+    raise exception 'slot_taken' using errcode = 'P0001';
   end if;
   if v_slot.starts_at <= now() + v_cfg.min_lead then
     raise exception 'slot_in_past' using errcode = 'P0001';
@@ -257,23 +267,33 @@ as $$
 declare
   v_booking public.bookings;
 begin
-  update public.bookings b
-     set status = 'cancelled', updated_at = now()
+  select * into v_booking from public.bookings b
    where b.id = p_booking_id
      and b.client_id = (select auth.uid())
      and b.status in ('pending', 'confirmed')
      and b.starts_at > now()
-  returning b.* into v_booking;
+  for update;
 
   if v_booking.id is null then
     raise exception 'booking_not_found' using errcode = 'P0002';
   end if;
+
+  -- A confirmed time was planned for her: the admin decides whether it is offered again.
+  if v_booking.status = 'confirmed' then
+    update public.availability_slots set state = 'review' where id = v_booking.slot_id;
+  end if;
+
+  update public.bookings
+     set status = 'cancelled', updated_at = now()
+   where id = v_booking.id
+  returning * into v_booking;
   return v_booking;
 end;
 $$;
 
 comment on function public.cancel_my_booking(bigint) is
-  'Client cancels her own future pending/confirmed booking; the slot becomes free again.';
+  'Client cancels her own future booking. Pending: the slot is free again. Confirmed: the slot '
+  'waits for the admin''s decision (state review).';
 revoke all on function public.cancel_my_booking(bigint) from public;
 grant execute on function public.cancel_my_booking(bigint) to authenticated;
 
@@ -367,6 +387,7 @@ create function public.admin_schedule(p_from date default null, p_days int defau
 returns table (
   slot_id bigint,
   starts_at timestamptz,
+  slot_state public.slot_state,
   booking_id bigint,
   status public.booking_status,
   service text,
@@ -386,7 +407,7 @@ declare
 begin
   perform public.assert_admin();
   return query
-    select s.id, s.starts_at, b.id, b.status, b.service, b.note,
+    select s.id, s.starts_at, s.state, b.id, b.status, b.service, b.note,
            p.full_name, b.phone, u.email::text, b.created_at
     from public.availability_slots s
     left join public.bookings b
@@ -406,10 +427,12 @@ comment on function public.admin_schedule(date, int) is
 revoke all on function public.admin_schedule(date, int) from public;
 grant execute on function public.admin_schedule(date, int) to authenticated;
 
--- pending → confirmed | cancelled, confirmed → cancelled.
+-- pending → confirmed | cancelled, confirmed → cancelled. On cancel, p_release decides whether
+-- the slot is offered again (true) or shown as busy (false).
 create function public.admin_set_booking_status(
   p_booking_id bigint,
-  p_status public.booking_status
+  p_status public.booking_status,
+  p_release boolean default true
 )
 returns public.bookings
 language plpgsql
@@ -436,12 +459,55 @@ begin
      set status = p_status, updated_at = now()
    where id = p_booking_id
   returning * into v_booking;
+
+  if p_status = 'cancelled' then
+    update public.availability_slots
+       set state = case when coalesce(p_release, true) then 'open' else 'blocked' end::public.slot_state
+     where id = v_booking.slot_id;
+  end if;
   return v_booking;
 end;
 $$;
 
-comment on function public.admin_set_booking_status(bigint, public.booking_status) is
-  'Admin approves (confirmed) or cancels a booking.';
-revoke all on function public.admin_set_booking_status(bigint, public.booking_status) from public;
-grant execute on function public.admin_set_booking_status(bigint, public.booking_status)
+comment on function public.admin_set_booking_status(bigint, public.booking_status, boolean) is
+  'Admin approves (confirmed) or cancels a booking; on cancel she chooses free (release) or busy.';
+revoke all on function public.admin_set_booking_status(bigint, public.booking_status, boolean)
+  from public;
+grant execute on function public.admin_set_booking_status(bigint, public.booking_status, boolean)
   to authenticated;
+
+-- Shows a slot without an active booking as free (open) or busy (blocked); also answers the
+-- "review" question after a client cancelled a confirmed booking.
+create function public.admin_set_slot_state(p_slot_id bigint, p_state public.slot_state)
+returns public.availability_slots
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_slot public.availability_slots;
+begin
+  perform public.assert_admin();
+  if p_state is null or p_state = 'review' then
+    raise exception 'invalid_input' using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from public.bookings b
+    where b.slot_id = p_slot_id and b.status in ('pending', 'confirmed')
+  ) then
+    raise exception 'slot_has_booking' using errcode = 'P0001';
+  end if;
+  update public.availability_slots set state = p_state where id = p_slot_id
+  returning * into v_slot;
+  if v_slot.id is null then
+    raise exception 'slot_not_found' using errcode = 'P0002';
+  end if;
+  return v_slot;
+end;
+$$;
+
+comment on function public.admin_set_slot_state(bigint, public.slot_state) is
+  'Admin marks a free slot as open (bookable) or blocked (shown as busy).';
+revoke all on function public.admin_set_slot_state(bigint, public.slot_state) from public;
+grant execute on function public.admin_set_slot_state(bigint, public.slot_state) to authenticated;

@@ -1,6 +1,6 @@
 -- pgTAP tests for the booking calendar: slots, bookings, RLS, double-booking guard, admin flow.
 begin;
-select plan(54);
+select plan(71);
 
 -- ---------------------------------------------------------------- fixtures (as postgres)
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -41,6 +41,8 @@ select function_privs_are('public', 'free_slots', array['date', 'date'], 'anon',
   array['EXECUTE'], 'anon can read the public calendar');
 select function_privs_are('public', 'book_slot', array['bigint', 'text', 'text', 'text'], 'anon',
   array[]::text[], 'anon cannot book');
+select function_privs_are('public', 'admin_set_slot_state', array['bigint', 'slot_state'],
+  'anon', array[]::text[], 'anon cannot block or free slots');
 select function_privs_are('public', 'admin_add_slots', array['date', 'time without time zone[]'],
   'anon', array[]::text[], 'anon cannot open slots');
 
@@ -121,6 +123,11 @@ select throws_ok($$insert into public.bookings (slot_id, starts_at, client_id, s
   '42501', null, 'a client cannot insert bookings directly');
 select throws_ok($$update public.bookings set status = 'confirmed'$$, '42501', null,
   'a client cannot update bookings directly');
+select throws_ok($$delete from public.bookings$$, '42501', null,
+  'a client cannot delete bookings');
+select throws_ok(
+  $$select public.admin_set_slot_state((select slot_id from ids where n = 2), 'blocked')$$,
+  '42501', 'admin_only', 'a client cannot block or free slots');
 reset role;
 select is((select phone from public.profiles where id = '11111111-1111-1111-1111-111111111111'),
   '0888 123 456', 'the phone is remembered on a profile that had none');
@@ -141,6 +148,10 @@ select lives_ok(
     select public.book_slot((select slot_id from ids where n = 4), 'eyeliner', '0888 111 222')$$,
   'a client can hold up to 3 active bookings');
 reset role;
+create temp table bobi as
+  select i.n, b.id from public.bookings b join ids i on i.slot_id = b.slot_id
+  where b.client_id = '22222222-2222-2222-2222-222222222222';
+grant select on bobi to authenticated;
 
 -- ---------------------------------------------------------------- admin approves / cancels
 select pg_temp.login('33333333-3333-3333-3333-333333333333');
@@ -169,6 +180,40 @@ select is((select count(*)::int from public.free_slots() where slot_id = (select
   1, 'a cancelled booking frees the slot again');
 select lives_ok($$select public.admin_delete_slot((select slot_id from ids where n = 1))$$,
   'a slot with only cancelled bookings can be removed');
+
+-- cancelling a confirmed booking: the admin chooses "free" or "busy"
+select lives_ok(
+  $$select public.admin_set_booking_status((select id from bobi where n = 2), 'confirmed');
+    select public.admin_set_booking_status((select id from bobi where n = 3), 'confirmed')$$,
+  'admin confirms two of Боби''s bookings');
+select is(
+  (public.admin_set_booking_status((select id from bobi where n = 2), 'cancelled', false)).status::text,
+  'cancelled', 'admin cancels a confirmed booking and keeps the time busy');
+select is(
+  (select slot_state::text from public.admin_schedule() where slot_id = (select slot_id from ids where n = 2)),
+  'blocked', 'the slot is blocked');
+select is((select count(*)::int from public.free_slots() where slot_id = (select slot_id from ids where n = 2)),
+  0, 'a blocked slot is not shown as free');
+select throws_ok(
+  $$select public.admin_set_slot_state((select slot_id from ids where n = 3), 'open')$$,
+  'P0001', 'slot_has_booking', 'a slot with an active booking cannot be re-opened');
+select throws_ok(
+  $$select public.admin_set_slot_state((select slot_id from ids where n = 2), 'review')$$,
+  '22023', 'invalid_input', 'review is set only by a client''s cancellation');
+reset role;
+
+select pg_temp.login('11111111-1111-1111-1111-111111111111');
+select throws_ok(
+  $$select public.book_slot((select slot_id from ids where n = 2), 'eyeliner', '0888123456')$$,
+  'P0001', 'slot_taken', 'a blocked slot cannot be booked');
+reset role;
+
+select pg_temp.login('33333333-3333-3333-3333-333333333333');
+select is(
+  (public.admin_set_slot_state((select slot_id from ids where n = 2), 'open')).state::text,
+  'open', 'admin opens the blocked slot again');
+select is((select count(*)::int from public.free_slots() where slot_id = (select slot_id from ids where n = 2)),
+  1, 'the re-opened slot is free');
 reset role;
 select is(
   (select slot_id from public.bookings where client_id = '11111111-1111-1111-1111-111111111111'),
@@ -176,12 +221,25 @@ select is(
 
 -- ---------------------------------------------------------------- client cancels her own
 select pg_temp.login('22222222-2222-2222-2222-222222222222');
-select is(
-  (public.cancel_my_booking((select min(id) from public.my_bookings()))).status::text,
-  'cancelled', 'a client cancels her own booking');
-select throws_ok(
-  $$select public.cancel_my_booking((select min(id) from public.my_bookings()))$$,
+select is((public.cancel_my_booking((select id from bobi where n = 4))).status::text,
+  'cancelled', 'a client cancels her own pending booking');
+select is((select count(*)::int from public.free_slots() where slot_id = (select slot_id from ids where n = 4)),
+  1, 'a cancelled pending booking frees the slot at once');
+select is((public.cancel_my_booking((select id from bobi where n = 3))).status::text,
+  'cancelled', 'a client cancels her own confirmed booking');
+select is((select count(*)::int from public.free_slots() where slot_id = (select slot_id from ids where n = 3)),
+  0, 'a slot of a cancelled confirmed booking stays busy until the admin decides');
+select throws_ok($$select public.cancel_my_booking((select id from bobi where n = 3))$$,
   'P0002', 'booking_not_found', 'an already cancelled booking cannot be cancelled again');
+reset role;
+
+select pg_temp.login('33333333-3333-3333-3333-333333333333');
+select is(
+  (select slot_state::text from public.admin_schedule() where slot_id = (select slot_id from ids where n = 3)),
+  'review', 'admin sees the slot waiting for her decision');
+select is(
+  (public.admin_set_slot_state((select slot_id from ids where n = 3), 'blocked')).state::text,
+  'blocked', 'admin decides to keep it busy');
 reset role;
 
 select * from finish();
