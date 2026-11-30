@@ -151,6 +151,46 @@
   изтрива с профила.
 - Имейл напомнянията (Resend) са следващ етап; колоната `reminders` пази съгласието отсега.
 
+## Подаръчни ваучери (онлайн плащане със Stripe)
+
+Миграция `20261202090000_gift_vouchers.sql`, Edge Functions `supabase/functions/voucher-checkout`
+и `supabase/functions/stripe-webhook`, страници `gift.html` (покупка) и `voucher.html?t=…` (ваучерът).
+
+Поток: посетителката избира сума (50/100/150/200 € или друга от 20 до 500 €), пише за кого е и
+пожелание → `voucher-checkout` записва **неплатен** ваучер и я пренасочва към Stripe Checkout →
+след плащането Stripe извиква `stripe-webhook` с подписано събитие → ваучерът става **платен**
+(валиден 12 месеца) → страницата `voucher.html` показва кода, може да се принтира / запази като PDF
+и линкът да се изпрати. Админът вижда платените ваучери в „Моят профил → Подаръчни ваучери“ и
+отбелязва използван ваучер по кода (еднократно).
+
+Сигурност: таблицата `gift_vouchers` е затворена за браузъра (RLS без политики). Само сървърът
+(service_role в Edge Function) създава и маркира като платен; маркирането става **само** след
+проверен подпис от Stripe и съвпадение на сумата. Кодът (`MP-XXXX-XXXX`, без 0/O/1/I/L) се показва
+едва след плащане; страницата се отваря по таен UUID в линка, не по кода. Лимит: 5 започнати
+покупки на имейл на час, 60 общо на час; изоставени неплатени ваучери се трият след 7 дни.
+
+### Еднократни стъпки (собственикът)
+
+1. Регистрация в [Stripe](https://dashboard.stripe.com/register) (държава България, валута EUR).
+   Докато не активираш акаунта (фирмени данни, банкова сметка), работиш в **тестов режим**.
+2. Stripe → Developers → API keys → копирай **Secret key** (`sk_test_…`). В GitHub → Settings →
+   Secrets and variables → Actions → **New repository secret**: `STRIPE_SECRET_KEY`.
+3. Stripe → Developers → Webhooks → **Add endpoint**:
+   - URL: `https://<SUPABASE_PROJECT_REF>.supabase.co/functions/v1/stripe-webhook`
+   - събития: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+     `checkout.session.async_payment_failed`, `checkout.session.expired`
+   - копирай **Signing secret** (`whsec_…`) → GitHub secret `STRIPE_WEBHOOK_SECRET`.
+4. GitHub → Actions → **Supabase Edge Functions** → Run workflow (или се пуска сам при merge).
+   Записва тайните в Supabase и публикува двете функции.
+5. Тест: на сайта → „Подари ваучер“ → карта `4242 4242 4242 4242`, произволна бъдеща дата и CVC.
+6. За реални плащания: активирай Stripe акаунта, смени двата ключа с live версиите
+   (`sk_live_…` и нов webhook в live режим) и пусни workflow-а отново.
+
+Такси на Stripe (към 11.2026, проверявай на stripe.com/bg/pricing): без месечна такса; стандартни
+европейски карти около 1,5% + 0,25 €, неевропейски по-високо. Изплащане към банковата сметка.
+
+Следващ етап: имейл с ваучера до купувача (Resend) – нужен е собствен домейн за изпращане.
+
 ## Локална разработка
 
 Изисква Docker.

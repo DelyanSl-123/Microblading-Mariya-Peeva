@@ -92,7 +92,8 @@
               <p>
                 Свободните часове и заявките управляваш в
                 <a class="auth__link" href="#schedule">„График и заявки“</a>, а проведените
-                процедури – в <a class="auth__link" href="#procedures">„Проведени процедури“</a>.
+                процедури – в <a class="auth__link" href="#procedures">„Проведени процедури“</a>, а
+                ваучерите – в <a class="auth__link" href="#vouchers">„Подаръчни ваучери“</a>.
               </p>
             </div>
             <form
@@ -413,6 +414,66 @@
           </p>
           <p class="form-status" role="status" aria-live="polite" data-list-status></p>
           <ul class="booking-list" data-procedures-list>
+            <li class="booking-list__empty">Зареждане…</li>
+          </ul>
+        </section>
+
+        <section
+          class="panel"
+          id="vouchers"
+          aria-labelledby="vouchers-title"
+          tabindex="-1"
+          hidden
+          data-admin-vouchers
+        >
+          <div class="panel__head">
+            <h2 class="auth__subtitle" id="vouchers-title">Подаръчни ваучери</h2>
+            <p class="pending-count" role="status" data-active-count></p>
+          </div>
+          <p class="panel__lead">
+            Платените ваучери. Когато клиентка използва ваучер, въведи кода и го отбележи като
+            използван – така не може да бъде използван втори път.
+          </p>
+          <form
+            class="voucher-redeem"
+            novalidate
+            data-redeem-form
+            aria-label="Използване на ваучер"
+          >
+            <div class="field">
+              <label class="field__label" for="vr-code">Код на ваучера</label>
+              <input
+                class="input"
+                id="vr-code"
+                name="code"
+                type="text"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                placeholder="MP-XXXX-XXXX"
+                maxlength="20"
+                aria-describedby="vr-code-error"
+              />
+              <p class="field__error" id="vr-code-error" data-error-for="code"></p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="vr-note">Бележка (по желание)</label>
+              <input
+                class="input"
+                id="vr-note"
+                name="note"
+                type="text"
+                maxlength="200"
+                placeholder="Напр. микроблейдинг, 12.12."
+              />
+            </div>
+            <button class="btn btn--primary" type="submit" data-busy-label="Записваме…">
+              <span data-label>Маркирай като използван</span>
+            </button>
+            <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+          </form>
+          <p class="form-status" role="status" aria-live="polite" data-list-status></p>
+          <ul class="booking-list" data-vouchers-list>
             <li class="booking-list__empty">Зареждане…</li>
           </ul>
         </section>

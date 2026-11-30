@@ -104,6 +104,21 @@ jobs:
       - name: pgTAP tests
         run: supabase test db
 
+  functions:
+    name: Edge Functions (Deno type check + lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type check
+        working-directory: supabase/functions
+        run: deno check */index.ts
+      - name: Lint
+        working-directory: supabase/functions
+        run: deno lint
+
   lighthouse:
     name: Lighthouse (performance, a11y, SEO, best practices)
     runs-on: ubuntu-latest

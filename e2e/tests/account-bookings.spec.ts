@@ -194,7 +194,11 @@ test.describe('admin: schedule and approvals', () => {
       user: ADMIN,
       handler: ({ path, body }) => {
         if (path.startsWith('/rest/v1/rpc/admin_schedule')) return { status: 200, body: rows };
-        if (path.startsWith('/rest/v1/rpc/admin_') && !path.includes('admin_procedures')) {
+        if (
+          path.startsWith('/rest/v1/rpc/admin_') &&
+          !path.includes('admin_procedures') &&
+          !path.includes('admin_vouchers')
+        ) {
           rows = applyAdminCall(rows, path, body);
           return { status: 200, body: {} };
         }
@@ -280,7 +284,11 @@ test.describe('admin: schedule and approvals', () => {
       user: ADMIN,
       handler: ({ path, body }) => {
         if (path.startsWith('/rest/v1/rpc/admin_schedule')) return { status: 200, body: rows };
-        if (path.startsWith('/rest/v1/rpc/admin_') && !path.includes('admin_procedures')) {
+        if (
+          path.startsWith('/rest/v1/rpc/admin_') &&
+          !path.includes('admin_procedures') &&
+          !path.includes('admin_vouchers')
+        ) {
           rows = applyAdminCall(rows, path, body);
           return { status: 200, body: {} };
         }

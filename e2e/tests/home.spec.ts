@@ -30,7 +30,17 @@ test.describe('Home page', () => {
   test('sections follow the client-approved order', async ({ page }) => {
     await page.goto('/');
     const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
-    expect(ids).toEqual(['top', 'results', 'services', 'about', 'process', 'faq', 'booking']);
+    // "gift" = gift voucher teaser (added with online vouchers, 2026-11-30).
+    expect(ids).toEqual([
+      'top',
+      'results',
+      'services',
+      'gift',
+      'about',
+      'process',
+      'faq',
+      'booking',
+    ]);
     // 3.1: no reviews section until there are real reviews.
     await expect(page.locator('#reviews')).toHaveCount(0);
     await expect(page.locator('a[href="#reviews"]')).toHaveCount(0);

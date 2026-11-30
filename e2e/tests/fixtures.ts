@@ -238,6 +238,7 @@ function defaultAnswer(call: SupabaseCall, user: MockUser): { status: number; bo
   if (path.startsWith('/rest/v1/rpc/my_bookings')) return { status: 200, body: [] };
   if (path.startsWith('/rest/v1/rpc/admin_schedule')) return { status: 200, body: [] };
   if (path.startsWith('/rest/v1/rpc/admin_procedures')) return { status: 200, body: [] };
+  if (path.startsWith('/rest/v1/rpc/admin_vouchers')) return { status: 200, body: [] };
   if (path.startsWith('/rest/v1/client_preferences') && method === 'GET')
     return { status: 200, body: [] };
   if (path.startsWith('/rest/v1/client_preferences') && method === 'POST') return { status: 201 };

@@ -477,6 +477,18 @@
     "backend": "postgres",
   },
 
+  // Edge Functions. Both are public endpoints with their own checks: voucher-checkout only
+  // answers the site's origins (SITE_URLS) and validates the input; stripe-webhook verifies the
+  // Stripe-Signature header. The new publishable keys are not JWTs, so the gateway JWT check is off.
+  "functions": {
+    "voucher-checkout": {
+      "verify_jwt": false,
+    },
+    "stripe-webhook": {
+      "verify_jwt": false,
+    },
+  },
+
   // Experimental features may be deprecated any time
   "experimental": {
     // Configures S3 bucket URL, eg. <bucket_name>.s3-<region>.amazonaws.com

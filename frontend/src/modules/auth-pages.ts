@@ -28,6 +28,7 @@ import {
 } from './forms.ts';
 import { initAdminSchedule } from './account-bookings.ts';
 import { initAdminProcedures } from './account-procedures.ts';
+import { initAdminVouchers } from './account-vouchers.ts';
 import { initClientCare } from './account-care.ts';
 
 export type AuthPage = 'login' | 'register' | 'forgot' | 'reset' | 'account';
@@ -321,7 +322,11 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
   // The admin manages the schedule and the carried-out procedures; a client sees her bookings,
   // history, correction reminder and preferences.
   void (isAdmin
-    ? Promise.all([initAdminSchedule(supabase), initAdminProcedures(supabase)])
+    ? Promise.all([
+        initAdminSchedule(supabase),
+        initAdminProcedures(supabase),
+        initAdminVouchers(supabase),
+      ])
     : initClientCare(supabase, user.id));
 
   form.addEventListener('submit', async () => {

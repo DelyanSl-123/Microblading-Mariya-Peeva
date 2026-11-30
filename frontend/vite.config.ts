@@ -13,7 +13,7 @@ function seoFiles(siteUrl: string): Plugin {
         fileName: 'robots.txt',
         source: `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${base}/sitemap.xml\n`,
       });
-      const urls = ['/', '/privacy.html', '/login.html', '/register.html'];
+      const urls = ['/', '/gift.html', '/privacy.html', '/login.html', '/register.html'];
       this.emitFile({
         type: 'asset',
         fileName: 'sitemap.xml',
@@ -92,6 +92,8 @@ export default defineConfig(({ mode }) => {
           forgotPassword: resolve(import.meta.dirname, 'forgot-password.html'),
           resetPassword: resolve(import.meta.dirname, 'reset-password.html'),
           account: resolve(import.meta.dirname, 'account.html'),
+          gift: resolve(import.meta.dirname, 'gift.html'),
+          voucher: resolve(import.meta.dirname, 'voucher.html'),
         },
       },
     },
