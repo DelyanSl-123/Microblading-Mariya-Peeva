@@ -39,8 +39,14 @@ test.describe('Quick contact button', () => {
     await expect(page.locator('.site-header__phone')).toHaveAttribute('href', 'tel:+359894434053');
     await expect(page.locator('.contacts__value').first()).toHaveText('+359 894 434 053');
     const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
-    expect(JSON.parse(ld!).telephone).toBe('+359894434053');
-    expect(JSON.parse(ld!).founder.name).toBe('Мария Пеева');
+    // One JSON-LD graph: the studio links to its founder by @id.
+    const graph: { '@type': string; '@id': string; [k: string]: unknown }[] = JSON.parse(ld!)[
+      '@graph'
+    ];
+    const salon = graph.find((n) => n['@type'] === 'BeautySalon')!;
+    expect(salon.telephone).toBe('+359894434053');
+    const founderId = (salon.founder as { '@id': string })['@id'];
+    expect(graph.find((n) => n['@id'] === founderId)?.name).toBe('Мария Пеева');
     await expect(page.locator('meta[name="author"]')).toHaveAttribute('content', 'Мария Пеева');
     await expect(page.locator('.site-footer__bottom')).toContainText('Мария Пеева');
   });
