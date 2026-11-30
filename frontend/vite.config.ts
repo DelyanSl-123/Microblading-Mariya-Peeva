@@ -1,28 +1,75 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { resolve } from 'node:path';
 import { readSupabaseConfig } from './src/lib/supabase-config.ts';
+import {
+  extractFaq,
+  faqJsonLd,
+  isValidVerificationToken,
+  jsonLdScript,
+  robotsTxt,
+  sitemapXml,
+} from './src/lib/seo.ts';
 import { fillContactMarkers } from './src/lib/contacts.ts';
 
-/** Generates robots.txt and sitemap.xml with the configured public URL. */
+/** Generates robots.txt and sitemap.xml (indexable pages only) with the configured public URL. */
 function seoFiles(siteUrl: string): Plugin {
-  const base = siteUrl.replace(/\/$/, '');
   return {
     name: 'seo-files',
     generateBundle() {
-      this.emitFile({
-        type: 'asset',
-        fileName: 'robots.txt',
-        source: `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${base}/sitemap.xml\n`,
-      });
-      const urls = ['/', '/privacy.html', '/login.html', '/register.html'];
+      const lastmod = new Date().toISOString().slice(0, 10);
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt(siteUrl) });
       this.emitFile({
         type: 'asset',
         fileName: 'sitemap.xml',
-        source:
-          `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-          urls.map((u) => `  <url><loc>${base}${u}</loc></url>`).join('\n') +
-          `\n</urlset>\n`,
+        source: sitemapXml(siteUrl, lastmod),
       });
+    },
+  };
+}
+
+/**
+ * Home page structured data built from the visible markup: the FAQPage schema is read from the
+ * FAQ accordion, so questions in search results can never drift from the page.
+ * Also adds the Google Search Console tag when VITE_GOOGLE_SITE_VERIFICATION is set (free).
+ */
+function seoHead(siteUrl: string, verification: string): Plugin {
+  const pageUrl = `${siteUrl.replace(/\/$/, '')}/`;
+  return {
+    name: 'seo-head',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const tags: {
+          tag: string;
+          attrs?: Record<string, string>;
+          children?: string;
+          injectTo: 'head';
+        }[] = [];
+        if (ctx.path === '/index.html') {
+          const faq = faqJsonLd(extractFaq(html), pageUrl);
+          if (faq) {
+            tags.push({
+              tag: 'script',
+              attrs: { type: 'application/ld+json' },
+              children: jsonLdScript(faq),
+              injectTo: 'head',
+            });
+          }
+        }
+        if (verification) {
+          if (!isValidVerificationToken(verification)) {
+            throw new Error(
+              'VITE_GOOGLE_SITE_VERIFICATION must be the bare token from Search Console.',
+            );
+          }
+          tags.push({
+            tag: 'meta',
+            attrs: { name: 'google-site-verification', content: verification },
+            injectTo: 'head',
+          });
+        }
+        return tags;
+      },
     },
   };
 }
@@ -69,6 +116,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   // Sub-path the site is served from, e.g. '/Microblading-Mariya-Peeva/' on GitHub Pages.
   const base = env.VITE_BASE || process.env.VITE_BASE || '/';
+  const siteUrl = env.VITE_SITE_URL || process.env.VITE_SITE_URL || 'https://example.com';
   // Fail fast on a half-filled config or a secret (service_role) key before anything is bundled.
   readSupabaseConfig({
     VITE_SUPABASE_URL: env.VITE_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL,
@@ -79,7 +127,11 @@ export default defineConfig(({ mode }) => {
     base,
     plugins: [
       contactHtml(),
-      seoFiles(env.VITE_SITE_URL || 'https://example.com'),
+      seoFiles(siteUrl),
+      seoHead(
+        siteUrl,
+        env.VITE_GOOGLE_SITE_VERIFICATION ?? process.env.VITE_GOOGLE_SITE_VERIFICATION ?? '',
+      ),
       preloadFonts(
         [
           /bona-nova-cyrillic-400-normal-.*\.woff2$/,
