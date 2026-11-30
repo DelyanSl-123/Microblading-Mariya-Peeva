@@ -4,6 +4,8 @@ import {
   normalizeEmail,
   normalizeName,
   normalizePhone,
+  passwordChecks,
+  PASSWORD_SYMBOLS,
   passwordError,
   safeNextPath,
   validateForgot,
@@ -17,8 +19,8 @@ const okRegister = {
   fullName: 'Мария Пеева',
   email: 'maria@abv.bg',
   phone: '',
-  password: 'Parola123',
-  passwordConfirm: 'Parola123',
+  password: 'Parola123!',
+  passwordConfirm: 'Parola123!',
   consent: true,
 };
 
@@ -43,23 +45,51 @@ describe('emailError', () => {
   });
 });
 
-describe('passwordError', () => {
-  it.each(['parola12', 'Парола12', 'a1234567', 'P@ssw0rd!'])('accepts %s', (p) => {
-    expect(passwordError(p)).toBeNull();
-  });
+describe('passwordError – Supabase "lower, upper, digits, symbols", min 8', () => {
+  it.each(['Parola1!', 'P@ssw0rd', 'aB3$aaaa', 'Мария-Peeva2026', 'x Y 1 \\ z', 'aA1`aaaa'])(
+    'accepts %s',
+    (p) => {
+      expect(passwordError(p)).toBeNull();
+    },
+  );
   it.each([
     ['', /въведи парола/],
-    ['abc123', /поне 8/],
-    ['abcd123', /поне 8/], // boundary: 7
-    ['abcdefgh', /буква и една цифра/],
-    ['12345678', /буква и една цифра/],
-    ['a1'.repeat(37), /до 72/], // 74 bytes
-    ['я1'.repeat(25), /до 72/], // 75 bytes in UTF-8 (Cyrillic = 2 bytes)
+    ['Pa1!abc', /поне 8 символа\.$/], // boundary: 7, only length missing
+    ['parola1!', /главна латинска буква/],
+    ['PAROLA1!', /малка латинска буква/],
+    ['Parola!!', /цифра/],
+    ['Parola12', /символ/],
+    ['Парола12!', /малка латинска буква.*главна латинска буква/], // Cyrillic letters do not count
+    ['Parola 12', /символ/], // a space is not a symbol for Supabase
+    ['Parola12€', /символ/], // nor is €
+    ['abc', /поне 8 символа, главна латинска буква \(A–Z\), цифра/],
+    ['aA1!'.repeat(19), /до 72/], // 76 bytes
+    ['яA1!'.repeat(15), /до 72/], // 75 bytes in UTF-8 (Cyrillic = 2 bytes)
   ])('rejects "%s"', (p, msg) => {
     expect(passwordError(p)).toMatch(msg);
   });
   it('accepts exactly 72 bytes', () => {
-    expect(passwordError('a1'.repeat(36))).toBeNull();
+    expect(passwordError('aA1!'.repeat(18))).toBeNull();
+  });
+  it.each([...PASSWORD_SYMBOLS])('counts "%s" as a symbol', (ch) => {
+    expect(passwordChecks(`Parola1${ch}`).symbol).toBe(true);
+  });
+  it('passwordChecks reports each rule for the live checklist', () => {
+    expect(passwordChecks('')).toEqual({
+      length: false,
+      lower: false,
+      upper: false,
+      digit: false,
+      symbol: false,
+    });
+    expect(passwordChecks('a')).toMatchObject({ lower: true, upper: false });
+    expect(passwordChecks('Parola1!')).toEqual({
+      length: true,
+      lower: true,
+      upper: true,
+      digit: true,
+      symbol: true,
+    });
   });
 });
 
@@ -81,7 +111,7 @@ describe('validateRegister', () => {
     expect(validateRegister({ ...okRegister, phone: '12345' }).phone).toMatch(/български номер/);
   });
   it('requires matching passwords', () => {
-    expect(validateRegister({ ...okRegister, passwordConfirm: 'Parola124' }).passwordConfirm).toBe(
+    expect(validateRegister({ ...okRegister, passwordConfirm: 'Parola124!' }).passwordConfirm).toBe(
       'Паролите не съвпадат.',
     );
     expect(validateRegister({ ...okRegister, passwordConfirm: '' }).passwordConfirm).toMatch(
@@ -128,7 +158,7 @@ describe('other forms', () => {
     expect(validateNewPassword({ password: 'short1', passwordConfirm: 'short1' }).password).toMatch(
       /поне 8/,
     );
-    expect(validateNewPassword({ password: 'Parola123', passwordConfirm: 'Parola123' })).toEqual(
+    expect(validateNewPassword({ password: 'Parola123!', passwordConfirm: 'Parola123!' })).toEqual(
       {},
     );
   });

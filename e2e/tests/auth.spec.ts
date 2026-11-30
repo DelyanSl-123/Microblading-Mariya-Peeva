@@ -31,11 +31,48 @@ test.describe('registration', () => {
   test('rejects a weak password and mismatched confirmation', async ({ page }) => {
     await mockSupabase(page);
     await page.goto('/register.html');
-    await page.getByLabel('Парола', { exact: true }).fill('parola');
-    await page.getByLabel('Повтори паролата').fill('parola1');
+    await page.getByLabel('Парола', { exact: true }).fill('parola1');
+    await page.getByLabel('Повтори паролата').fill('parola2');
     await page.getByRole('button', { name: 'Създай профил' }).click();
-    await expect(page.getByText('Паролата трябва да е поне 8 символа.')).toBeVisible();
+    await expect(
+      page.getByText(
+        'Паролата трябва да съдържа: поне 8 символа, главна латинска буква (A–Z), символ, напр. ! ? @ # $ %.',
+      ),
+    ).toBeVisible();
     await expect(page.getByText('Паролите не съвпадат.')).toBeVisible();
+  });
+
+  test('the password checklist updates while typing', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/register.html');
+    const input = page.getByLabel('Парола', { exact: true });
+    const rules = page.locator('[data-password-rules="reg-password"]');
+    const rule = (id: string) => rules.locator(`[data-rule="${id}"]`);
+    await expect(input).toHaveAccessibleDescription(/Поне 8 символа\s*: липсва/);
+    for (const id of ['length', 'lower', 'upper', 'digit', 'symbol'])
+      await expect(rule(id)).toHaveAttribute('data-ok', 'false');
+
+    await input.pressSequentially('parola');
+    await expect(rule('lower')).toHaveAttribute('data-ok', 'true');
+    await expect(rule('upper')).toHaveAttribute('data-ok', 'false');
+    await input.fill('Parola1');
+    await expect(rule('upper')).toHaveAttribute('data-ok', 'true');
+    await expect(rule('digit')).toHaveAttribute('data-ok', 'true');
+    await expect(rule('length')).toHaveAttribute('data-ok', 'false');
+    await input.fill('Parola1!');
+    for (const id of ['length', 'lower', 'upper', 'digit', 'symbol'])
+      await expect(rule(id)).toHaveAttribute('data-ok', 'true');
+    await expect(rule('symbol')).toContainText('изпълнено');
+    // Cyrillic letters do not count for Supabase
+    await input.fill('Парола1!');
+    await expect(rule('lower')).toHaveAttribute('data-ok', 'false');
+    await expect(rule('upper')).toHaveAttribute('data-ok', 'false');
+  });
+
+  test('the reset page shows the same checklist', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/reset-password.html');
+    await expect(page.locator('[data-password-rules="reset-password"] li')).toHaveCount(5);
   });
 
   test('signs up and asks to confirm the e-mail', async ({ page }) => {
@@ -44,8 +81,8 @@ test.describe('registration', () => {
     await page.getByLabel('Име и фамилия').fill('  Ана   Иванова ');
     await page.getByLabel('Имейл').fill(' Ana@Test.BG ');
     await page.getByLabel('Телефон (по желание)').fill('0888 123-456');
-    await page.getByLabel('Парола', { exact: true }).fill('Parola123');
-    await page.getByLabel('Повтори паролата').fill('Parola123');
+    await page.getByLabel('Парола', { exact: true }).fill('Parola123!');
+    await page.getByLabel('Повтори паролата').fill('Parola123!');
     await page.getByLabel(/Съгласна съм/).check();
     await page.getByRole('button', { name: 'Създай профил' }).click();
 
@@ -57,7 +94,7 @@ test.describe('registration', () => {
     const signup = calls.find((c) => c.path.startsWith('/auth/v1/signup'))!;
     expect(signup.body).toMatchObject({
       email: 'ana@test.bg',
-      password: 'Parola123',
+      password: 'Parola123!',
       data: { full_name: 'Ана Иванова', phone: '0888123456' },
     });
     expect(signup.body?.data).not.toHaveProperty('role');
@@ -72,8 +109,8 @@ test.describe('registration', () => {
     await page.goto('/register.html');
     await page.getByLabel('Име и фамилия').fill('Ана');
     await page.getByLabel('Имейл').fill('ana@test.bg');
-    await page.getByLabel('Парола', { exact: true }).fill('Parola123');
-    await page.getByLabel('Повтори паролата').fill('Parola123');
+    await page.getByLabel('Парола', { exact: true }).fill('Parola123!');
+    await page.getByLabel('Повтори паролата').fill('Parola123!');
     await page.getByLabel(/Съгласна съм/).check();
     await page.getByRole('button', { name: 'Създай профил' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Вече има профил' })).toBeVisible();
@@ -83,7 +120,7 @@ test.describe('registration', () => {
     await mockSupabase(page);
     await page.goto('/register.html');
     const input = page.getByLabel('Парола', { exact: true });
-    await input.fill('Parola123');
+    await input.fill('Parola123!');
     const toggle = page.locator('[data-toggle-password="reg-password"]');
     await toggle.click();
     await expect(input).toHaveAttribute('type', 'text');
@@ -115,7 +152,7 @@ test.describe('login', () => {
     });
     await page.goto('/login.html');
     await page.getByLabel('Имейл').fill('ana@test.bg');
-    await page.getByLabel('Парола', { exact: true }).fill('Parola123');
+    await page.getByLabel('Парола', { exact: true }).fill('Parola123!');
     await page.getByRole('button', { name: 'Вход' }).click();
     await expect(page.getByText(/Имейлът още не е потвърден/)).toBeVisible();
     await page.getByRole('button', { name: /Изпрати отново/ }).click();
@@ -127,7 +164,7 @@ test.describe('login', () => {
     const calls = await mockSupabase(page);
     await page.goto('/login.html');
     await page.getByLabel('Имейл').fill('ana@test.bg');
-    await page.getByLabel('Парола', { exact: true }).fill('Parola123');
+    await page.getByLabel('Парола', { exact: true }).fill('Parola123!');
     await page.getByRole('button', { name: 'Вход' }).click();
 
     await expect(page).toHaveURL(/account\.html$/);
@@ -156,7 +193,7 @@ test.describe('login', () => {
     await mockSupabase(page);
     await page.goto('/login.html?next=//evil.example/x');
     await page.getByLabel('Имейл').fill('ana@test.bg');
-    await page.getByLabel('Парола', { exact: true }).fill('Parola123');
+    await page.getByLabel('Парола', { exact: true }).fill('Parola123!');
     await page.getByRole('button', { name: 'Вход' }).click();
     await expect(page).toHaveURL(/\/account\.html$/);
   });
@@ -235,12 +272,12 @@ test.describe('password reset', () => {
     await page.goto(
       `/reset-password.html#access_token=${fakeJwt(CLIENT)}&expires_at=${exp}&expires_in=3600&refresh_token=r1&token_type=bearer&type=recovery`,
     );
-    await page.getByLabel('Нова парола', { exact: true }).fill('NovaParola1');
-    await page.getByLabel('Повтори паролата').fill('NovaParola1');
+    await page.getByLabel('Нова парола', { exact: true }).fill('NovaParola1#');
+    await page.getByLabel('Повтори паролата').fill('NovaParola1#');
     await page.getByRole('button', { name: 'Запази паролата' }).click();
     await expect(page).toHaveURL(/login\.html\?reset=1$/);
     await expect(page.getByText('Паролата е сменена. Влез с новата парола.')).toBeVisible();
-    expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ password: 'NovaParola1' });
+    expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ password: 'NovaParola1#' });
   });
 
   test('an expired link explains what to do', async ({ page }) => {

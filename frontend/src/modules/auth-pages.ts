@@ -20,6 +20,7 @@ import {
   clearErrorOnInput,
   fieldChecked,
   fieldValue,
+  initPasswordRules,
   initPasswordToggles,
   setBusy,
   setStatus,
@@ -66,6 +67,7 @@ function formOf(name: string): HTMLFormElement | null {
 
 export async function initAuthPage(page: AuthPage): Promise<void> {
   initPasswordToggles();
+  initPasswordRules();
   document.querySelectorAll<HTMLFormElement>('form[data-auth-form]').forEach(clearErrorOnInput);
 
   if (!isSupabaseEnabled) {
