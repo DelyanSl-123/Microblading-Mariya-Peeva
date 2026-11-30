@@ -979,11 +979,10 @@
               Готова ли си за <em>новото си аз?</em>
             </h2>
             <p class="booking__lead">
-              <span class="hide-sm">Избери услуга и удобен час — ще</span
-              ><span class="show-sm">Ще</span> ти се обадим до 24 часа за потвърждение<span
+              Избери свободен ден и час от календара. Ще потвърдя заявката ти до 24 часа<span
                 class="hide-sm"
               >
-                и безплатна консултация</span
+                – статуса ѝ виждаш в профила си</span
               >.
             </p>
           </div>
@@ -995,137 +994,132 @@
               data-booking-form
               aria-labelledby="booking-form-title"
             >
-              <h3 class="booking-form__title" id="booking-form-title">Онлайн записване</h3>
-              <p class="booking-form__hint">Отнема по-малко от минута</p>
+              <h3 class="booking-form__title" id="booking-form-title">Свободни часове</h3>
+              <p class="booking-form__hint">
+                Избери ден от календара и удобен час. За запазване е нужен профил.
+              </p>
 
               <div class="field">
-                <label class="field__label" for="bf-name">Име</label>
-                <input
-                  class="input"
-                  id="bf-name"
-                  name="name"
-                  type="text"
-                  autocomplete="name"
-                  placeholder="Твоето име"
-                  required
-                  minlength="2"
-                  maxlength="80"
-                  aria-describedby="bf-name-error"
-                />
-                <p class="field__error" id="bf-name-error" data-error-for="name"></p>
-              </div>
-
-              <div class="field-row">
-                <div class="field">
-                  <label class="field__label" for="bf-phone">Телефон</label>
-                  <input
-                    class="input"
-                    id="bf-phone"
-                    name="phone"
-                    type="tel"
-                    autocomplete="tel"
-                    inputmode="tel"
-                    placeholder="+359"
-                    required
-                    maxlength="30"
-                    aria-describedby="bf-phone-error"
-                  />
-                  <p class="field__error" id="bf-phone-error" data-error-for="phone"></p>
-                </div>
-                <div class="field">
-                  <label class="field__label" for="bf-service">Услуга</label>
-                  <select
-                    class="input select"
-                    id="bf-service"
-                    name="service"
-                    required
-                    aria-describedby="bf-service-error"
-                  >
-                    <option value="" disabled selected>Избери услуга</option>
-                    <option value="microblading">Микроблейдинг</option>
-                    <option value="powder-brows">Пудрови вежди</option>
-                    <option value="combo-brows">Комбинирана техника</option>
-                    <option value="aquarelle-lips">Акварелни устни</option>
-                    <option value="eyeliner">Очна линия</option>
-                    <option value="refresh">Годишно освежаване</option>
-                    <option value="consultation">Безплатна консултация</option>
-                  </select>
-                  <p class="field__error" id="bf-service-error" data-error-for="service"></p>
-                </div>
-              </div>
-
-              <div class="field">
-                <label class="field__label" for="bf-date">Дата</label>
-                <input
-                  class="input input--date"
-                  id="bf-date"
-                  name="date"
-                  type="date"
-                  required
-                  aria-describedby="bf-date-hint bf-date-error"
-                />
-                <p class="field__hint" id="bf-date-hint">
-                  Понеделник – събота. Неделя е почивен ден.
+                <span class="field__label" id="bf-calendar-label">Дата</span>
+                <div data-calendar role="group" aria-labelledby="bf-calendar-label"></div>
+                <p class="slots__empty" role="status" tabindex="-1" data-calendar-status>
+                  Зареждане на свободните дати…
                 </p>
-                <p class="field__error" id="bf-date-error" data-error-for="date"></p>
               </div>
 
-              <fieldset class="field slots" aria-describedby="bf-time-error">
-                <legend class="field__label">Свободни часове<span data-slots-date></span></legend>
-                <div class="slots__list" data-slots aria-live="polite">
-                  <p class="slots__empty">Избери дата, за да видиш свободните часове.</p>
-                </div>
-                <p class="field__error" id="bf-time-error" data-error-for="time"></p>
+              <fieldset class="field slots" aria-describedby="bf-slot-error" hidden data-slots-wrap>
+                <legend class="field__label">Час<span data-slots-date></span></legend>
+                <div class="slots__list" data-slots></div>
+                <p class="field__error" id="bf-slot-error" data-error-for="slot"></p>
               </fieldset>
 
-              <div class="field field--check">
-                <input
-                  id="bf-consent"
-                  name="consent"
-                  type="checkbox"
-                  required
-                  aria-describedby="bf-consent-error"
-                />
-                <label for="bf-consent">
-                  Съгласна съм данните ми да се използват само за връзка относно записването (<a
-                    href="%BASE_URL%privacy.html"
-                    >поверителност</a
-                  >).
-                </label>
-                <p class="field__error" id="bf-consent-error" data-error-for="consent"></p>
+              <!-- Shown after a time is picked by a visitor who is not signed in -->
+              <div class="booking-signin" hidden data-booking-signin>
+                <p>
+                  <strong data-chosen-slot></strong> е свободен. За да го запазиш, влез в профила си
+                  или си направи нов – отнема минута.
+                </p>
+                <div class="booking-signin__actions">
+                  <a class="btn btn--primary" href="%BASE_URL%login.html" data-login-link>Вход</a>
+                  <a class="btn btn--outline-ink" href="%BASE_URL%register.html">Регистрация</a>
+                </div>
               </div>
 
-              <!-- Honeypot field for bots: hidden from people and assistive technology -->
-              <div class="hp" aria-hidden="true">
-                <label for="bf-website">Уебсайт</label>
-                <input
-                  id="bf-website"
-                  name="website"
-                  type="text"
-                  tabindex="-1"
-                  autocomplete="off"
-                />
+              <!-- Shown after a time is picked by a signed-in client -->
+              <div class="booking-details" hidden data-booking-details>
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field__label" for="bf-service">Услуга</label>
+                    <select
+                      class="input select"
+                      id="bf-service"
+                      name="service"
+                      required
+                      aria-describedby="bf-service-error"
+                    >
+                      <option value="" disabled selected>Избери услуга</option>
+                      <option value="microblading">Микроблейдинг</option>
+                      <option value="powder-brows">Пудрови вежди</option>
+                      <option value="combo-brows">Комбинирана техника</option>
+                      <option value="aquarelle-lips">Акварелни устни</option>
+                      <option value="eyeliner">Очна линия</option>
+                      <option value="refresh">Годишно освежаване</option>
+                      <option value="consultation">Безплатна консултация</option>
+                    </select>
+                    <p class="field__error" id="bf-service-error" data-error-for="service"></p>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="bf-phone">Телефон</label>
+                    <input
+                      class="input"
+                      id="bf-phone"
+                      name="phone"
+                      type="tel"
+                      autocomplete="tel"
+                      inputmode="tel"
+                      placeholder="+359"
+                      required
+                      maxlength="30"
+                      aria-describedby="bf-phone-error"
+                    />
+                    <p class="field__error" id="bf-phone-error" data-error-for="phone"></p>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="bf-note">Бележка (по желание)</label>
+                  <textarea
+                    class="input textarea"
+                    id="bf-note"
+                    name="note"
+                    rows="3"
+                    maxlength="500"
+                    placeholder="Напр. първа процедура, корекция, въпрос…"
+                    aria-describedby="bf-note-error"
+                  ></textarea>
+                  <p class="field__error" id="bf-note-error" data-error-for="note"></p>
+                </div>
+
+                <div class="field field--check">
+                  <input
+                    id="bf-consent"
+                    name="consent"
+                    type="checkbox"
+                    required
+                    aria-describedby="bf-consent-error"
+                  />
+                  <label for="bf-consent">
+                    Съгласна съм данните ми да се използват само за връзка относно записването (<a
+                      href="%BASE_URL%privacy.html"
+                      >поверителност</a
+                    >).
+                  </label>
+                  <p class="field__error" id="bf-consent-error" data-error-for="consent"></p>
+                </div>
+
+                <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+
+                <button class="btn btn--primary btn--block" type="submit" data-submit>
+                  <span data-submit-label>Изпрати заявка <span aria-hidden="true">→</span></span>
+                </button>
               </div>
-
-              <p class="form-status" role="status" aria-live="polite" data-form-status></p>
-
-              <button class="btn btn--primary btn--block" type="submit" data-submit>
-                <span data-submit-label>Изпрати заявка <span aria-hidden="true">→</span></span>
-              </button>
             </form>
 
             <div class="booking-success" tabindex="-1" hidden data-booking-success>
               <p class="booking-success__icon" aria-hidden="true">✓</p>
               <h3 class="booking-form__title">Благодарим ти!</h3>
-              <p data-success-text>
-                Заявката е изпратена. Ще ти се обадим до 24 часа за потвърждение.
-              </p>
-              <button class="btn btn--outline-ink" type="button" data-booking-again>
-                Нова заявка
-              </button>
+              <p data-success-text>Заявката е изпратена и чака потвърждение.</p>
+              <div class="booking-signin__actions">
+                <a class="btn btn--primary" href="%BASE_URL%account.html#my-bookings"
+                  >Моите часове</a
+                >
+                <button class="btn btn--outline-ink" type="button" data-booking-again>
+                  Нова заявка
+                </button>
+              </div>
             </div>
 
-            <!-- Shown instead of the form when the site runs without the booking server (GitHub Pages) -->
+            <!-- Shown instead of the calendar when online booking is not configured -->
             <div class="booking-success booking-offline" hidden data-booking-offline>
               <p class="booking-success__icon" aria-hidden="true">☎&#xFE0E;</p>
               <h3 class="booking-form__title">Запиши се по телефона</h3>

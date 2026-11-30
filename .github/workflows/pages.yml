@@ -1,6 +1,6 @@
 name: Deploy to GitHub Pages
 
-# Publishes the static frontend (no booking server) to
+# Publishes the static frontend to (online booking talks to Supabase directly)
 # https://delyansl-123.github.io/Microblading-Mariya-Peeva/
 on:
   push:
@@ -19,7 +19,6 @@ concurrency:
 env:
   VITE_BASE: /${{ github.event.repository.name }}/
   VITE_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
-  VITE_BOOKING: 'off'
   # Public Supabase settings (repository Variables, not secrets – the publishable key is public).
   # Empty until the project is created; the build refuses a secret key.
   VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}

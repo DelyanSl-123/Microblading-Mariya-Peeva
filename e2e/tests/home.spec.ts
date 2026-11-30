@@ -105,7 +105,7 @@ test.describe('Home page', () => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Запази своя час' }).click();
     await expect(page).toHaveURL(/#booking$/);
-    await expect(page.getByRole('heading', { name: 'Онлайн записване' })).toBeInViewport();
+    await expect(page.getByRole('heading', { name: 'Свободни часове' })).toBeInViewport();
   });
 
   test('robots.txt, sitemap.xml, privacy and 404 pages are served', async ({ page, request }) => {

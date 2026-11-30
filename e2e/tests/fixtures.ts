@@ -1,7 +1,24 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
 /** Fails the test on any console error or uncaught page error. */
-export const test = base.extend<{ consoleErrors: string[] }>({
+export const test = base.extend<{ consoleErrors: string[]; freeSlotsMock: void }>({
+  // The home page reads the public calendar from Supabase; answer it with demo slots unless a
+  // test routes it itself (routes added later take precedence).
+  freeSlotsMock: [
+    async ({ page }, use) => {
+      await page.route(`${SUPABASE_URL}/rest/v1/rpc/free_slots`, (route) =>
+        route.request().method() === 'OPTIONS'
+          ? route.fulfill({ status: 204, headers: CORS })
+          : route.fulfill({
+              status: 200,
+              headers: { ...CORS, 'content-type': 'application/json' },
+              body: JSON.stringify(demoFreeSlots()),
+            }),
+      );
+      await use();
+    },
+    { auto: true },
+  ],
   consoleErrors: [
     async ({ page }, use) => {
       const errors: string[] = [];
@@ -27,51 +44,6 @@ export async function expectNoHorizontalScroll(page: Page) {
     client: document.documentElement.clientWidth,
   }));
   expect(scroll).toBeLessThanOrEqual(client);
-}
-
-/** Next free slot straight from the API, so tests never depend on today's date. */
-export async function nextFreeSlot(page: Page): Promise<{ date: string; time: string }> {
-  const res = await page.request.get('/api/slots/next');
-  expect(res.ok()).toBeTruthy();
-  return res.json();
-}
-
-/**
- * A free slot for `service` that no parallel test will use: each project searches its own 3-week window.
- */
-export async function isolatedFreeSlot(
-  page: Page,
-  projectIndex: number,
-  service: string,
-): Promise<{ date: string; time: string }> {
-  const first = await nextFreeSlot(page);
-  const start = new Date(`${first.date}T12:00:00Z`);
-  // disjoint 21-day windows per project, so parallel projects never pick the same slot
-  for (let i = projectIndex * 21; i < projectIndex * 21 + 21; i++) {
-    const d = new Date(start.getTime() + i * 86_400_000).toISOString().slice(0, 10);
-    const res = await page.request.get(`/api/slots?date=${d}&service=${service}`);
-    if (!res.ok()) continue;
-    const free = (await res.json()).slots.find((s: { available: boolean }) => s.available);
-    if (free) return { date: d, time: free.time };
-  }
-  throw new Error('No free slot found for test');
-}
-
-/** Makes every slot look free so mocked-submit tests do not depend on real bookings. */
-export async function mockAllSlotsFree(page: Page) {
-  await page.route('**/api/slots?*', (route) => {
-    const date = new URL(route.request().url()).searchParams.get('date');
-    return route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({
-        date,
-        slots: ['09:00', '10:30', '13:00', '15:30', '17:00'].map((time) => ({
-          time,
-          available: true,
-        })),
-      }),
-    });
-  });
 }
 
 // ------------------------------------------------------------------------------ Supabase mock
@@ -152,6 +124,50 @@ export async function signInAs(page: Page, user: MockUser) {
   );
 }
 
+// ------------------------------------------------------------------------------ booking data
+
+/** Studio-local (Europe/Sofia) today + `days`, as YYYY-MM-DD. */
+export function studioDay(days: number): string {
+  const d = new Date(Date.now() + days * 86_400_000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Sofia' }).format(d);
+}
+
+/** UTC ISO string of a Sofia wall-clock time (handles summer/winter time). */
+export function sofiaIso(date: string, time: string): string {
+  for (const offset of [2, 3]) {
+    const guess = new Date(`${date}T${time}:00+0${offset}:00`);
+    const local = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Sofia',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(guess);
+    if (local === time) return guess.toISOString();
+  }
+  throw new Error(`cannot convert ${date} ${time}`);
+}
+
+export interface DemoSlot {
+  slot_id: number;
+  starts_at: string;
+}
+
+/** Free slots 2, 3, 6 and 10 days ahead at 09:00 / 13:00 / 15:30 (ids 101…). */
+export function demoFreeSlots(): DemoSlot[] {
+  const out: DemoSlot[] = [];
+  let id = 101;
+  for (const day of [2, 3, 6, 10])
+    for (const time of ['09:00', '13:00', '15:30'])
+      out.push({ slot_id: id++, starts_at: sofiaIso(studioDay(day), time) });
+  return out;
+}
+
+/** PostgREST error body as returned for a RAISE in a database function. */
+export const dbError = (status: number, message: string, code = 'P0001') => ({
+  status,
+  body: { code, message, details: null, hint: null },
+});
+
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*',
@@ -218,6 +234,11 @@ function defaultAnswer(call: SupabaseCall, user: MockUser): { status: number; bo
       body: { full_name: user.full_name, phone: user.phone, role: user.role },
     };
   if (path.startsWith('/rest/v1/profiles') && method === 'PATCH') return { status: 204 };
+  if (path.startsWith('/rest/v1/rpc/free_slots')) return { status: 200, body: demoFreeSlots() };
+  if (path.startsWith('/rest/v1/rpc/my_bookings')) return { status: 200, body: [] };
+  if (path.startsWith('/rest/v1/rpc/admin_schedule')) return { status: 200, body: [] };
+  if (path.startsWith('/rest/v1/rpc/book_slot'))
+    return { status: 200, body: { id: 1, status: 'pending' } };
   return { status: 404, body: { message: `unmocked ${method} ${path}` } };
 }
 

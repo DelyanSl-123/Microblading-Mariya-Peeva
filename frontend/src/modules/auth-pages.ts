@@ -26,6 +26,7 @@ import {
   setStatus,
   showFieldErrors,
 } from './forms.ts';
+import { initAdminSchedule, initMyBookings } from './account-bookings.ts';
 
 export type AuthPage = 'login' | 'register' | 'forgot' | 'reset' | 'account';
 
@@ -315,6 +316,8 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
   document.querySelectorAll<HTMLElement>('[data-auth-view]').forEach((v) => (v.hidden = true));
   view.hidden = false;
   if (error) setStatus(form, GENERIC_ERROR);
+  // Bookings: the admin manages the schedule, a client sees her own requests.
+  void (isAdmin ? initAdminSchedule(supabase) : initMyBookings(supabase));
 
   form.addEventListener('submit', async () => {
     setStatus(form, '');
