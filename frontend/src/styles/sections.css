@@ -1298,15 +1298,26 @@ a.contacts__value:hover {
 .slots__empty:focus {
   outline: none;
 }
-.booking-signin,
 .booking-details {
   display: grid;
   gap: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
-.booking-signin p {
+.booking-signin {
+  padding: 12px 16px;
+  border-radius: var(--r-sm);
+  background: var(--bg-tint);
+  color: var(--ink);
+  font-size: 0.9375rem;
   line-height: 1.6;
+}
+.booking-signin a {
+  display: inline-block;
+  padding-block: 6px;
+  color: var(--accent-text);
+  font-weight: 700;
+  text-underline-offset: 3px;
 }
 .booking-signin__actions {
   display: flex;
@@ -1497,4 +1508,8 @@ a.contacts__value:hover {
   .sticky-cta {
     display: none !important;
   }
+}
+.booking-form .form-status[data-kind='info'] {
+  background: var(--bg-tint);
+  color: var(--ink);
 }

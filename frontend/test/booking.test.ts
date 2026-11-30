@@ -106,11 +106,11 @@ describe('initBooking (signed out)', () => {
     document.body.innerHTML = `
       <form data-booking-form>
         <div data-calendar></div><p data-calendar-status></p>
-        <fieldset data-slots-wrap hidden><span data-slots-date></span><div data-slots></div>
+        <fieldset data-slots-wrap><span data-slots-date></span><div data-slots></div>
           <p data-error-for="slot"></p></fieldset>
-        <div data-booking-signin hidden><strong data-chosen-slot></strong>
+        <div data-booking-signin hidden>
           <a data-login-link href="login.html">Вход</a></div>
-        <div data-booking-details hidden>
+        <div data-booking-details>
           <select name="service"><option value="">-</option></select>
           <input name="phone"><textarea name="note"></textarea><input type="checkbox" name="consent">
           <p data-form-status></p><button type="submit" data-submit><span data-submit-label>Изпрати</span></button>
@@ -138,12 +138,13 @@ describe('initBooking (signed out)', () => {
     expect(document.querySelector<HTMLElement>('[data-slots-wrap]')!.hidden).toBe(false);
 
     radios[1]!.click();
+    // the whole form stays visible; a guest just sees the sign-in note
     expect(document.querySelector<HTMLElement>('[data-booking-signin]')!.hidden).toBe(false);
-    expect(document.querySelector<HTMLElement>('[data-booking-details]')!.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>('[data-booking-details]')!.hidden).toBe(false);
     expect(document.querySelector('[data-login-link]')!.getAttribute('href')).toMatch(
       /login\.html\?next=index\.html%23booking$/,
     );
-    expect(document.querySelector('[data-chosen-slot]')!.textContent).toMatch(/ч\.$/);
+    expect(document.querySelector('[data-submit-label]')!.textContent).toMatch(/^Влез и изпрати/);
   });
 
   it('preselect() picks a slot for the sticky bar', async () => {

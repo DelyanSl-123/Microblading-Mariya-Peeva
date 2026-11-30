@@ -994,9 +994,9 @@
               data-booking-form
               aria-labelledby="booking-form-title"
             >
-              <h3 class="booking-form__title" id="booking-form-title">Свободни часове</h3>
+              <h3 class="booking-form__title" id="booking-form-title">Онлайн записване</h3>
               <p class="booking-form__hint">
-                Избери ден от календара и удобен час. За запазване е нужен профил.
+                Избери ден и час, попълни формата и изпрати заявката – отнема минута.
               </p>
 
               <div class="field">
@@ -1007,26 +1007,17 @@
                 </p>
               </div>
 
-              <fieldset class="field slots" aria-describedby="bf-slot-error" hidden data-slots-wrap>
+              <fieldset class="field slots" aria-describedby="bf-slot-error" data-slots-wrap>
                 <legend class="field__label">Час<span data-slots-date></span></legend>
-                <div class="slots__list" data-slots></div>
+                <div class="slots__list" data-slots>
+                  <p class="slots__empty">
+                    Избери ден от календара, за да видиш свободните часове.
+                  </p>
+                </div>
                 <p class="field__error" id="bf-slot-error" data-error-for="slot"></p>
               </fieldset>
 
-              <!-- Shown after a time is picked by a visitor who is not signed in -->
-              <div class="booking-signin" hidden data-booking-signin>
-                <p>
-                  <strong data-chosen-slot></strong> е свободен. За да го запазиш, влез в профила си
-                  или си направи нов – отнема минута.
-                </p>
-                <div class="booking-signin__actions">
-                  <a class="btn btn--primary" href="%BASE_URL%login.html" data-login-link>Вход</a>
-                  <a class="btn btn--outline-ink" href="%BASE_URL%register.html">Регистрация</a>
-                </div>
-              </div>
-
-              <!-- Shown after a time is picked by a signed-in client -->
-              <div class="booking-details" hidden data-booking-details>
+              <div class="booking-details" data-booking-details>
                 <div class="field-row">
                   <div class="field">
                     <label class="field__label" for="bf-service">Услуга</label>
@@ -1095,6 +1086,16 @@
                     >).
                   </label>
                   <p class="field__error" id="bf-consent-error" data-error-for="consent"></p>
+                </div>
+
+                <!-- Shown to visitors who are not signed in -->
+                <div class="booking-signin" hidden data-booking-signin>
+                  <p>
+                    За да изпратиш заявката, е нужен профил. Попълни формата – след вход се връщаш
+                    тук и избраното е запазено.
+                    <a href="%BASE_URL%login.html" data-login-link>Вход</a> ·
+                    <a href="%BASE_URL%register.html">Нов профил</a>
+                  </p>
                 </div>
 
                 <p class="form-status" role="status" aria-live="polite" data-form-status></p>

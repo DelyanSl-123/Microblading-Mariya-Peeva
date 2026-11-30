@@ -60,14 +60,57 @@ test.describe('Public calendar', () => {
     await expect(prev).toBeDisabled();
   });
 
-  test('a guest is asked to sign in before booking', async ({ page }) => {
+  test('the whole booking form is on the home page right away', async ({ page }) => {
+    await page.goto('/#booking');
+    const form = page.locator('[data-booking-form]');
+    await expect(form.getByRole('heading', { name: 'Онлайн записване' })).toBeVisible();
+    await expect(form.locator('.cal__day.is-free').first()).toBeVisible();
+    await expect(form.locator('[data-slots]')).toContainText('Избери ден от календара');
+    await expect(form.getByLabel('Услуга')).toBeVisible();
+    await expect(form.getByLabel('Телефон')).toBeVisible();
+    await expect(form.getByLabel('Бележка (по желание)')).toBeVisible();
+    await expect(form.getByLabel(/Съгласна съм/)).toBeVisible();
+    await expect(form.getByRole('button', { name: /Влез и изпрати заявка/ })).toBeVisible();
+    await expect(form.locator('[data-booking-signin]')).toContainText('нужен профил');
+  });
+
+  test('a guest gets validation errors before being sent to sign in', async ({ page }) => {
+    await page.goto('/#booking');
+    await page.getByRole('button', { name: /Влез и изпрати заявка/ }).click();
+    await expect(page.locator('[data-error-for="slot"]')).toHaveText('Моля, избери свободен час.');
+    await expect(page.locator('[data-error-for="service"]')).toHaveText('Моля, избери услуга.');
+    await expect(page.locator('[data-error-for="phone"]')).toHaveText('Моля, въведи телефон.');
+    await expect(page).toHaveURL(/#booking$/);
+  });
+
+  test('a guest fills the form, signs in and finds her choices kept', async ({ page }) => {
     await pickFirstSlot(page, 1);
-    const prompt = page.locator('[data-booking-signin]');
-    await expect(prompt).toBeVisible();
-    await expect(prompt).toContainText('13:00 ч.');
-    await expect(page.locator('[data-booking-details]')).toBeHidden();
-    await prompt.getByRole('link', { name: 'Вход' }).click();
+    await page.getByLabel('Услуга').selectOption('combo-brows');
+    await page.getByLabel('Телефон').fill('0877 555 666');
+    await page.getByLabel('Бележка (по желание)').fill('Имам въпрос');
+    await page.getByLabel(/Съгласна съм/).check();
+    await page.getByRole('button', { name: /Влез и изпрати заявка/ }).click();
     await expect(page).toHaveURL(/login\.html\?next=index\.html%23booking$/);
+
+    // signing in brings her back to index.html#booking
+    await signInAs(page, CLIENT);
+    const calls = await mockSupabase(page, { user: CLIENT });
+    await page.goto('/index.html#booking');
+    await expect(page.locator('[data-form-status]')).toContainText('Влезе успешно');
+    await expect(page.locator('input[name="slot"]:checked')).toHaveValue(
+      String(demoFreeSlots()[1]!.slot_id),
+    );
+    await expect(page.getByLabel('Услуга')).toHaveValue('combo-brows');
+    await expect(page.getByLabel('Телефон')).toHaveValue('0877 555 666');
+    await expect(page.getByLabel('Бележка (по желание)')).toHaveValue('Имам въпрос');
+    await expect(page.getByLabel(/Съгласна съм/)).toBeChecked();
+    await page.getByRole('button', { name: /^Изпрати заявка/ }).click();
+    await expect(page.locator('[data-booking-success]')).toBeVisible();
+    expect(calls.find((c) => c.path.includes('book_slot'))?.body).toMatchObject({
+      p_slot_id: demoFreeSlots()[1]!.slot_id,
+      p_service: 'combo-brows',
+      p_phone: '0877 555 666',
+    });
   });
 
   test('explains when there are no free slots', async ({ page }) => {
@@ -108,6 +151,7 @@ test.describe('Booking with an account', () => {
     const details = page.locator('[data-booking-details]');
     await expect(details).toBeVisible();
     await expect(page.locator('[data-booking-signin]')).toBeHidden();
+    await expect(page.getByRole('button', { name: /^Изпрати заявка/ })).toBeVisible();
     // phone comes from the profile
     await expect(page.getByLabel('Телефон')).toHaveValue(CLIENT.phone!);
     await page.getByLabel('Услуга').selectOption('powder-brows');
@@ -135,7 +179,7 @@ test.describe('Booking with an account', () => {
 
     await page.getByRole('button', { name: 'Нова заявка' }).click();
     await expect(page.locator('[data-booking-form]')).toBeVisible();
-    await expect(page.locator('[data-booking-details]')).toBeHidden();
+    await expect(page.locator('input[name="slot"]')).toHaveCount(0);
   });
 
   test('shows validation errors and does not call the database', async ({ page }) => {
@@ -175,7 +219,6 @@ test.describe('Booking with an account', () => {
       .poll(() => calls.filter((c) => c.path.includes('free_slots')).length)
       .toBeGreaterThanOrEqual(2);
     // the visitor picks another time and continues
-    await expect(page.locator('[data-booking-details]')).toBeHidden();
     await page.locator('[data-slots] .slot').nth(1).click();
     await expect(status).toHaveText('');
     await expect(page.getByRole('button', { name: /Изпрати заявка/ })).toBeEnabled();
