@@ -10,7 +10,7 @@ export interface FreeSlot {
   starts_at: string;
 }
 
-export type BookingStatus = 'pending' | 'confirmed' | 'cancelled';
+export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed';
 
 export interface MyBooking {
   id: number;
@@ -19,6 +19,9 @@ export interface MyBooking {
   note: string;
   status: BookingStatus;
   created_at: string;
+  /** Written by the admin when the procedure is carried out. */
+  procedure_notes?: string;
+  completed_at?: string | null;
 }
 
 /** open = bookable, blocked = shown as busy, review = a client cancelled a confirmed time. */
@@ -36,12 +39,29 @@ export interface ScheduleRow {
   client_phone: string | null;
   client_email: string | null;
   booked_at: string | null;
+  client_preferences?: Record<string, unknown> | null;
+}
+
+/** A booking that already started – to be marked as carried out, or completed. */
+export interface ProcedureRow {
+  booking_id: number;
+  starts_at: string;
+  status: BookingStatus;
+  service: string;
+  note: string;
+  procedure_notes: string;
+  completed_at: string | null;
+  client_name: string | null;
+  client_phone: string | null;
+  client_email: string | null;
+  client_preferences: Record<string, unknown> | null;
 }
 
 export const STATUS_LABELS: Record<BookingStatus, string> = {
   pending: 'Чака потвърждение',
   confirmed: 'Потвърден',
   cancelled: 'Отказан',
+  completed: 'Проведена',
 };
 
 export const SLOT_STATE_LABELS: Record<SlotState, string> = {
@@ -76,6 +96,7 @@ const MESSAGES: Record<string, string> = {
   invalid_input: 'Избери дата и поне един час (кръгли минути, напр. 09:30).',
   invalid_transition: 'Статусът вече е променен. Обнови страницата.',
   booking_not_found: 'Резервацията не е намерена или вече е отказана.',
+  not_started_yet: 'Процедурата още не е започнала – отбележи я след часа.',
 };
 
 /** Friendly Bulgarian text for an error from PostgREST / the booking functions. */

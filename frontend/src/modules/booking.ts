@@ -124,6 +124,16 @@ export function initBooking(
   let submitHtml = submitLabel.innerHTML;
   const phoneInput = form.elements.namedItem('phone') as HTMLInputElement;
 
+  // ?service=correction (e.g. from the correction reminder in "Моят профил") preselects it.
+  const wanted = new URLSearchParams(root.defaultView?.location.search ?? '').get('service');
+  const serviceSelect = form.elements.namedItem('service');
+  if (
+    wanted &&
+    serviceSelect instanceof HTMLSelectElement &&
+    [...serviceSelect.options].some((o) => o.value === wanted && !o.disabled)
+  )
+    serviceSelect.value = wanted;
+
   const today = studioToday();
   let byDate = new Map<string, SlotView[]>();
   let calendar: Calendar | null = null;

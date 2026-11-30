@@ -91,7 +91,8 @@
               <p class="account__admin-title">Администраторски достъп</p>
               <p>
                 Свободните часове и заявките управляваш в
-                <a class="auth__link" href="#schedule">„График и заявки“</a> по-долу.
+                <a class="auth__link" href="#schedule">„График и заявки“</a>, а проведените
+                процедури – в <a class="auth__link" href="#procedures">„Проведени процедури“</a>.
               </p>
             </div>
             <form
@@ -151,6 +152,25 @@
 
       <div class="container account-panels">
         <section
+          class="panel panel--wide care-reminder"
+          id="correction"
+          aria-labelledby="care-title"
+          tabindex="-1"
+          hidden
+          data-care-reminder
+        >
+          <div class="care-reminder__body">
+            <p class="eyebrow" data-care-eyebrow>Напомняне</p>
+            <h2 class="care-reminder__title" id="care-title" data-care-title></h2>
+            <p class="care-reminder__text" data-care-text></p>
+          </div>
+          <div class="care-reminder__aside">
+            <p class="care-reminder__date" data-care-date hidden></p>
+            <a class="btn btn--primary" data-care-cta hidden></a>
+          </div>
+        </section>
+
+        <section
           class="panel"
           id="my-bookings"
           aria-labelledby="my-bookings-title"
@@ -159,13 +179,147 @@
           data-my-bookings
         >
           <div class="panel__head">
-            <h2 class="auth__subtitle" id="my-bookings-title">Моите часове</h2>
+            <h2 class="auth__subtitle" id="my-bookings-title">Предстоящи часове</h2>
             <a class="btn btn--primary btn--sm" href="%BASE_URL%#booking">Запази нов час</a>
           </div>
           <p class="form-status" role="status" aria-live="polite" data-list-status></p>
           <ul class="booking-list" data-list>
             <li class="booking-list__empty">Зареждане…</li>
           </ul>
+        </section>
+
+        <section
+          class="panel last-procedure"
+          id="last-procedure"
+          aria-labelledby="last-procedure-title"
+          tabindex="-1"
+          hidden
+          data-last-procedure
+        >
+          <h2 class="auth__subtitle" id="last-procedure-title">Последна процедура</h2>
+          <dl class="last-procedure__meta">
+            <div>
+              <dt>Услуга</dt>
+              <dd data-slot="service"></dd>
+            </div>
+            <div>
+              <dt>Дата</dt>
+              <dd data-slot="date"></dd>
+            </div>
+          </dl>
+          <div class="last-procedure__notes">
+            <h3 class="panel__subtitle">Бележки и съвети от Мария</h3>
+            <p data-slot="notes"></p>
+          </div>
+          <a class="auth__link" href="%BASE_URL%#faq">Общи грижи след процедурата</a>
+        </section>
+
+        <section
+          class="panel"
+          id="history"
+          aria-labelledby="history-title"
+          tabindex="-1"
+          hidden
+          data-history
+        >
+          <div class="panel__head">
+            <h2 class="auth__subtitle" id="history-title">История на процедурите</h2>
+            <p class="pending-count" data-history-count></p>
+          </div>
+          <ol class="booking-list" data-history-list></ol>
+          <details class="history-other" data-history-other hidden>
+            <summary>Отказани и неосъществени заявки (<span data-other-count>0</span>)</summary>
+            <ul class="booking-list" data-other-list></ul>
+          </details>
+        </section>
+
+        <section
+          class="panel"
+          id="preferences"
+          aria-labelledby="preferences-title"
+          tabindex="-1"
+          hidden
+          data-preferences
+        >
+          <div class="panel__head">
+            <h2 class="auth__subtitle" id="preferences-title">Запазени предпочитания</h2>
+          </div>
+          <p class="panel__lead">
+            Помагат на Мария да се подготви за теб. Виждате ги само ти и Мария.
+          </p>
+          <form
+            class="prefs-form"
+            novalidate
+            data-preferences-form
+            aria-labelledby="preferences-title"
+          >
+            <fieldset class="field">
+              <legend class="field__label">Желана форма на веждите</legend>
+              <div class="slots__list" data-choices="brow_shape"></div>
+            </fieldset>
+            <fieldset class="field">
+              <legend class="field__label">Нюанс на пигмента</legend>
+              <div class="slots__list" data-choices="color_tone"></div>
+            </fieldset>
+            <div class="field-row">
+              <div class="field">
+                <label class="field__label" for="pf-time">Удобно време</label>
+                <select
+                  class="input select"
+                  id="pf-time"
+                  name="preferred_time"
+                  data-options="preferred_time"
+                ></select>
+              </div>
+              <div class="field">
+                <label class="field__label" for="pf-contact">Предпочитана връзка</label>
+                <select
+                  class="input select"
+                  id="pf-contact"
+                  name="contact_channel"
+                  data-options="contact_channel"
+                ></select>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field__label" for="pf-allergies"
+                >Алергии, чувствителност, лекарства</label
+              >
+              <textarea
+                class="input textarea"
+                id="pf-allergies"
+                name="allergies"
+                maxlength="500"
+                rows="3"
+                placeholder="Напр. алергия към никел, кърмя, приемам антикоагуланти"
+                aria-describedby="pf-allergies-hint pf-allergies-error"
+              ></textarea>
+              <p class="field__hint" id="pf-allergies-hint">
+                Важно за безопасна процедура. До 500 знака.
+              </p>
+              <p class="field__error" id="pf-allergies-error" data-error-for="allergies"></p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="pf-notes">Други пожелания</label>
+              <textarea
+                class="input textarea"
+                id="pf-notes"
+                name="notes"
+                maxlength="500"
+                rows="3"
+                aria-describedby="pf-notes-error"
+              ></textarea>
+              <p class="field__error" id="pf-notes-error" data-error-for="notes"></p>
+            </div>
+            <label class="field--check">
+              <input type="checkbox" name="reminders" checked />
+              <span>Искам напомняне за корекция и годишно освежаване по имейл.</span>
+            </label>
+            <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+            <button class="btn btn--primary" type="submit" data-busy-label="Запазваме…">
+              <span data-label>Запази предпочитанията</span>
+            </button>
+          </form>
         </section>
 
         <section
@@ -239,6 +393,28 @@
               </div>
             </div>
           </div>
+        </section>
+
+        <section
+          class="panel"
+          id="procedures"
+          aria-labelledby="procedures-title"
+          tabindex="-1"
+          hidden
+          data-admin-procedures
+        >
+          <div class="panel__head">
+            <h2 class="auth__subtitle" id="procedures-title">Проведени процедури</h2>
+            <p class="pending-count" role="status" data-todo-count></p>
+          </div>
+          <p class="panel__lead">
+            Отбележи часа като проведен след процедурата. Бележката (какво е направено, грижи) вижда
+            клиентката в своя профил – оттам тръгва и напомнянето ѝ за корекция.
+          </p>
+          <p class="form-status" role="status" aria-live="polite" data-list-status></p>
+          <ul class="booking-list" data-procedures-list>
+            <li class="booking-list__empty">Зареждане…</li>
+          </ul>
         </section>
       </div>
     </main>

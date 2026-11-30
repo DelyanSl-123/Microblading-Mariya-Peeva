@@ -237,6 +237,10 @@ function defaultAnswer(call: SupabaseCall, user: MockUser): { status: number; bo
   if (path.startsWith('/rest/v1/rpc/free_slots')) return { status: 200, body: demoFreeSlots() };
   if (path.startsWith('/rest/v1/rpc/my_bookings')) return { status: 200, body: [] };
   if (path.startsWith('/rest/v1/rpc/admin_schedule')) return { status: 200, body: [] };
+  if (path.startsWith('/rest/v1/rpc/admin_procedures')) return { status: 200, body: [] };
+  if (path.startsWith('/rest/v1/client_preferences') && method === 'GET')
+    return { status: 200, body: [] };
+  if (path.startsWith('/rest/v1/client_preferences') && method === 'POST') return { status: 201 };
   if (path.startsWith('/rest/v1/rpc/book_slot'))
     return { status: 200, body: { id: 1, status: 'pending' } };
   return { status: 404, body: { message: `unmocked ${method} ${path}` } };
