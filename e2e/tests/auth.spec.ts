@@ -289,6 +289,16 @@ test.describe('password reset', () => {
 });
 
 test.describe('account pages – layout and accessibility', () => {
+  test('every e-mail field uses the placeholder "email"', async ({ page }) => {
+    await mockSupabase(page);
+    for (const path of ['/login.html', '/register.html', '/forgot-password.html']) {
+      await page.goto(path);
+      const email = page.locator('input[type="email"]');
+      await expect(email).toHaveCount(1);
+      await expect(email).toHaveAttribute('placeholder', 'email');
+    }
+  });
+
   for (const path of ['/login.html', '/register.html', '/forgot-password.html']) {
     for (const theme of ['light', 'dark'] as const) {
       test(`${path} has no WCAG 2.1 AA violations (${theme})`, async ({ page }) => {
