@@ -75,9 +75,22 @@ E2E изисква билд (`npm run build`) – тестовете вдига�
 Вижте [`.env.example`](.env.example). Настройка на Supabase (акаунт, ключове, GitHub Variables/Secrets):
 [`docs/supabase.md`](docs/supabase.md). При билд `VITE_SITE_URL` задава домейна за canonical, Open Graph, sitemap и robots.
 
+## SEO
+
+- Заглавие, описание, canonical, Open Graph и Twitter карта за началната страница и политиката за поверителност.
+- Вход, регистрация, профил, забравена/нова парола и 404 са с `noindex` и не са в `sitemap.xml`.
+- Structured data (JSON-LD): `WebSite`, `BeautySalon`, `Person` в `frontend/index.html`; `FAQPage` се генерира при билд от
+  секцията ЧЗВ (`frontend/src/lib/seo.ts`), така че въпросите в Google винаги съвпадат със сайта.
+- `robots.txt` и `sitemap.xml` (с `lastmod`) се генерират при билд от `VITE_SITE_URL`.
+- Google Search Console (безплатно): добавете сайта като „URL prefix“, изберете „HTML tag“ и запишете само токена в
+  GitHub → Settings → Secrets and variables → Actions → Variables като `GOOGLE_SITE_VERIFICATION`. След деплой
+  потвърдете и подайте `sitemap.xml`.
+- На `github.io/<repo>/` търсачките не четат `robots.txt` (той трябва да е в корена на домейна), затова sitemap се подава
+  ръчно в Search Console. Със собствен домейн това отпада.
+
 ## Placeholder съдържание (за потвърждение от студиото)
 
-- Instagram профил (в `frontend/src/lib/contacts.ts`), адрес „ул. Примерна 12“, работно време, домейн `example.com`
+- Instagram профил (в `frontend/src/lib/contacts.ts`), адрес (в schema е само „София“, без улица), работно време, домейн `example.com`
 - Цени и продължителности на процедурите (в евро)
 - Секцията с отзиви е премахната по дизайн 3.1 до получаване на реални отзиви; статистиките в hero са заменени с факти за услугата (1:1, 0 € консултация, включена корекция)
 - Снимките „Преди/След“ за вежди и снимките на услугите са примерни снимки от Figma 3.1 (не са реални клиенти); картите „Преди/След“ за устни и очна линия все още са градиенти до получаване на реални снимки
