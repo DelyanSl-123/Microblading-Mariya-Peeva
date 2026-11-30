@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { resolve } from 'node:path';
 import { readSupabaseConfig } from './src/lib/supabase-config.ts';
+import { fillContactMarkers } from './src/lib/contacts.ts';
 
 /** Generates robots.txt and sitemap.xml with the configured public URL. */
 function seoFiles(siteUrl: string): Plugin {
@@ -23,6 +24,14 @@ function seoFiles(siteUrl: string): Plugin {
           `\n</urlset>\n`,
       });
     },
+  };
+}
+
+/** Puts the studio contacts from src/lib/contacts.ts into the HTML pages (dev and build). */
+function contactHtml(): Plugin {
+  return {
+    name: 'contact-html',
+    transformIndexHtml: { order: 'pre', handler: (html) => fillContactMarkers(html) },
   };
 }
 
@@ -69,6 +78,7 @@ export default defineConfig(({ mode }) => {
   return {
     base,
     plugins: [
+      contactHtml(),
       seoFiles(env.VITE_SITE_URL || 'https://example.com'),
       preloadFonts(
         [

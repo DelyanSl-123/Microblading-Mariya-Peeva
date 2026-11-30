@@ -1,4 +1,5 @@
 import { BOOKING_ENABLED, type BookingController } from './booking.ts';
+import { contactLinks } from '../lib/contacts.ts';
 import { slotLabel, studioToday } from './format.ts';
 
 /** Mobile sticky bar showing the next free slot; hidden while the booking section is visible. */
@@ -19,7 +20,7 @@ export function initStickyCta(
     const label = bar.querySelector<HTMLElement>('.sticky-cta__text');
     if (label) label.textContent = 'Запази час по телефона';
     link.textContent = 'Обади се';
-    link.href = 'tel:+359888000000';
+    link.href = contactLinks().tel;
     bar.hidden = false;
   } else
     void booking.firstFree.then((slot) => {

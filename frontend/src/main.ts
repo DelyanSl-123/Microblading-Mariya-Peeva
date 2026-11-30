@@ -26,6 +26,7 @@ import { initFilter } from './modules/filter.ts';
 import { initPricelist } from './modules/pricelist.ts';
 import { initBooking } from './modules/booking.ts';
 import { initStickyCta } from './modules/sticky.ts';
+import { initContactFab } from './modules/contact-fab.ts';
 import { initAccountLink } from './modules/account-link.ts';
 
 initTheme();
@@ -37,6 +38,7 @@ initFilter(document, () => refreshCarousels.forEach((fn) => fn()));
 initPricelist();
 const booking = initBooking();
 initStickyCta(booking);
+initContactFab();
 
 const year = document.querySelector('[data-year]');
 if (year) year.textContent = String(new Date().getFullYear());

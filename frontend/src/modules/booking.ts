@@ -8,6 +8,7 @@ import { supabaseConfig, getSupabase } from '../lib/supabase.ts';
 import type { SupabaseConfig } from '../lib/supabase-config.ts';
 import { bookingErrorMessage, fetchFreeSlots, type FreeSlot } from '../lib/booking-api.ts';
 import { addMonths, longDate, studioDateTime } from '../lib/studio-time.ts';
+import { CONTACTS } from '../lib/contacts.ts';
 import { studioToday } from './format.ts';
 import { hasStoredSession } from './account-link.ts';
 import { createCalendar, type Calendar } from './calendar.ts';
@@ -248,7 +249,7 @@ export function initBooking(
       delete calendarStatus.dataset.kind;
       calendarStatus.textContent = byDate.size
         ? ''
-        : 'В момента няма свободни часове онлайн. Обади се на +359 888 000 000 – ще намерим удобен час.';
+        : `В момента няма свободни часове онлайн. Обади се на ${CONTACTS.phoneDisplay} – ще намерим удобен час.`;
       const first = [...byDate.values()][0]?.[0] ?? null;
       return first;
     } catch (err) {
