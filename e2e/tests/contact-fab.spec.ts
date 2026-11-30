@@ -36,7 +36,13 @@ test.describe('Quick contact button', () => {
   test('every contact marker in the page was filled at build time', async ({ page }) => {
     await page.goto('/');
     expect(await page.content()).not.toContain('__CONTACT_');
-    await expect(page.locator('.site-header__phone')).toHaveAttribute('href', /^tel:\+359/);
+    await expect(page.locator('.site-header__phone')).toHaveAttribute('href', 'tel:+359894434053');
+    await expect(page.locator('.contacts__value').first()).toHaveText('+359 894 434 053');
+    const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
+    expect(JSON.parse(ld!).telephone).toBe('+359894434053');
+    expect(JSON.parse(ld!).founder.name).toBe('Мария Пеева');
+    await expect(page.locator('meta[name="author"]')).toHaveAttribute('content', 'Мария Пеева');
+    await expect(page.locator('.site-footer__bottom')).toContainText('Мария Пеева');
   });
 
   test('closes with Escape, a click outside or after choosing a channel', async ({ page }) => {
@@ -127,4 +133,13 @@ test.describe('Quick contact button', () => {
       expect(results.violations.map((v) => v.id)).toEqual([]);
     });
   }
+});
+
+test('privacy policy names the owner and the contact phone', async ({ page }) => {
+  await page.goto('/privacy.html');
+  await expect(page.getByText(/Администратор на личните данни е Мария Пеева/)).toBeVisible();
+  await expect(page.getByRole('link', { name: '+359 894 434 053' })).toHaveAttribute(
+    'href',
+    'tel:+359894434053',
+  );
 });

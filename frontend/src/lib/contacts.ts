@@ -1,6 +1,6 @@
 /*
  * Studio contact details – the ONE place to edit them.
- * PLACEHOLDERS until the owner gives the real ones: phone number and Instagram username.
+ * PLACEHOLDER until the owner gives the real one: Instagram username.
  * index.html receives these values at build time (see contactHtml() in vite.config.ts),
  * the scripts import them directly.
  */
@@ -16,8 +16,8 @@ export interface StudioContacts {
 }
 
 export const CONTACTS: StudioContacts = {
-  phone: '+359888000000', // PLACEHOLDER
-  phoneDisplay: '+359 888 000 000', // PLACEHOLDER
+  phone: '+359894434053',
+  phoneDisplay: '+359 894 434 053',
   instagram: '', // PLACEHOLDER – e.g. 'mariya.peeva.pmu'
   whatsappText: 'Здравейте! Искам да попитам за процедура.',
 };
@@ -48,6 +48,7 @@ export function fillContactMarkers(html: string, c: StudioContacts = CONTACTS): 
   const links = contactLinks(c);
   const values: Record<string, string> = {
     __CONTACT_TEL__: links.tel,
+    __CONTACT_E164__: `+${c.phone.replace(/[^\d]/g, '')}`,
     __CONTACT_PHONE__: c.phoneDisplay,
     __CONTACT_VIBER__: links.viber,
     __CONTACT_WHATSAPP__: links.whatsapp,
@@ -55,5 +56,5 @@ export function fillContactMarkers(html: string, c: StudioContacts = CONTACTS): 
   };
   const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return html.replace(/__CONTACT_[A-Z]+__/g, (m) => (m in values ? esc(values[m]!) : m));
+  return html.replace(/__CONTACT_[A-Z0-9]+__/g, (m) => (m in values ? esc(values[m]!) : m));
 }
