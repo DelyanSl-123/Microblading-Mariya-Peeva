@@ -1513,3 +1513,154 @@ a.contacts__value:hover {
   background: var(--bg-tint);
   color: var(--ink);
 }
+
+/* ================= Quick contact button ================= */
+.contact-fab {
+  --fab-size: 60px;
+  --fab-gap: max(16px, env(safe-area-inset-bottom));
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: var(--fab-gap);
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  transition:
+    bottom 0.25s ease,
+    transform 0.25s ease,
+    opacity 0.25s ease,
+    visibility 0s linear 0s;
+}
+/* Mobile: stand above the sticky booking bar while it is shown. */
+@media (max-width: 767px) {
+  body:has(.sticky-cta:not([hidden]):not(.is-away)) .contact-fab {
+    bottom: calc(var(--fab-gap) + 76px);
+  }
+}
+.contact-fab.is-away {
+  transform: translateY(24px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    bottom 0.25s ease,
+    transform 0.25s ease,
+    opacity 0.25s ease,
+    visibility 0s linear 0.25s;
+}
+.contact-fab__toggle {
+  display: grid;
+  place-items: center;
+  width: var(--fab-size);
+  height: var(--fab-size);
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-bar);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+.contact-fab__toggle:hover {
+  background: var(--primary-hover);
+  transform: scale(1.05);
+}
+.contact-fab__toggle:focus-visible,
+.contact-fab__item:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.contact-fab__close,
+.contact-fab.is-open .contact-fab__open {
+  display: none;
+}
+.contact-fab.is-open .contact-fab__close {
+  display: block;
+}
+.contact-fab__menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: contact-fab-in 0.2s ease-out;
+}
+.contact-fab__menu[hidden] {
+  display: none;
+}
+.contact-fab__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.contact-fab__label {
+  padding: 8px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-handle);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+}
+.contact-fab__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: 6px;
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: var(--shadow-handle);
+  transition: transform 0.2s ease;
+}
+.contact-fab__item:hover .contact-fab__icon {
+  transform: scale(1.08);
+}
+.contact-fab__item:hover .contact-fab__label {
+  border-color: var(--primary);
+}
+.contact-fab__item--viber .contact-fab__icon {
+  background: #665cac;
+}
+.contact-fab__item--whatsapp .contact-fab__icon {
+  background: #128c7e;
+}
+.contact-fab__item--instagram .contact-fab__icon {
+  background: linear-gradient(45deg, #e1306c 0%, #c13584 50%, #833ab4 100%);
+}
+.contact-fab__item--call .contact-fab__icon {
+  background: var(--plum);
+}
+:root[data-theme='dark'] .contact-fab__item--call .contact-fab__icon {
+  background: var(--rose);
+}
+@keyframes contact-fab-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact-fab,
+  .contact-fab.is-away,
+  .contact-fab__toggle,
+  .contact-fab__icon {
+    transition: none;
+  }
+  .contact-fab__menu {
+    animation: none;
+  }
+  .contact-fab__toggle:hover,
+  .contact-fab__item:hover .contact-fab__icon {
+    transform: none;
+  }
+}

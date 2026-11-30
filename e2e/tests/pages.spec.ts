@@ -86,3 +86,10 @@ test.describe('Account pages on GitHub Pages (Supabase not configured in this bu
     await expect(page.locator('[data-view="signed-out"]')).toBeVisible();
   });
 });
+
+test('quick contact button works on the static build', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Бърза връзка' }).click();
+  await expect(page.locator('[data-contact-fab]').getByRole('link')).toHaveCount(4);
+  expect(await page.content()).not.toContain('__CONTACT_');
+});

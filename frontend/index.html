@@ -8,6 +8,7 @@
       name="description"
       content="Перманентен грим на вежди, устни и очна линия от Мария Пеева – личен подход, безплатна консултация и включена корекция. Микроблейдинг, пудрови вежди, акварелни устни. Запази час онлайн."
     />
+    <meta name="author" content="Мария Пеева" />
     <link rel="canonical" href="%VITE_SITE_URL%/" />
     <meta name="theme-color" content="#fff7fa" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1a0a16" media="(prefers-color-scheme: dark)" />
@@ -51,7 +52,7 @@
         "description": "Студио за перманентен грим: микроблейдинг, пудрови вежди, акварелни устни, очна линия.",
         "url": "%VITE_SITE_URL%/",
         "image": "%VITE_SITE_URL%/images/og-image.jpg",
-        "telephone": "+359888000000",
+        "telephone": "__CONTACT_E164__",
         "priceRange": "€€",
         "currenciesAccepted": "EUR",
         "address": {
@@ -68,7 +69,12 @@
             "closes": "19:00"
           }
         ],
-        "founder": { "@type": "Person", "name": "Мария Пеева" }
+        "founder": { "@type": "Person", "name": "Мария Пеева" },
+        "employee": {
+          "@type": "Person",
+          "name": "Мария Пеева",
+          "jobTitle": "Мастер по перманентен грим"
+        }
       }
     </script>
     <script type="module" src="/src/main.ts"></script>
@@ -117,7 +123,7 @@
               </svg>
             </span>
           </button>
-          <a class="site-header__phone" href="tel:+359888000000">+359 888 000 000</a>
+          <a class="site-header__phone" href="__CONTACT_TEL__">__CONTACT_PHONE__</a>
           <a
             class="account-link"
             href="%BASE_URL%login.html"
@@ -1129,8 +1135,8 @@
                 Онлайн записването ще бъде активно съвсем скоро. Дотогава ми се обади или пиши — ще
                 намерим удобен час заедно.
               </p>
-              <a class="btn btn--primary btn--block" href="tel:+359888000000"
-                >Обади се: +359 888 000 000</a
+              <a class="btn btn--primary btn--block" href="__CONTACT_TEL__"
+                >Обади се: __CONTACT_PHONE__</a
               >
             </div>
           </div>
@@ -1141,7 +1147,7 @@
                 <span class="contacts__icon" aria-hidden="true">☎&#xFE0E;</span>
                 <span>
                   <span class="contacts__label">Телефон</span>
-                  <a class="contacts__value" href="tel:+359888000000">+359 888 000 000</a>
+                  <a class="contacts__value" href="__CONTACT_TEL__">__CONTACT_PHONE__</a>
                 </span>
               </li>
               <li>
@@ -1215,7 +1221,7 @@
         <div class="site-footer__bottom">
           <p class="show-sm">Пон – Съб · 09:00 – 19:00</p>
           <p>
-            © <span data-year>2026</span> Mariya Peeva PMU Studio.
+            © <span data-year>2026</span> Мария Пеева · Mariya Peeva PMU Studio.
             <span class="hide-sm">Всички права запазени.</span>
           </p>
           <p class="hide-sm">
@@ -1231,6 +1237,145 @@
         </div>
       </div>
     </footer>
+
+    <!-- Quick contact channels; links come from src/lib/contacts.ts -->
+    <div class="contact-fab" data-contact-fab>
+      <ul class="contact-fab__menu" id="contact-fab-menu" hidden>
+        <li>
+          <a class="contact-fab__item contact-fab__item--viber" href="__CONTACT_VIBER__">
+            <span class="contact-fab__label">Viber</span>
+            <span class="contact-fab__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path
+                  d="M12 2.5c-5.1 0-8.5 2.6-8.5 8 0 3 1 5.1 2.9 6.3v3.7l3.3-2.6c.7.1 1.5.2 2.3.2 5.1 0 8.5-2.6 8.5-7.6s-3.4-8-8.5-8z"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M9.3 7.3c.3-.2.7-.2.9.1l.9 1.3c.2.3.1.6-.1.8l-.5.4c.4 1 1.2 1.8 2.2 2.3l.4-.5c.2-.3.6-.3.8-.1l1.3.9c.3.2.3.6.1.9l-.5.6c-.4.4-1 .5-1.6.3-2-.8-3.6-2.4-4.4-4.4-.2-.6-.1-1.2.3-1.6z"
+                  fill="currentColor"
+                />
+              </svg>
+            </span>
+          </a>
+        </li>
+        <li>
+          <a
+            class="contact-fab__item contact-fab__item--whatsapp"
+            href="__CONTACT_WHATSAPP__"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="contact-fab__label"
+              >WhatsApp<span class="visually-hidden"> (нов прозорец)</span></span
+            >
+            <span class="contact-fab__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path
+                  d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M9 7.6c.3-.2.7-.2.9.1l.9 1.3c.2.3.1.6-.1.8l-.5.4c.4 1 1.2 1.8 2.2 2.3l.4-.5c.2-.3.6-.3.8-.1l1.3.9c.3.2.3.6.1.9l-.5.6c-.4.4-1 .5-1.6.3-2-.8-3.6-2.4-4.4-4.4-.2-.6-.1-1.2.3-1.6z"
+                  fill="currentColor"
+                />
+              </svg>
+            </span>
+          </a>
+        </li>
+        <li>
+          <a
+            class="contact-fab__item contact-fab__item--instagram"
+            href="__CONTACT_INSTAGRAM__"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="contact-fab__label"
+              >Instagram<span class="visually-hidden"> – лично съобщение (нов прозорец)</span></span
+            >
+            <span class="contact-fab__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <rect
+                  x="3.5"
+                  y="3.5"
+                  width="17"
+                  height="17"
+                  rx="5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                />
+                <circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" />
+              </svg>
+            </span>
+          </a>
+        </li>
+        <li>
+          <a class="contact-fab__item contact-fab__item--call" href="__CONTACT_TEL__">
+            <span class="contact-fab__label"
+              >Обади се<span class="visually-hidden">: __CONTACT_PHONE__</span></span
+            >
+            <span class="contact-fab__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path
+                  d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"
+                  fill="currentColor"
+                />
+              </svg>
+            </span>
+          </a>
+        </li>
+      </ul>
+      <button
+        class="contact-fab__toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="contact-fab-menu"
+        data-contact-fab-toggle
+      >
+        <span class="visually-hidden">Бърза връзка</span>
+        <svg
+          class="contact-fab__open"
+          viewBox="0 0 24 24"
+          width="26"
+          height="26"
+          aria-hidden="true"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7l-5 4V5a2 2 0 0 1 2-2zm3 6.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"
+            fill="currentColor"
+          />
+        </svg>
+        <svg
+          class="contact-fab__close"
+          viewBox="0 0 24 24"
+          width="24"
+          height="24"
+          aria-hidden="true"
+        >
+          <path
+            d="M6 6l12 12M18 6L6 18"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+    </div>
 
     <div class="sticky-cta" data-sticky-cta hidden>
       <p class="sticky-cta__text">Свободен час: <strong data-next-slot>…</strong></p>
