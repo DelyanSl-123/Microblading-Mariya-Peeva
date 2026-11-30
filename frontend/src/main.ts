@@ -16,6 +16,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
 import './styles/sections.css';
+import './styles/auth.css';
 
 import { initTheme } from './modules/theme.ts';
 import { initNav } from './modules/nav.ts';
@@ -25,8 +26,10 @@ import { initFilter } from './modules/filter.ts';
 import { initPricelist } from './modules/pricelist.ts';
 import { initBooking } from './modules/booking.ts';
 import { initStickyCta } from './modules/sticky.ts';
+import { initAccountLink } from './modules/account-link.ts';
 
 initTheme();
+initAccountLink();
 initNav();
 initCompare();
 const refreshCarousels = initCarousels();

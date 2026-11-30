@@ -55,6 +55,8 @@ export default defineConfig({
             PORT: String(PORT),
             DATABASE_PATH: ':memory:',
             BOOKING_RATE_LIMIT: '1000',
+            // Fake Supabase project the E2E build talks to (answered by mockSupabase()).
+            SUPABASE_URL: process.env.VITE_SUPABASE_URL ?? 'http://127.0.0.1:54321',
           },
         },
 });

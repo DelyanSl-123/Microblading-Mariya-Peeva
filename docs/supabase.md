@@ -8,15 +8,15 @@
 
 ## Какво има в репото
 
-| Път                                         | Какво е                                                                                   |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `frontend/src/lib/supabase-config.ts`       | Валидация на публичните настройки; билдът спира при secret/service_role ключ              |
-| `frontend/src/lib/supabase.ts`              | `getSupabase()` – един общ клиент, зарежда SDK-то лениво (днес не влиза в бъндъла)        |
-| `supabase/config.jsonc`                     | Конфигурация за Supabase CLI (локален stack, Auth: пароли ≥ 8 символа с букви и цифри)    |
-| `supabase/migrations/…_init.sql`            | Основа: функциите не са публични по подразбиране + `public.keepalive()`                   |
-| `supabase/tests/*.test.sql`                 | pgTAP тестове, пускат се в CI (`supabase test db`)                                        |
-| `.github/workflows/supabase-keepalive.yml`  | Всеки ден 06:17 UTC вика `keepalive()`, за да не се паузира безплатният проект след 7 дни |
-| `.github/workflows/supabase-migrations.yml` | След merge в `main` прилага новите миграции към облачния проект                           |
+| Път                                         | Какво е                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `frontend/src/lib/supabase-config.ts`       | Валидация на публичните настройки; билдът спира при secret/service_role ключ                                  |
+| `frontend/src/lib/supabase.ts`              | `getSupabase()` – един общ клиент, зарежда SDK-то лениво (днес не влиза в бъндъла)                            |
+| `supabase/config.jsonc`                     | Конфигурация за Supabase CLI (локален stack, Auth: пароли ≥ 8 символа с малка и главна буква, цифра и символ) |
+| `supabase/migrations/…_init.sql`            | Основа: функциите не са публични по подразбиране + `public.keepalive()`                                       |
+| `supabase/tests/*.test.sql`                 | pgTAP тестове, пускат се в CI (`supabase test db`)                                                            |
+| `.github/workflows/supabase-keepalive.yml`  | Всеки ден 06:17 UTC вика `keepalive()`, за да не се паузира безплатният проект след 7 дни                     |
+| `.github/workflows/supabase-migrations.yml` | След merge в `main` прилага новите миграции към облачния проект                                               |
 
 ## Еднократна настройка (собственикът на акаунта)
 
@@ -47,6 +47,41 @@
 
 Докато стъпки 2–4 не са направени, всички workflow-и минават със синьо предупреждение и сайтът работи
 точно както досега.
+
+## Акаунти (етап 1)
+
+**Какво има:** вход, регистрация, забравена парола, нова парола и страница „Моят профил“
+(`login.html`, `register.html`, `forgot-password.html`, `reset-password.html`, `account.html`).
+В хедъра на сайта има бутон „Вход“ / „Моят профил“. SDK-то се зарежда само на тези страници.
+
+**База (`supabase/migrations/…_profiles.sql`):**
+
+- `public.profiles` – по един ред за всеки потребител (име, телефон, роля `client` / `admin`).
+  Създава се автоматично от тригер при регистрация. Каквото и да прати браузърът при регистрация,
+  ролята винаги е `client`.
+- RLS: клиентът вижда и редактира **само своя** профил (само име и телефон); админът вижда всички.
+  Ролята **не може** да се смени през API-то (нито от клиент, нито от админ) – само от SQL Editor.
+- Тестове: `supabase/tests/profiles.test.sql` (34 pgTAP проверки).
+
+### Еднократни стъпки в Supabase Dashboard
+
+1. **Authentication → URL Configuration**
+   - _Site URL_: `https://delyansl-123.github.io/Microblading-Mariya-Peeva/`
+   - _Redirect URLs_ → _Add URL_: `https://delyansl-123.github.io/Microblading-Mariya-Peeva/**`
+     (и `http://localhost:5173/**` за локална разработка).
+2. **Authentication → Sign In / Providers → Email**
+   - _Confirm email_: **включено** (препоръчително – иначе всеки може да се регистрира с чужд имейл).
+   - _Minimum password length_: `8`; _Password requirements_:
+     _Lowercase, uppercase letters, digits and symbols_. Сайтът проверява същите правила още докато
+     се пише (списък с отметки под полето). Внимание: Supabase брои само латински букви (a–z, A–Z) и
+     символите `!@#$%^&*()_+-=[]{};'\:"|<>?,./~` (и обратната кавичка) – кирилица, интервал или € не се броят.
+3. **Имейли.** Вграденият имейл сървър на Supabase е само за тестове: праща малко имейли на час и
+   (към момента) само до адресите на членовете на екипа в Supabase. За истински клиенти трябва
+   _Authentication → Emails → SMTP Settings_ с Resend (нужен е собствен домейн, потвърден в Resend).
+   Това влиза в етап 3; дотогава регистрацията и забравената парола работят за адресите от екипа.
+4. **Мария да стане админ** – след като се регистрира и потвърди имейла си:
+   _SQL Editor_ → `select public.set_user_role('имейлът-на-мария', 'admin');`
+   (обратното: `…, 'client'`). Функцията не може да се извика от сайта.
 
 ## Локална разработка
 

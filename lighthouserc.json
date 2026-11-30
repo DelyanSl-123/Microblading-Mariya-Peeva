@@ -3,7 +3,12 @@
     "collect": {
       "startServerCommand": "node --disable-warning=ExperimentalWarning backend/dist/server.js",
       "startServerReadyPattern": "server.started",
-      "url": ["http://localhost:3000/", "http://localhost:3000/privacy.html"],
+      "url": [
+        "http://localhost:3000/",
+        "http://localhost:3000/privacy.html",
+        "http://localhost:3000/login.html",
+        "http://localhost:3000/register.html"
+      ],
       "numberOfRuns": 1,
       "settings": {
         "chromeFlags": "--headless=new --no-sandbox",
