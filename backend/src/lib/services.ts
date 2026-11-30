@@ -41,6 +41,8 @@ export const SERVICES: readonly Service[] = [
     priceFromEur: 220,
   },
   { id: 'eyeliner', name: 'Очна линия', category: 'eyes', durationMinutes: 90, priceFromEur: 160 },
+  // Included in the price of a procedure (4–6 weeks after it).
+  { id: 'correction', name: 'Корекция', category: 'other', durationMinutes: 90, priceFromEur: 0 },
   {
     id: 'refresh',
     name: 'Годишно освежаване',

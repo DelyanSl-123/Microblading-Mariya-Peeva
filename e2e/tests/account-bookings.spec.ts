@@ -124,7 +124,7 @@ const rpc = (calls: SupabaseCall[], name: string) =>
   calls.filter((c) => c.path.startsWith(`/rest/v1/rpc/${name}`));
 
 test.describe('client: my bookings', () => {
-  test('lists her bookings with status and cancels a future one', async ({ page }) => {
+  test('lists her upcoming bookings and cancels a future one', async ({ page }) => {
     let rows = myBookings();
     await signInAs(page, CLIENT);
     const calls = await mockSupabase(page, {
@@ -143,16 +143,20 @@ test.describe('client: my bookings', () => {
     await expect(panel).toBeVisible();
     await expect(page.locator('[data-admin-schedule]')).toBeHidden();
 
+    // upcoming: only future pending / confirmed, soonest first
     const items = panel.locator('.booking-item');
-    await expect(items).toHaveCount(3);
+    await expect(items).toHaveCount(2);
     await expect(items.nth(0)).toContainText('10:30 ч.');
     await expect(items.nth(0)).toContainText('Микроблейдинг');
     await expect(items.nth(0)).toContainText('Първа процедура');
     await expect(items.nth(0).locator('.status-badge')).toHaveText('Чака потвърждение');
     await expect(items.nth(1).locator('.status-badge')).toHaveText('Потвърден');
-    await expect(items.nth(2).locator('.status-badge')).toHaveText('Отказан');
-    // past or cancelled bookings cannot be cancelled
-    await expect(items.nth(2).getByRole('button')).toHaveCount(0);
+    // the cancelled one is in the history panel, without a cancel button
+    const other = page.locator('[data-history-other]');
+    await expect(other.locator('summary')).toContainText('(1)');
+    await other.locator('summary').click();
+    await expect(other.locator('.booking-item .status-badge')).toHaveText('Отказан');
+    await expect(other.getByRole('button')).toHaveCount(0);
 
     // two-step cancel (no blocking dialog)
     const cancel = items.nth(0).getByRole('button', { name: 'Откажи' });
@@ -161,7 +165,8 @@ test.describe('client: my bookings', () => {
     expect(rpc(calls, 'cancel_my_booking')).toHaveLength(0);
     await items.nth(0).getByRole('button').click();
     await expect(panel.locator('[data-list-status]')).toContainText('Часът е отказан.');
-    await expect(items.nth(0).locator('.status-badge')).toHaveText('Отказан');
+    await expect(items).toHaveCount(1);
+    await expect(other.locator('summary')).toContainText('(2)');
     expect(rpc(calls, 'cancel_my_booking')[0]!.body).toEqual({ p_booking_id: 11 });
   });
 
@@ -170,7 +175,7 @@ test.describe('client: my bookings', () => {
     await mockSupabase(page, { user: CLIENT });
     await page.goto('/account.html');
     const panel = page.locator('[data-my-bookings]');
-    await expect(panel).toContainText('Още нямаш запазени часове');
+    await expect(panel).toContainText('Нямаш предстоящи часове');
     await expect(panel.getByRole('link', { name: 'Избери свободен час' })).toHaveAttribute(
       'href',
       '/#booking',
@@ -189,7 +194,7 @@ test.describe('admin: schedule and approvals', () => {
       user: ADMIN,
       handler: ({ path, body }) => {
         if (path.startsWith('/rest/v1/rpc/admin_schedule')) return { status: 200, body: rows };
-        if (path.startsWith('/rest/v1/rpc/admin_')) {
+        if (path.startsWith('/rest/v1/rpc/admin_') && !path.includes('admin_procedures')) {
           rows = applyAdminCall(rows, path, body);
           return { status: 200, body: {} };
         }
@@ -275,7 +280,7 @@ test.describe('admin: schedule and approvals', () => {
       user: ADMIN,
       handler: ({ path, body }) => {
         if (path.startsWith('/rest/v1/rpc/admin_schedule')) return { status: 200, body: rows };
-        if (path.startsWith('/rest/v1/rpc/admin_')) {
+        if (path.startsWith('/rest/v1/rpc/admin_') && !path.includes('admin_procedures')) {
           rows = applyAdminCall(rows, path, body);
           return { status: 200, body: {} };
         }

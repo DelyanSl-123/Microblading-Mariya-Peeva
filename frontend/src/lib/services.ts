@@ -5,6 +5,7 @@ export const SERVICE_NAMES: Record<string, string> = {
   'combo-brows': 'Комбинирана техника',
   'aquarelle-lips': 'Акварелни устни',
   eyeliner: 'Очна линия',
+  correction: 'Корекция',
   refresh: 'Годишно освежаване',
   consultation: 'Безплатна консултация',
 };

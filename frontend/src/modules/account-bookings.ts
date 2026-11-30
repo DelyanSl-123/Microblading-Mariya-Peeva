@@ -1,185 +1,38 @@
 /**
- * Account page booking panels:
- *   * "Моите часове" – a client's own bookings with status, and cancelling a future one;
- *   * "График и заявки" – the admin opens/removes slots and confirms/cancels bookings.
+ * Account page admin panel "График и заявки": the admin opens/removes slots and
+ * confirms/cancels bookings. (The client's panels are in account-care.ts.)
  * Permissions are enforced by the database functions; the UI only mirrors them.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { bookingErrorMessage, type SlotState, type ScheduleRow } from '../lib/booking-api.ts';
 import {
-  bookingErrorMessage,
-  SLOT_STATE_LABELS,
-  STATUS_LABELS,
-  type BookingStatus,
-  type SlotState,
-  type MyBooking,
-  type ScheduleRow,
-} from '../lib/booking-api.ts';
+  confirmButton,
+  el,
+  freeOrBusy,
+  revealIfLinked,
+  setListStatus,
+  smallButton,
+  statusBadge,
+} from './account-ui.ts';
 import { serviceName } from '../lib/services.ts';
 import { longDate, studioDateTime } from '../lib/studio-time.ts';
 import { addDaysIso, studioToday } from './format.ts';
+import { preferencesSummary, type Preferences } from '../lib/client-care.ts';
 
-const BASE = import.meta.env.BASE_URL;
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className = '',
-  text = '',
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text) node.textContent = text;
-  return node;
-}
-
-function statusBadge(status: BookingStatus | null, slotState: SlotState = 'open'): HTMLElement {
-  const badge = el(
-    'span',
-    'status-badge',
-    status ? STATUS_LABELS[status] : SLOT_STATE_LABELS[slotState],
-  );
-  badge.dataset.status = status ?? (slotState === 'open' ? 'free' : slotState);
-  return badge;
-}
-
-function smallButton(label: string, primary = false): HTMLButtonElement {
-  const b = el('button', `btn btn--sm ${primary ? 'btn--primary' : 'btn--outline-ink'}`, label);
-  b.type = 'button';
-  return b;
-}
-
-/**
- * Inline question "free or busy?" shown inside a row (no blocking dialog). Resolves with true
- * (free), false (busy) or null (back).
- */
-function freeOrBusy(question: string, freeLabel: string, busyLabel: string, withBack: boolean) {
-  const box = el('div', 'slot-question');
-  box.setAttribute('role', 'group');
-  const q = el('p', 'slot-question__text', question);
-  q.id = `q-${Math.random().toString(36).slice(2)}`;
-  box.setAttribute('aria-labelledby', q.id);
-  const free = smallButton(freeLabel, true);
-  free.dataset.choice = 'free';
-  const busy = smallButton(busyLabel);
-  busy.dataset.choice = 'busy';
-  const buttons = el('div', 'slot-question__actions');
-  buttons.append(free, busy);
-  let back: HTMLButtonElement | null = null;
-  if (withBack) {
-    back = smallButton('Назад');
-    back.dataset.choice = 'back';
-    buttons.append(back);
+/** The client's allergies (highlighted) and saved preferences, for the admin's rows. */
+export function clientPreferences(
+  prefs: Record<string, unknown> | null | undefined,
+): HTMLElement[] {
+  const p = (prefs ?? null) as Partial<Preferences> | null;
+  const out: HTMLElement[] = [];
+  if (p?.allergies) {
+    const warn = el('p', 'client-allergies');
+    warn.append(el('strong', '', 'Алергии: '), p.allergies);
+    out.push(warn);
   }
-  box.append(q, buttons);
-  const answer = new Promise<boolean | null>((resolve) => {
-    free.addEventListener('click', () => resolve(true));
-    busy.addEventListener('click', () => resolve(false));
-    back?.addEventListener('click', () => resolve(null));
-  });
-  return { box, answer, focus: () => free.focus() };
-}
-
-function setListStatus(box: HTMLElement | null, message: string, kind = 'error') {
-  if (!box) return;
-  box.dataset.kind = kind;
-  box.textContent = message;
-}
-
-/**
- * A destructive button that asks for a second click instead of a blocking confirm() dialog.
- * The first click turns it into "Сигурна ли си?"; it resets after a few seconds.
- */
-function confirmButton(label: string, confirmLabel: string, onConfirm: () => Promise<void>) {
-  const b = el('button', 'btn btn--outline-ink btn--sm', label);
-  b.type = 'button';
-  let armed = false;
-  let timer: number | undefined;
-  b.addEventListener('click', async () => {
-    if (!armed) {
-      armed = true;
-      b.textContent = confirmLabel;
-      b.classList.add('is-armed');
-      timer = window.setTimeout(() => {
-        armed = false;
-        b.textContent = label;
-        b.classList.remove('is-armed');
-      }, 5000);
-      return;
-    }
-    window.clearTimeout(timer);
-    b.disabled = true;
-    b.setAttribute('aria-busy', 'true');
-    await onConfirm();
-    b.disabled = false;
-    b.removeAttribute('aria-busy');
-  });
-  return b;
-}
-
-// ------------------------------------------------------------------------------- client view
-
-export async function initMyBookings(supabase: SupabaseClient, root: Document = document) {
-  const panel = root.querySelector<HTMLElement>('[data-my-bookings]');
-  if (!panel) return;
-  const list = panel.querySelector<HTMLElement>('[data-list]')!;
-  const status = panel.querySelector<HTMLElement>('[data-list-status]');
-  panel.hidden = false;
-
-  async function load() {
-    const { data, error } = await supabase.rpc('my_bookings');
-    if (error) {
-      setListStatus(status, bookingErrorMessage(error));
-      return;
-    }
-    render((data ?? []) as MyBooking[]);
-  }
-
-  function render(rows: MyBooking[]) {
-    if (!rows.length) {
-      const empty = el('li', 'booking-list__empty');
-      empty.append('Още нямаш запазени часове. ');
-      const a = el('a', 'auth__link', 'Избери свободен час');
-      a.href = `${BASE}#booking`;
-      empty.append(a, '.');
-      list.replaceChildren(empty);
-      return;
-    }
-    const now = Date.now();
-    list.replaceChildren(
-      ...rows.map((b) => {
-        const { date, time } = studioDateTime(b.starts_at);
-        const li = el('li', 'booking-item');
-        li.dataset.status = b.status;
-        li.dataset.bookingId = String(b.id);
-        const when = el('p', 'booking-item__when');
-        when.append(el('strong', '', `${time} ч.`), ` · ${longDate(date)}`);
-        const info = el('div', 'booking-item__info');
-        info.append(when, el('p', 'booking-item__service', serviceName(b.service)));
-        if (b.note) info.append(el('p', 'booking-item__note', b.note));
-        const side = el('div', 'booking-item__side');
-        side.append(statusBadge(b.status));
-        const future = new Date(b.starts_at).getTime() > now;
-        if (future && b.status !== 'cancelled')
-          side.append(
-            confirmButton('Откажи', 'Сигурна ли си? Откажи', async () => {
-              const { error } = await supabase.rpc('cancel_my_booking', { p_booking_id: b.id });
-              if (error) setListStatus(status, bookingErrorMessage(error));
-              else setListStatus(status, 'Часът е отказан.', 'success');
-              await load();
-            }),
-          );
-        li.append(info, side);
-        return li;
-      }),
-    );
-  }
-
-  await load();
-  revealIfLinked(panel);
-}
-
-/** Scrolls to a panel opened by a link such as account.html#my-bookings. */
-function revealIfLinked(panel: HTMLElement) {
-  if (panel.id && window.location.hash === `#${panel.id}`) panel.scrollIntoView();
+  const summary = preferencesSummary(p);
+  if (summary.length) out.push(el('p', 'client-prefs', summary.join(' · ')));
+  return out;
 }
 
 // -------------------------------------------------------------------------------- admin view
@@ -247,6 +100,7 @@ export async function initAdminSchedule(supabase: SupabaseClient, root: Document
       }
       info.append(who, contacts);
       if (r.note) info.append(el('p', 'schedule-row__note', `„${r.note}“`));
+      info.append(...clientPreferences(r.client_preferences));
     }
 
     const actions = el('div', 'schedule-row__actions');
@@ -299,6 +153,10 @@ export async function initAdminSchedule(supabase: SupabaseClient, root: Document
         );
       });
       actions.append(cancel);
+    } else if (id && r.status === 'completed') {
+      const link = el('a', 'auth__link', 'Бележки за процедурата');
+      link.href = '#procedures';
+      actions.append(link);
     } else if (id)
       actions.append(
         confirmButton('Откажи', 'Сигурна ли си? Откажи', () =>

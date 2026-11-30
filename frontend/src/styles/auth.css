@@ -734,3 +734,224 @@
     flex: 1;
   }
 }
+
+/* --- client care on the account page --- */
+@media (min-width: 1000px) {
+  .account-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .account-panels > .panel--wide,
+  .account-panels > [data-admin-schedule],
+  .account-panels > [data-admin-procedures],
+  .account-panels:has([data-last-procedure][hidden]) > [data-my-bookings] {
+    grid-column: 1 / -1;
+  }
+}
+.panel__lead {
+  max-width: 68ch;
+  color: var(--muted);
+}
+
+.care-reminder {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px 32px;
+  border: 0;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(254, 158, 199, 0.35) 0%, transparent 55%),
+    var(--booking-bg);
+  color: var(--on-dark);
+}
+.care-reminder .eyebrow {
+  color: var(--pink);
+}
+.care-reminder__body {
+  display: grid;
+  gap: 8px;
+}
+.care-reminder__title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--fs-h3);
+  line-height: 1.2;
+  color: var(--on-dark);
+}
+.care-reminder__text {
+  max-width: 62ch;
+  color: var(--on-dark-muted);
+}
+.care-reminder__aside {
+  display: grid;
+  gap: 12px;
+  justify-items: end;
+}
+.care-reminder__date {
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.care-reminder .btn--primary {
+  background: var(--pink);
+  border-color: var(--pink);
+  color: var(--on-accent);
+}
+.care-reminder .btn--primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.care-reminder .btn:focus-visible {
+  outline-color: var(--on-dark);
+}
+.care-reminder[data-kind='correction-late'] .care-reminder__title::before {
+  content: '! ';
+  color: var(--pink);
+}
+
+.last-procedure__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+.last-procedure__meta dt {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.last-procedure__meta dd {
+  margin: 2px 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+.last-procedure__meta dd::first-letter {
+  text-transform: uppercase;
+}
+.last-procedure__notes {
+  padding: 16px 18px;
+  border-left: 4px solid var(--rose);
+  border-radius: var(--r-sm);
+  background: var(--bg-tint);
+}
+.last-procedure__notes p {
+  color: var(--ink-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.last-procedure__notes p.is-empty {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.booking-item[data-status='completed'] {
+  border-left-color: var(--rose);
+}
+.booking-item[data-status='past'] {
+  opacity: 0.8;
+}
+.booking-item__notes {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.status-badge[data-status='completed'] {
+  background: var(--bg-tint);
+  border-color: var(--rose);
+  color: var(--ink);
+}
+.status-badge[data-status='completed']::before {
+  content: '✓ ';
+}
+.status-badge[data-status='todo'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.status-badge[data-status='past'] {
+  color: var(--muted);
+}
+.schedule-row[data-state='completed'] {
+  border-left-color: var(--rose);
+}
+
+.history-other summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.history-other[open] summary {
+  margin-bottom: 10px;
+}
+
+.prefs-form {
+  display: grid;
+  gap: 18px;
+}
+.prefs-form .slot span {
+  min-width: 0;
+  white-space: nowrap;
+}
+.prefs-form .field--check {
+  font-size: 1rem;
+  color: var(--ink-2);
+}
+.prefs-form > .btn {
+  justify-self: start;
+}
+
+.client-allergies {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fde7c8;
+  color: #5a3300;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+:root[data-theme='dark'] .client-allergies {
+  background: #4a3214;
+  color: #ffe2b8;
+}
+.client-prefs {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+.notes-editor {
+  display: grid;
+  gap: 8px;
+  flex: 1 1 100%;
+}
+
+@media (max-width: 699px) {
+  .care-reminder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .care-reminder__aside {
+    justify-items: stretch;
+  }
+  .care-reminder__date {
+    justify-self: start;
+    white-space: normal;
+  }
+  .prefs-form .field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prefs-form > .btn {
+    justify-self: stretch;
+  }
+  .prefs-form .slot span {
+    white-space: normal;
+  }
+}
+.booking-item[data-status='todo'] {
+  border-left-color: var(--accent);
+}
