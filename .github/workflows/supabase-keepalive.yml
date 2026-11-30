@@ -1,0 +1,36 @@
+name: Supabase keep-alive
+
+# The Supabase Free plan pauses a project after 7 days without activity.
+# A tiny real database query once a day (public.keepalive()) keeps it awake.
+# Uses only the PUBLIC publishable key from repository Variables – no secrets.
+on:
+  schedule:
+    - cron: '17 6 * * *' # every day 06:17 UTC (08:17 / 09:17 Sofia)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Ping Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Call public.keepalive()
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::warning::Supabase is not configured yet (repository Variables SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY). Skipping."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-all-errors --retry-delay 10 --max-time 30 \
+            -X POST "${SUPABASE_URL%/}/rest/v1/rpc/keepalive" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+          echo
+          echo "Supabase is awake."

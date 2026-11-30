@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { resolve } from 'node:path';
+import { readSupabaseConfig } from './src/lib/supabase-config.ts';
 
 /** Generates robots.txt and sitemap.xml with the configured public URL. */
 function seoFiles(siteUrl: string): Plugin {
@@ -59,6 +60,12 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   // Sub-path the site is served from, e.g. '/Microblading-Mariya-Peeva/' on GitHub Pages.
   const base = env.VITE_BASE || process.env.VITE_BASE || '/';
+  // Fail fast on a half-filled config or a secret (service_role) key before anything is bundled.
+  readSupabaseConfig({
+    VITE_SUPABASE_URL: env.VITE_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL,
+    VITE_SUPABASE_PUBLISHABLE_KEY:
+      env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+  });
   return {
     base,
     plugins: [

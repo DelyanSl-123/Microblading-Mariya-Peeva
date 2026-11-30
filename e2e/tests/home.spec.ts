@@ -19,6 +19,14 @@ test.describe('Home page', () => {
     expect(JSON.parse(ld!)['@type']).toBe('BeautySalon');
   });
 
+  test('does not load the Supabase SDK or call Supabase on the home page', async ({ page }) => {
+    const urls: string[] = [];
+    page.on('request', (r) => urls.push(r.url()));
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    expect(urls.filter((u) => /supabase/i.test(u))).toEqual([]);
+  });
+
   test('sections follow the client-approved order', async ({ page }) => {
     await page.goto('/');
     const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
