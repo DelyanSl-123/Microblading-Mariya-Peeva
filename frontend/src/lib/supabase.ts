@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { readSupabaseConfig } from './supabase-config.ts';
+import { AUTH_STORAGE_KEY } from './auth-storage.ts';
 
 /** Public config from the build environment; `null` while Supabase is not set up. */
 export const supabaseConfig = readSupabaseConfig(import.meta.env);
@@ -20,7 +21,13 @@ export function getSupabase(): Promise<SupabaseClient | null> {
     if (!supabaseConfig) return null;
     const { createClient } = await import('@supabase/supabase-js');
     return createClient(supabaseConfig.url, supabaseConfig.key, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      auth: {
+        storageKey: AUTH_STORAGE_KEY,
+        persistSession: true,
+        autoRefreshToken: true,
+        // Confirmation and password-reset links come back with the session in the URL.
+        detectSessionInUrl: true,
+      },
     });
   })();
   return clientPromise;

@@ -11,7 +11,7 @@ export interface BookingFormValues {
   consent: boolean;
 }
 
-const NAME_RE = /^[\p{L}][\p{L}\p{M} .'\-’]*$/u;
+export const NAME_RE = /^[\p{L}][\p{L}\p{M} .'\-’]*$/u;
 
 export function isValidBgPhone(raw: string): boolean {
   const compact = raw.replace(/[\s\-().\/]/g, '');

@@ -63,3 +63,26 @@ test.describe('GitHub Pages build', () => {
     await expect(page).toHaveURL(/\/Microblading-Mariya-Peeva\/$/);
   });
 });
+
+test.describe('Account pages on GitHub Pages (Supabase not configured in this build)', () => {
+  test('header links to the login page inside the sub-path', async ({ page }) => {
+    await page.goto('./');
+    const link = page.locator('[data-account-link]');
+    await expect(link).toHaveAttribute('href', '/Microblading-Mariya-Peeva/login.html');
+    await link.click();
+    await expect(page).toHaveURL(/\/Microblading-Mariya-Peeva\/login\.html$/);
+    await expect(page.locator('h1')).toContainText('Добре дошла');
+  });
+
+  test('forms explain that accounts are not active yet and cannot be submitted', async ({
+    page,
+  }) => {
+    for (const path of ['login.html', 'register.html', 'forgot-password.html']) {
+      await page.goto(`./${path}`);
+      await expect(page.locator('[data-form-status]')).toHaveText(/все още не са активирани/);
+      await expect(page.locator('form [type="submit"]')).toBeDisabled();
+    }
+    await page.goto('./account.html');
+    await expect(page.locator('[data-view="signed-out"]')).toBeVisible();
+  });
+});
