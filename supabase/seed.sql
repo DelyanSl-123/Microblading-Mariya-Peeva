@@ -1,0 +1,2 @@
+-- Local development seed data (applied by `supabase db reset`, never in production).
+-- Intentionally empty for now: tables arrive with the accounts / booking stages.

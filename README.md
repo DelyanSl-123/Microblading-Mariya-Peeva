@@ -14,7 +14,8 @@
 frontend/   Vite + TypeScript (без framework), чист CSS с design tokens, self-hosted шрифтове
 backend/    Node 22 + Express 5 + TypeScript, SQLite (node:sqlite), zod валидация, helmet, rate limit
 e2e/        Playwright тестове (desktop + mobile), axe-core проверки за достъпност
-.github/    GitHub Actions: lint, typecheck, unit/API тестове, E2E, Lighthouse
+supabase/   Supabase (Free): CLI конфигурация, SQL миграции, pgTAP тестове – виж docs/supabase.md
+.github/    GitHub Actions: lint, typecheck, unit/API тестове, E2E, Lighthouse, Supabase DB, keep-alive
 ```
 
 В production backend-ът сервира готовия frontend (`frontend/dist`) и API-то на един порт.
@@ -64,7 +65,8 @@ E2E изисква билд (`npm run build`) – тестовете вдига�
 
 ## Конфигурация
 
-Вижте [`.env.example`](.env.example). При билд `VITE_SITE_URL` задава домейна за canonical, Open Graph, sitemap и robots.
+Вижте [`.env.example`](.env.example). Настройка на Supabase (акаунт, ключове, GitHub Variables/Secrets):
+[`docs/supabase.md`](docs/supabase.md). При билд `VITE_SITE_URL` задава домейна за canonical, Open Graph, sitemap и robots.
 
 ## Placeholder съдържание (за потвърждение от студиото)
 

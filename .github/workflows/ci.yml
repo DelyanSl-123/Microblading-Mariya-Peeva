@@ -85,6 +85,22 @@ jobs:
             e2e/test-results
           retention-days: 7
 
+  supabase:
+    name: Supabase DB (migrations + pgTAP tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - name: Start local Postgres and apply migrations
+        run: supabase db start
+      - name: Lint database schema
+        run: supabase db lint --level warning --fail-on warning
+      - name: pgTAP tests
+        run: supabase test db
+
   lighthouse:
     name: Lighthouse (performance, a11y, SEO, best practices)
     runs-on: ubuntu-latest

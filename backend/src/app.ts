@@ -76,7 +76,13 @@ export function createApp({ config, db, logger, mailer, now = () => new Date() }
           styleSrc: ["'self'"],
           imgSrc: ["'self'", 'data:'],
           fontSrc: ["'self'"],
-          connectSrc: ["'self'"],
+          // Supabase REST/Auth over https and Realtime over wss, only when configured.
+          connectSrc: [
+            "'self'",
+            ...(config.supabaseOrigin
+              ? [config.supabaseOrigin, config.supabaseOrigin.replace(/^http/, 'ws')]
+              : []),
+          ],
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
           formAction: ["'self'"],

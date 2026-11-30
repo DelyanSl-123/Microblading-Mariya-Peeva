@@ -10,6 +10,21 @@ export interface Config {
   /** Directory with the built frontend (served in production). Empty = do not serve. */
   staticDir: string;
   trustProxy: boolean;
+  /** Origin of the Supabase project the frontend talks to (added to CSP connect-src). Empty = none. */
+  supabaseOrigin: string;
+}
+
+/** Returns the https origin of a Supabase Project URL (http only for localhost), or '' if unset/invalid. */
+export function supabaseOrigin(raw: string | undefined): string {
+  if (!raw) return '';
+  try {
+    const url = new URL(raw);
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (url.protocol === 'https:' || (local && url.protocol === 'http:')) return url.origin;
+  } catch {
+    // fall through
+  }
+  return '';
 }
 
 function int(value: string | undefined, fallback: number): number {
@@ -35,5 +50,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     siteUrl: env.SITE_URL || 'http://localhost:3000',
     staticDir: env.STATIC_DIR ?? '',
     trustProxy: env.TRUST_PROXY === 'true',
+    supabaseOrigin: supabaseOrigin(env.SUPABASE_URL || env.VITE_SUPABASE_URL),
   };
 }

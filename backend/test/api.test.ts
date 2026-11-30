@@ -31,6 +31,16 @@ describe('security headers', () => {
     expect(res.headers['strict-transport-security']).toBeUndefined();
   });
 
+  it('allows connections to Supabase in CSP only when configured', async () => {
+    const off = await request(makeApp().app).get('/api/health');
+    expect(off.headers['content-security-policy']).toContain("connect-src 'self';");
+    const { app } = makeApp({ supabaseOrigin: 'https://abcd1234.supabase.co' });
+    const res = await request(app).get('/api/health');
+    expect(res.headers['content-security-policy']).toContain(
+      "connect-src 'self' https://abcd1234.supabase.co wss://abcd1234.supabase.co;",
+    );
+  });
+
   it('adds HSTS in production', async () => {
     const { app } = makeApp({ env: 'production' });
     const res = await request(app).get('/api/health');
