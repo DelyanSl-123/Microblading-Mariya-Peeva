@@ -1,7 +1,8 @@
 /**
- * Home page booking: public calendar of free slots (anyone), booking request (signed-in only).
- * The calendar is read with a plain fetch; the Supabase SDK is downloaded only when a signed-in
- * visitor reaches the booking details.
+ * Home page booking: the whole form (calendar, time, service, phone, note) is visible to everyone;
+ * sending it needs an account. A guest's choices are kept in sessionStorage while she signs in
+ * and are filled back in afterwards. The calendar is read with a plain fetch; the Supabase SDK
+ * is downloaded only for signed-in visitors.
  */
 import { supabaseConfig, getSupabase } from '../lib/supabase.ts';
 import type { SupabaseConfig } from '../lib/supabase-config.ts';
@@ -51,6 +52,46 @@ export function groupSlots(slots: FreeSlot[]): Map<string, SlotView[]> {
   return byDate;
 }
 
+const DRAFT_KEY = 'mp-booking-draft';
+
+interface Draft extends BookingRequestValues {
+  savedAt: number;
+}
+
+function session(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(v: BookingRequestValues) {
+  try {
+    session()?.setItem(DRAFT_KEY, JSON.stringify({ ...v, savedAt: Date.now() }));
+  } catch {
+    /* storage blocked: the visitor fills the form again */
+  }
+}
+
+function readDraft(): Draft | null {
+  try {
+    const d = JSON.parse(session()?.getItem(DRAFT_KEY) ?? 'null') as Draft | null;
+    // Only a fresh draft (30 min) – an old one would surprise the visitor.
+    return d && Date.now() - d.savedAt < 30 * 60_000 ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearDraft() {
+  try {
+    session()?.removeItem(DRAFT_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 function storage(): Storage | null {
   try {
     return window.localStorage;
@@ -74,15 +115,13 @@ export function initBooking(
 
   const calendarBox = form.querySelector<HTMLElement>('[data-calendar]')!;
   const calendarStatus = form.querySelector<HTMLElement>('[data-calendar-status]')!;
-  const slotsWrap = form.querySelector<HTMLElement>('[data-slots-wrap]')!;
   const slotsBox = form.querySelector<HTMLElement>('[data-slots]')!;
   const slotsDate = form.querySelector<HTMLElement>('[data-slots-date]')!;
   const signin = form.querySelector<HTMLElement>('[data-booking-signin]')!;
-  const details = form.querySelector<HTMLElement>('[data-booking-details]')!;
   const status = form.querySelector<HTMLElement>('[data-form-status]')!;
   const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
   const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
-  const submitHtml = submitLabel.innerHTML;
+  let submitHtml = submitLabel.innerHTML;
   const phoneInput = form.elements.namedItem('phone') as HTMLInputElement;
 
   const today = studioToday();
@@ -129,12 +168,15 @@ export function initBooking(
         return label;
       }),
     );
-    slotsWrap.hidden = false;
-    if (preselectId === undefined) {
-      chosen = null;
-      signin.hidden = true;
-      details.hidden = true;
-    }
+    if (preselectId === undefined) chosen = null;
+  }
+
+  function renderSlotsHint(text: string) {
+    slotsDate.textContent = '';
+    const p = document.createElement('p');
+    p.className = 'slots__empty';
+    p.textContent = text;
+    slotsBox.replaceChildren(p);
   }
 
   async function prefillPhone() {
@@ -163,19 +205,20 @@ export function initBooking(
       delete calendarStatus.dataset.kind;
     }
     setError('slot', '');
-    const label = `${longDate(slot.date)}, ${slot.time} ч.`;
-    if (signedIn()) {
-      signin.hidden = true;
-      details.hidden = false;
-      void prefillPhone();
-    } else {
-      const strong = signin.querySelector('[data-chosen-slot]');
-      if (strong) strong.textContent = label.charAt(0).toUpperCase() + label.slice(1);
-      const login = signin.querySelector<HTMLAnchorElement>('[data-login-link]');
-      if (login) login.href = `${BASE}login.html?next=${encodeURIComponent('index.html#booking')}`;
-      details.hidden = true;
-      signin.hidden = false;
-    }
+  }
+
+  // Guests fill in the same form; sending it takes them to the login page and back.
+  const loginUrl = `${BASE}login.html?next=${encodeURIComponent('index.html#booking')}`;
+  function applyAuthState() {
+    const guest = !signedIn();
+    signin.hidden = !guest;
+    const login = signin.querySelector<HTMLAnchorElement>('[data-login-link]');
+    if (login) login.href = loginUrl;
+    submitHtml = guest
+      ? 'Влез и изпрати заявка <span aria-hidden="true">→</span>'
+      : 'Изпрати заявка <span aria-hidden="true">→</span>';
+    submitLabel.innerHTML = submitHtml;
+    if (!guest) void prefillPhone();
   }
 
   async function load(): Promise<SlotView | null> {
@@ -199,12 +242,48 @@ export function initBooking(
       const first = [...byDate.values()][0]?.[0] ?? null;
       return first;
     } catch (err) {
+      if (!calendar)
+        calendar = createCalendar(calendarBox, {
+          today,
+          counts: new Map(),
+          lastMonth: addMonths(today.slice(0, 7), 4),
+          onSelect: (date) => renderSlots(date),
+        });
       calendarStatus.textContent = (err as Error).message;
       return null;
     }
   }
 
-  const firstFree = load();
+  applyAuthState();
+  const firstFree = load().then(async (first) => {
+    await restoreDraft();
+    return first;
+  });
+
+  /** After login: puts back what the guest had filled in before being sent to sign in. */
+  async function restoreDraft() {
+    if (!signedIn()) return;
+    const draft = readDraft();
+    if (!draft) return;
+    clearDraft();
+    const field = (name: string) => form!.elements.namedItem(name) as HTMLInputElement | null;
+    if (draft.service) (field('service') as unknown as HTMLSelectElement).value = draft.service;
+    if (draft.phone) phoneInput.value = draft.phone;
+    if (draft.note) (field('note') as unknown as HTMLTextAreaElement).value = draft.note;
+    const consent = field('consent');
+    if (consent) consent.checked = draft.consent;
+    const slot = [...byDate.values()].flat().find((x) => x.id === draft.slotId);
+    if (slot) {
+      calendar?.select(slot.date);
+      renderSlots(slot.date, slot.id);
+      choose(slot);
+      status.dataset.kind = 'info';
+      status.textContent = 'Влезе успешно. Провери данните и натисни „Изпрати заявка“.';
+    } else {
+      status.dataset.kind = 'error';
+      status.textContent = 'Избраният час вече не е свободен. Моля, избери друг.';
+    }
+  }
 
   form.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
@@ -224,8 +303,9 @@ export function initBooking(
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (submit.getAttribute('aria-busy') === 'true' || details.hidden) return;
+    if (submit.getAttribute('aria-busy') === 'true') return;
     clearErrors();
+    delete status.dataset.kind;
     const v = values();
     const errors = validateBookingRequest(v);
     if (Object.keys(errors).length) {
@@ -235,6 +315,11 @@ export function initBooking(
         first === 'slot' ? root.getElementById('bf-slot') : root.getElementById(`bf-${first}`);
       target?.focus();
       status.textContent = 'Моля, провери отбелязаните полета.';
+      return;
+    }
+    if (!signedIn()) {
+      saveDraft(v);
+      window.location.assign(loginUrl);
       return;
     }
     submit.setAttribute('aria-busy', 'true');
@@ -257,8 +342,7 @@ export function initBooking(
           await load();
           calendar?.select(byDate.has(slot.date) ? slot.date : null);
           if (byDate.has(slot.date)) renderSlots(slot.date);
-          else slotsWrap.hidden = true;
-          details.hidden = true;
+          else renderSlotsHint('Избери друг ден от календара.');
           calendarStatus.textContent = message;
           calendarStatus.dataset.kind = 'error';
           calendarStatus.focus();
@@ -284,9 +368,7 @@ export function initBooking(
     form.reset();
     clearErrors();
     chosen = null;
-    slotsWrap.hidden = true;
-    details.hidden = true;
-    signin.hidden = true;
+    renderSlotsHint('Избери ден от календара, за да видиш свободните часове.');
     success.hidden = true;
     form.hidden = false;
     await load();

@@ -10,7 +10,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.locator('.cal__day.is-free').first().click();
     await expect(page.locator('[data-slots] .slot').first()).toBeAttached();
     await page.locator('[data-slots] .slot').first().click();
-    await expect(page.locator('[data-booking-signin]')).toBeVisible();
+    await expect(page.locator('[data-booking-signin]')).toBeVisible(); // guest note
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       // The marquee is decorative (aria-hidden) and continuously animated.
