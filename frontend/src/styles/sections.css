@@ -189,6 +189,12 @@
   line-height: 0.98;
   color: #fff;
 }
+/* The service keywords sit inside the h1 (SEO) but keep the small eyebrow look. */
+.hero__kicker {
+  display: block;
+  margin-bottom: 26px;
+  font-family: var(--font-sans);
+}
 .hero__title em {
   color: var(--pink);
 }
@@ -266,6 +272,9 @@
   .hero__content {
     gap: 16px;
     width: 100%;
+  }
+  .hero__kicker {
+    margin-bottom: 16px;
   }
   .hero__bottom {
     margin-top: auto;

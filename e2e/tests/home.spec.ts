@@ -15,8 +15,53 @@ test.describe('Home page', () => {
     );
     await expect(page.locator('html')).toHaveAttribute('lang', 'bg');
     await expect(page.locator('h1')).toHaveCount(1);
-    const ld = await page.locator('script[type="application/ld+json"]').textContent();
-    expect(JSON.parse(ld!)['@type']).toBe('BeautySalon');
+    await expect(page.locator('h1')).toContainText('Микроблейдинг');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index, follow/);
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', /og-image/);
+  });
+
+  test('structured data describes the studio and mirrors the visible FAQ', async ({ page }) => {
+    await page.goto('/');
+    const blocks = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((els) => els.map((e) => JSON.parse(e.textContent ?? '')));
+    const nodes = blocks.flatMap((b) => b['@graph'] ?? [b]);
+    const salon = nodes.find((n) => n['@type'] === 'BeautySalon');
+    expect(salon.telephone).toMatch(/^\+359\d{9}$/);
+    expect(salon.address.addressCountry).toBe('BG');
+    // No invented street address in the schema until the owner gives the real one.
+    expect(salon.address.streetAddress).toBeUndefined();
+    expect(nodes.map((n) => n['@type'])).toEqual(
+      expect.arrayContaining(['WebSite', 'BeautySalon', 'Person']),
+    );
+
+    // FAQPage is generated at build time from the accordion below.
+    const faq = nodes.find((n) => n['@type'] === 'FAQPage');
+    expect(faq).toBeDefined();
+    const questions = await page.locator('.faq-item summary').allTextContents();
+    expect(faq.mainEntity.map((q: { name: string }) => q.name)).toEqual(
+      questions.map((q) => q.trim()),
+    );
+  });
+
+  test('private pages are kept out of search results', async ({ page }) => {
+    for (const path of ['/login.html', '/register.html', '/account.html']) {
+      await page.goto(path);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+      await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+    }
+  });
+
+  test('serves robots.txt, sitemap.xml and the web manifest', async ({ request }) => {
+    const robots = await request.get('/robots.txt');
+    expect(robots.ok()).toBe(true);
+    expect(await robots.text()).toMatch(/Sitemap: https?:\/\/.+\/sitemap\.xml/);
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    expect(sitemap).toContain('<urlset');
+    expect(sitemap).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+    expect(sitemap).not.toMatch(/login|register|account/);
+    const manifest = await (await request.get('/site.webmanifest')).json();
+    expect(manifest.lang).toBe('bg');
   });
 
   test('does not load the Supabase SDK or call Supabase on the home page', async ({ page }) => {
