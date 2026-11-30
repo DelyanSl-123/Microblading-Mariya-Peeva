@@ -69,7 +69,7 @@ test.describe('Public calendar', () => {
     await expect(form.getByLabel('Услуга')).toBeVisible();
     await expect(form.getByLabel('Телефон')).toBeVisible();
     await expect(form.getByLabel('Бележка (по желание)')).toBeVisible();
-    await expect(form.getByLabel(/Съгласна съм/)).toBeVisible();
+    await expect(form.getByLabel(/приемам Общите условия/i)).toBeVisible();
     await expect(form.getByRole('button', { name: /Влез и изпрати заявка/ })).toBeVisible();
     await expect(form.locator('[data-booking-signin]')).toContainText('нужен профил');
   });
@@ -88,7 +88,7 @@ test.describe('Public calendar', () => {
     await page.getByLabel('Услуга').selectOption('combo-brows');
     await page.getByLabel('Телефон').fill('0877 555 666');
     await page.getByLabel('Бележка (по желание)').fill('Имам въпрос');
-    await page.getByLabel(/Съгласна съм/).check();
+    await page.getByLabel(/приемам Общите условия/i).check();
     await page.getByRole('button', { name: /Влез и изпрати заявка/ }).click();
     await expect(page).toHaveURL(/login\.html\?next=index\.html%23booking$/);
 
@@ -103,7 +103,7 @@ test.describe('Public calendar', () => {
     await expect(page.getByLabel('Услуга')).toHaveValue('combo-brows');
     await expect(page.getByLabel('Телефон')).toHaveValue('0877 555 666');
     await expect(page.getByLabel('Бележка (по желание)')).toHaveValue('Имам въпрос');
-    await expect(page.getByLabel(/Съгласна съм/)).toBeChecked();
+    await expect(page.getByLabel(/приемам Общите условия/i)).toBeChecked();
     await page.getByRole('button', { name: /^Изпрати заявка/ }).click();
     await expect(page.locator('[data-booking-success]')).toBeVisible();
     expect(calls.find((c) => c.path.includes('book_slot'))?.body).toMatchObject({
@@ -156,7 +156,7 @@ test.describe('Booking with an account', () => {
     await expect(page.getByLabel('Телефон')).toHaveValue(CLIENT.phone!);
     await page.getByLabel('Услуга').selectOption('powder-brows');
     await page.getByLabel('Бележка (по желание)').fill('  Първа процедура  ');
-    await page.getByLabel(/Съгласна съм/).check();
+    await page.getByLabel(/приемам Общите условия/i).check();
     await page.getByRole('button', { name: /Изпрати заявка/ }).click();
 
     const success = page.locator('[data-booking-success]');
@@ -209,7 +209,7 @@ test.describe('Booking with an account', () => {
     });
     await pickFirstSlot(page);
     await page.getByLabel('Услуга').selectOption('microblading');
-    await page.getByLabel(/Съгласна съм/).check();
+    await page.getByLabel(/приемам Общите условия/i).check();
     await page.getByRole('button', { name: /Изпрати заявка/ }).click();
     const status = page.locator('[data-calendar-status]');
     await expect(status).toContainText('току-що беше зает');
@@ -231,7 +231,7 @@ test.describe('Booking with an account', () => {
     });
     await pickFirstSlot(page);
     await page.getByLabel('Услуга').selectOption('eyeliner');
-    await page.getByLabel(/Съгласна съм/).check();
+    await page.getByLabel(/приемам Общите условия/i).check();
     await page.getByRole('button', { name: /Изпрати заявка/ }).click();
     await expect(page.locator('[data-form-status]')).toContainText('3 активни заявки');
   });

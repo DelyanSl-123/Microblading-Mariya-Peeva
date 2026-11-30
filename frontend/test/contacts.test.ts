@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CONTACTS, contactLinks, fillContactMarkers } from '../src/lib/contacts.ts';
+import {
+  CONTACTS,
+  LEGAL_PLACEHOLDERS,
+  contactLinks,
+  fillContactMarkers,
+} from '../src/lib/contacts.ts';
 
 const base = { ...CONTACTS, phone: '+359 888 123 456', phoneDisplay: '+359 888 123 456' };
 
@@ -37,5 +42,37 @@ describe('quick contact links', () => {
     expect(out).toContain('href="tel:+359888123456"');
     expect(out).toContain('__CONTACT_OTHER__');
     expect(out).not.toMatch(/__CONTACT_(TEL|PHONE|WHATSAPP)__/);
+  });
+
+  it('shows a clear placeholder for every missing legal detail', () => {
+    const html = '__LEGAL_ENTITY__|__LEGAL_EIK__|__LEGAL_ADDRESS__|__LEGAL_EMAIL__';
+    const empty = { entity: '', eik: ' ', address: '', email: '' };
+    expect(fillContactMarkers(html, { ...base, legal: empty })).toBe(
+      [
+        LEGAL_PLACEHOLDERS.entity,
+        LEGAL_PLACEHOLDERS.eik,
+        LEGAL_PLACEHOLDERS.address,
+        LEGAL_PLACEHOLDERS.email,
+      ].join('|'),
+    );
+  });
+
+  it('fills and escapes the legal details once they are known', () => {
+    const legal = {
+      entity: 'ЕТ „Мария Пеева“',
+      eik: '123456789',
+      address: 'гр. София, ул. <Примерна> 1',
+      email: 'studio@example.com',
+    };
+    const out = fillContactMarkers(
+      '__LEGAL_ENTITY__ __LEGAL_EIK__ __LEGAL_ADDRESS__ __LEGAL_EMAIL__',
+      {
+        ...base,
+        legal,
+      },
+    );
+    expect(out).toBe(
+      'ЕТ „Мария Пеева“ 123456789 гр. София, ул. &lt;Примерна&gt; 1 studio@example.com',
+    );
   });
 });

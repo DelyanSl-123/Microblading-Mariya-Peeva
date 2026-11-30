@@ -23,7 +23,9 @@ test.describe('registration', () => {
     await expect(page.getByText('Моля, въведи име.')).toBeVisible();
     await expect(page.getByText('Моля, въведи имейл.')).toBeVisible();
     await expect(page.getByText('Моля, въведи парола.')).toBeVisible();
-    await expect(page.getByText('Нужно е съгласие с политиката за поверителност.')).toBeVisible();
+    await expect(
+      page.getByText('Нужно е да приемеш Общите условия и Политиката за поверителност.'),
+    ).toBeVisible();
     await expect(page.getByLabel('Име и фамилия')).toHaveAttribute('aria-invalid', 'true');
     expect(calls).toEqual([]);
   });
@@ -83,7 +85,7 @@ test.describe('registration', () => {
     await page.getByLabel('Телефон (по желание)').fill('0888 123-456');
     await page.getByLabel('Парола', { exact: true }).fill('Parola123!');
     await page.getByLabel('Повтори паролата').fill('Parola123!');
-    await page.getByLabel(/Съгласна съм/).check();
+    await page.getByLabel(/приемам Общите условия/i).check();
     await page.getByRole('button', { name: 'Създай профил' }).click();
 
     const panel = page.locator('[data-view="check-email"]');
@@ -111,7 +113,7 @@ test.describe('registration', () => {
     await page.getByLabel('Имейл').fill('ana@test.bg');
     await page.getByLabel('Парола', { exact: true }).fill('Parola123!');
     await page.getByLabel('Повтори паролата').fill('Parola123!');
-    await page.getByLabel(/Съгласна съм/).check();
+    await page.getByLabel(/приемам Общите условия/i).check();
     await page.getByRole('button', { name: 'Създай профил' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Вече има профил' })).toBeVisible();
   });

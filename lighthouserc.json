@@ -6,6 +6,9 @@
       "url": [
         "http://localhost:3000/",
         "http://localhost:3000/privacy.html",
+        "http://localhost:3000/procedures.html",
+        "http://localhost:3000/cookies.html",
+        "http://localhost:3000/terms.html",
         "http://localhost:3000/login.html",
         "http://localhost:3000/register.html"
       ],
@@ -18,7 +21,7 @@
     "assert": {
       "assertMatrix": [
         {
-          "matchingUrlPattern": "^http://localhost:3000/(privacy\\.html)?$",
+          "matchingUrlPattern": "^http://localhost:3000/((privacy|terms|cookies|procedures)\\.html)?$",
           "assertions": {
             "categories:accessibility": [
               "error",

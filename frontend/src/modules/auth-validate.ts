@@ -133,7 +133,10 @@ export function validateRegister(v: RegisterValues): FieldErrors {
           ? 'Паролите не съвпадат.'
           : null,
     ],
-    ['consent', v.consent ? null : 'Нужно е съгласие с политиката за поверителност.'],
+    [
+      'consent',
+      v.consent ? null : 'Нужно е да приемеш Общите условия и Политиката за поверителност.',
+    ],
   ]);
 }
 
