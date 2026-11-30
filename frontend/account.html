@@ -58,7 +58,7 @@
           <ul class="auth__perks">
             <li>Запазваш час онлайн за минута</li>
             <li>Следиш статуса на записванията си</li>
-            <li>Получаваш потвърждение по имейл</li>
+            <li>Виждаш веднага, когато часът ти е потвърден</li>
           </ul>
           <span class="auth__arch" aria-hidden="true"></span>
         </aside>
@@ -89,7 +89,10 @@
             </dl>
             <div class="account__admin" data-admin-only hidden>
               <p class="account__admin-title">Администраторски достъп</p>
-              <p>Управлението на часовете и снимките ще се появи тук в следващите етапи.</p>
+              <p>
+                Свободните часове и заявките управляваш в
+                <a class="auth__link" href="#schedule">„График и заявки“</a> по-долу.
+              </p>
             </div>
             <form
               class="auth__form"
@@ -144,6 +147,99 @@
             </button>
           </div>
         </div>
+      </div>
+
+      <div class="container account-panels">
+        <section
+          class="panel"
+          id="my-bookings"
+          aria-labelledby="my-bookings-title"
+          tabindex="-1"
+          hidden
+          data-my-bookings
+        >
+          <div class="panel__head">
+            <h2 class="auth__subtitle" id="my-bookings-title">Моите часове</h2>
+            <a class="btn btn--primary btn--sm" href="%BASE_URL%#booking">Запази нов час</a>
+          </div>
+          <p class="form-status" role="status" aria-live="polite" data-list-status></p>
+          <ul class="booking-list" data-list>
+            <li class="booking-list__empty">Зареждане…</li>
+          </ul>
+        </section>
+
+        <section
+          class="panel"
+          id="schedule"
+          aria-labelledby="schedule-title"
+          tabindex="-1"
+          hidden
+          data-admin-schedule
+        >
+          <div class="panel__head">
+            <h2 class="auth__subtitle" id="schedule-title">График и заявки</h2>
+            <p class="pending-count" role="status" data-pending-count></p>
+          </div>
+          <div class="panel__grid">
+            <form class="slot-form" novalidate data-add-slots aria-labelledby="add-slots-title">
+              <h3 class="panel__subtitle" id="add-slots-title">Добави свободни часове</h3>
+              <div class="field">
+                <label class="field__label" for="as-date">Дата</label>
+                <input
+                  class="input input--date"
+                  id="as-date"
+                  name="date"
+                  type="date"
+                  required
+                  aria-describedby="as-date-error"
+                />
+                <p class="field__error" id="as-date-error" data-error-for="date"></p>
+              </div>
+              <fieldset class="field" aria-describedby="as-time-error">
+                <legend class="field__label">Часове</legend>
+                <div class="slots__list">
+                  <label class="slot"
+                    ><input type="checkbox" name="time" value="09:00" /><span>09:00</span></label
+                  >
+                  <label class="slot"
+                    ><input type="checkbox" name="time" value="10:30" /><span>10:30</span></label
+                  >
+                  <label class="slot"
+                    ><input type="checkbox" name="time" value="13:00" /><span>13:00</span></label
+                  >
+                  <label class="slot"
+                    ><input type="checkbox" name="time" value="15:30" /><span>15:30</span></label
+                  >
+                  <label class="slot"
+                    ><input type="checkbox" name="time" value="17:00" /><span>17:00</span></label
+                  >
+                </div>
+                <p class="field__error" id="as-time-error" data-error-for="time"></p>
+              </fieldset>
+              <div class="field">
+                <label class="field__label" for="as-custom">Друг час (по желание)</label>
+                <input
+                  class="input"
+                  id="as-custom"
+                  name="customTime"
+                  type="time"
+                  step="300"
+                  min="07:00"
+                  max="21:00"
+                />
+              </div>
+              <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+              <button class="btn btn--primary btn--block" type="submit">Добави часовете</button>
+            </form>
+            <div class="schedule-wrap">
+              <h3 class="panel__subtitle">Предстоящи часове</h3>
+              <p class="form-status" role="status" aria-live="polite" data-list-status></p>
+              <div class="schedule" data-schedule>
+                <p class="booking-list__empty">Зареждане…</p>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   </body>

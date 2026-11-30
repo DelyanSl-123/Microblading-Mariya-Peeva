@@ -1,4 +1,3 @@
-import { api } from './api.ts';
 import { BOOKING_ENABLED, type BookingController } from './booking.ts';
 import { slotLabel, studioToday } from './format.ts';
 
@@ -15,27 +14,22 @@ export function initStickyCta(
   const hero = root.getElementById('top');
   if (!bar || !text || !link || !section) return;
 
-  if (!enabled) {
-    // No booking server: invite to call instead of showing a free slot.
+  if (!enabled || !booking) {
+    // No online booking: invite to call instead of showing a free slot.
     const label = bar.querySelector<HTMLElement>('.sticky-cta__text');
     if (label) label.textContent = 'Запази час по телефона';
     link.textContent = 'Обади се';
     link.href = 'tel:+359888000000';
     bar.hidden = false;
   } else
-    api
-      .nextSlot()
-      .then((slot) => {
+    void booking.firstFree.then((slot) => {
+      if (slot) {
         text.textContent = slotLabel(slot.date, slot.time, studioToday());
         link.setAttribute('aria-label', `Запази свободния час ${text.textContent}`);
-        link.addEventListener('click', () => void booking?.preselect(slot.date, slot.time));
-        bar.hidden = false;
-        void booking?.prefillDate(slot.date);
-      })
-      .catch(() => {
-        text.textContent = 'запази онлайн';
-        bar.hidden = false;
-      });
+        link.addEventListener('click', () => booking.preselect(slot.id));
+      } else text.textContent = 'запази онлайн';
+      bar.hidden = false;
+    });
 
   if ('IntersectionObserver' in window) {
     const visible = new Set<Element>();

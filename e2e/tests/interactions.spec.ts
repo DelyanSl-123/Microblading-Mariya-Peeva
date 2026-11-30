@@ -95,8 +95,8 @@ test.describe('Mobile only', () => {
     await expect(bar).toBeVisible();
     await expect(bar).toContainText(/\d{2}:\d{2}/);
     await bar.getByRole('link').click();
-    await expect(page.locator('#bf-date')).not.toHaveValue('');
-    await expect(page.locator('input[name="time"]:checked')).toHaveCount(1);
+    await expect(page.locator('.cal__day[aria-pressed="true"]')).toHaveCount(1);
+    await expect(page.locator('input[name="slot"]:checked')).toHaveCount(1);
     await expect(bar).toHaveClass(/is-away/);
   });
 

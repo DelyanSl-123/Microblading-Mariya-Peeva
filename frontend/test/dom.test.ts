@@ -92,7 +92,7 @@ describe('static hosting (no booking server)', () => {
 
   it('replaces the booking form with the call-us card', async () => {
     const { initBooking } = await import('../src/modules/booking.ts');
-    expect(initBooking(document, false)).toBeNull();
+    expect(initBooking(document, null)).toBeNull();
     expect(document.querySelector<HTMLElement>('[data-booking-form]')!.hidden).toBe(true);
     expect(document.querySelector<HTMLElement>('[data-booking-offline]')!.hidden).toBe(false);
   });

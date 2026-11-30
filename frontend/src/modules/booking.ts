@@ -1,27 +1,36 @@
-import { api, ApiError } from './api.ts';
-import { addDaysIso, shortDate, studioToday } from './format.ts';
-import { validateBooking, type BookingFormValues } from './validate.ts';
+/**
+ * Home page booking: public calendar of free slots (anyone), booking request (signed-in only).
+ * The calendar is read with a plain fetch; the Supabase SDK is downloaded only when a signed-in
+ * visitor reaches the booking details.
+ */
+import { supabaseConfig, getSupabase } from '../lib/supabase.ts';
+import type { SupabaseConfig } from '../lib/supabase-config.ts';
+import { bookingErrorMessage, fetchFreeSlots, type FreeSlot } from '../lib/booking-api.ts';
+import { addMonths, longDate, studioDateTime } from '../lib/studio-time.ts';
+import { studioToday } from './format.ts';
+import { hasStoredSession } from './account-link.ts';
+import { createCalendar, type Calendar } from './calendar.ts';
+import { cleanPhone, validateBookingRequest, type BookingRequestValues } from './validate.ts';
 
-const FIELD_IDS: Record<string, string> = {
-  name: 'bf-name',
-  phone: 'bf-phone',
-  service: 'bf-service',
-  date: 'bf-date',
-  time: 'bf-time',
-  consent: 'bf-consent',
-};
-
-export interface BookingController {
-  /** Selects a date and time (used by the "next free slot" bar). */
-  preselect(date: string, time: string): Promise<void>;
-  /** Shows the slots for a date if the visitor has not picked one yet. */
-  prefillDate(date: string): Promise<void>;
+export interface SlotView {
+  id: number;
+  date: string;
+  time: string;
 }
 
-/** False on static hosting (GitHub Pages), where there is no booking server behind /api. */
-export const BOOKING_ENABLED = import.meta.env.VITE_BOOKING !== 'off';
+export interface BookingController {
+  /** First free slot, once the calendar has loaded (null when there is none). */
+  firstFree: Promise<SlotView | null>;
+  /** Selects a slot (used by the mobile "next free slot" bar). */
+  preselect(slotId: number): void;
+}
 
-/** Replaces the form with a "book by phone" card when online booking is not available. */
+/** True when the site is connected to Supabase (online booking available). */
+export const BOOKING_ENABLED = supabaseConfig !== null;
+
+const BASE = import.meta.env.BASE_URL;
+
+/** Replaces the calendar with a "book by phone" card when online booking is not available. */
 export function showBookingOffline(root: Document = document): void {
   const form = root.querySelector<HTMLFormElement>('[data-booking-form]');
   const offline = root.querySelector<HTMLElement>('[data-booking-offline]');
@@ -30,38 +39,66 @@ export function showBookingOffline(root: Document = document): void {
   offline.hidden = false;
 }
 
+/** Groups free slots by studio-local date, in time order. */
+export function groupSlots(slots: FreeSlot[]): Map<string, SlotView[]> {
+  const byDate = new Map<string, SlotView[]>();
+  for (const s of [...slots].sort((a, b) => a.starts_at.localeCompare(b.starts_at))) {
+    const { date, time } = studioDateTime(s.starts_at);
+    const list = byDate.get(date) ?? [];
+    list.push({ id: s.slot_id, date, time });
+    byDate.set(date, list);
+  }
+  return byDate;
+}
+
+function storage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export function initBooking(
   root: Document = document,
-  enabled = BOOKING_ENABLED,
+  config: SupabaseConfig | null = supabaseConfig,
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
 ): BookingController | null {
   const form = root.querySelector<HTMLFormElement>('[data-booking-form]');
   const success = root.querySelector<HTMLElement>('[data-booking-success]');
   if (!form || !success) return null;
-  if (!enabled) {
+  if (!config) {
     showBookingOffline(root);
     return null;
   }
 
-  const dateInput = form.elements.namedItem('date') as HTMLInputElement;
-  const serviceSelect = form.elements.namedItem('service') as HTMLSelectElement;
+  const calendarBox = form.querySelector<HTMLElement>('[data-calendar]')!;
+  const calendarStatus = form.querySelector<HTMLElement>('[data-calendar-status]')!;
+  const slotsWrap = form.querySelector<HTMLElement>('[data-slots-wrap]')!;
   const slotsBox = form.querySelector<HTMLElement>('[data-slots]')!;
   const slotsDate = form.querySelector<HTMLElement>('[data-slots-date]')!;
+  const signin = form.querySelector<HTMLElement>('[data-booking-signin]')!;
+  const details = form.querySelector<HTMLElement>('[data-booking-details]')!;
   const status = form.querySelector<HTMLElement>('[data-form-status]')!;
   const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
   const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
   const submitHtml = submitLabel.innerHTML;
+  const phoneInput = form.elements.namedItem('phone') as HTMLInputElement;
 
   const today = studioToday();
-  dateInput.min = addDaysIso(today, 1);
-  dateInput.max = addDaysIso(today, 60);
+  let byDate = new Map<string, SlotView[]>();
+  let calendar: Calendar | null = null;
+  let chosen: SlotView | null = null;
+  let profileLoaded = false;
 
-  let slotsRequest = 0;
+  const signedIn = () => hasStoredSession(storage());
 
   function setError(field: string, message: string) {
     const el = form!.querySelector<HTMLElement>(`[data-error-for="${field}"]`);
     if (el) el.textContent = message;
-    const input = root.getElementById(FIELD_IDS[field] ?? '');
-    if (input && field !== 'time') input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    const input = form!.elements.namedItem(field);
+    if (input instanceof HTMLElement && field !== 'slot')
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
   }
 
   function clearErrors() {
@@ -72,125 +109,170 @@ export function initBooking(
     status.textContent = '';
   }
 
-  function showErrors(errors: Record<string, string>) {
-    for (const [field, msg] of Object.entries(errors)) setError(field, msg);
-    const first = Object.keys(FIELD_IDS).find((f) => errors[f]);
-    if (first === 'time')
-      form!.querySelector<HTMLInputElement>('input[name="time"]:not(:disabled)')?.focus();
-    else if (first) root.getElementById(FIELD_IDS[first]!)?.focus();
-  }
-
-  function renderSlotsMessage(text: string) {
-    const p = document.createElement('p');
-    p.className = 'slots__empty';
-    p.textContent = text;
-    slotsBox.replaceChildren(p);
-  }
-
-  async function loadSlots(date: string, preselectTime?: string) {
-    setError('date', '');
-    setError('time', '');
-    if (!date) {
-      slotsDate.textContent = '';
-      renderSlotsMessage('Избери дата, за да видиш свободните часове.');
-      return;
+  function renderSlots(date: string, preselectId?: number) {
+    const list = byDate.get(date) ?? [];
+    slotsDate.textContent = ` · ${longDate(date)}`;
+    slotsBox.replaceChildren(
+      ...list.map((s, i) => {
+        const label = document.createElement('label');
+        label.className = 'slot';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'slot';
+        input.value = String(s.id);
+        if (i === 0) input.id = 'bf-slot';
+        input.checked = s.id === preselectId;
+        input.addEventListener('change', () => choose(s));
+        const span = document.createElement('span');
+        span.textContent = s.time;
+        label.append(input, span);
+        return label;
+      }),
+    );
+    slotsWrap.hidden = false;
+    if (preselectId === undefined) {
+      chosen = null;
+      signin.hidden = true;
+      details.hidden = true;
     }
-    const req = ++slotsRequest;
-    slotsDate.textContent = ` · ${shortDate(date)}`;
-    renderSlotsMessage('Зареждане на свободните часове…');
+  }
+
+  async function prefillPhone() {
+    if (profileLoaded) return;
+    profileLoaded = true;
     try {
-      const data = await api.slots(date, serviceSelect.value);
-      if (req !== slotsRequest) return;
-      const free = data.slots.filter((s) => s.available);
-      if (!free.length) {
-        renderSlotsMessage('Няма свободни часове за тази дата. Избери друг ден.');
-        return;
-      }
-      slotsBox.replaceChildren(
-        ...data.slots.map((s) => {
-          const label = document.createElement('label');
-          label.className = 'slot';
-          const input = document.createElement('input');
-          input.type = 'radio';
-          input.name = 'time';
-          input.value = s.time;
-          input.disabled = !s.available;
-          if (s.time === preselectTime && s.available) input.checked = true;
-          if (s === data.slots[0]) input.id = 'bf-time';
-          const span = document.createElement('span');
-          span.textContent = s.time;
-          if (!s.available) span.setAttribute('aria-label', `${s.time} – зает`);
-          label.append(input, span);
-          return label;
-        }),
-      );
-    } catch (err) {
-      if (req !== slotsRequest) return;
-      const e = err as ApiError;
-      if (e.fields?.date) setError('date', e.fields.date);
-      renderSlotsMessage(e.fields?.date ? 'Избери друга дата.' : e.message);
+      const supabase = await getSupabase();
+      const { data: session } = (await supabase?.auth.getSession()) ?? { data: null };
+      const uid = session?.session?.user.id;
+      if (!supabase || !uid) return;
+      const { data } = await supabase
+        .from('profiles')
+        .select('phone')
+        .eq('id', uid)
+        .maybeSingle<{ phone: string | null }>();
+      if (data?.phone && !phoneInput.value) phoneInput.value = data.phone;
+    } catch {
+      /* the phone can still be typed in */
     }
   }
 
-  dateInput.addEventListener('change', () => void loadSlots(dateInput.value));
-  // Availability depends on the procedure length, so refresh the slots when the service changes
-  // and keep the chosen time if it still fits.
-  serviceSelect.addEventListener('change', () => {
-    const checked = form.querySelector<HTMLInputElement>('input[name="time"]:checked');
-    if (dateInput.value) void loadSlots(dateInput.value, checked?.value);
-  });
+  function choose(slot: SlotView) {
+    chosen = slot;
+    if (calendarStatus.dataset.kind === 'error') {
+      calendarStatus.textContent = '';
+      delete calendarStatus.dataset.kind;
+    }
+    setError('slot', '');
+    const label = `${longDate(slot.date)}, ${slot.time} ч.`;
+    if (signedIn()) {
+      signin.hidden = true;
+      details.hidden = false;
+      void prefillPhone();
+    } else {
+      const strong = signin.querySelector('[data-chosen-slot]');
+      if (strong) strong.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+      const login = signin.querySelector<HTMLAnchorElement>('[data-login-link]');
+      if (login) login.href = `${BASE}login.html?next=${encodeURIComponent('index.html#booking')}`;
+      details.hidden = true;
+      signin.hidden = false;
+    }
+  }
+
+  async function load(): Promise<SlotView | null> {
+    try {
+      const slots = await fetchFreeSlots(config!, {}, fetchImpl);
+      byDate = groupSlots(slots);
+      const counts = new Map([...byDate].map(([d, l]) => [d, l.length]));
+      const lastMonth = addMonths(today.slice(0, 7), 4);
+      if (!calendar)
+        calendar = createCalendar(calendarBox, {
+          today,
+          counts,
+          lastMonth,
+          onSelect: (date) => renderSlots(date),
+        });
+      else calendar.setCounts(counts);
+      delete calendarStatus.dataset.kind;
+      calendarStatus.textContent = byDate.size
+        ? ''
+        : 'В момента няма свободни часове онлайн. Обади се на +359 888 000 000 – ще намерим удобен час.';
+      const first = [...byDate.values()][0]?.[0] ?? null;
+      return first;
+    } catch (err) {
+      calendarStatus.textContent = (err as Error).message;
+      return null;
+    }
+  }
+
+  const firstFree = load();
 
   form.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
     if (t.name && t.getAttribute('aria-invalid') === 'true') setError(t.name, '');
-    if (t.name === 'time') setError('time', '');
   });
 
-  function values(): BookingFormValues {
+  function values(): BookingRequestValues {
     const data = new FormData(form!);
     return {
-      name: String(data.get('name') ?? ''),
-      phone: String(data.get('phone') ?? ''),
+      slotId: chosen?.id ?? null,
       service: String(data.get('service') ?? ''),
-      date: String(data.get('date') ?? ''),
-      time: String(data.get('time') ?? ''),
+      phone: String(data.get('phone') ?? ''),
+      note: String(data.get('note') ?? ''),
       consent: data.get('consent') === 'on',
     };
   }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (submit.getAttribute('aria-busy') === 'true') return;
+    if (submit.getAttribute('aria-busy') === 'true' || details.hidden) return;
     clearErrors();
     const v = values();
-    const errors = validateBooking(v);
+    const errors = validateBookingRequest(v);
     if (Object.keys(errors).length) {
-      showErrors(errors);
+      for (const [field, msg] of Object.entries(errors)) setError(field, msg);
+      const first = ['slot', 'service', 'phone', 'note', 'consent'].find((f) => errors[f]);
+      const target =
+        first === 'slot' ? root.getElementById('bf-slot') : root.getElementById(`bf-${first}`);
+      target?.focus();
       status.textContent = 'Моля, провери отбелязаните полета.';
       return;
     }
     submit.setAttribute('aria-busy', 'true');
     submit.disabled = true;
     submitLabel.textContent = 'Изпращане…';
+    const slot = chosen!;
     try {
-      const honeypot = (form.elements.namedItem('website') as HTMLInputElement).value;
-      const res = await api.createBooking({
-        ...v,
-        name: v.name.trim(),
-        ...(honeypot ? { website: honeypot } : {}),
+      const supabase = await getSupabase();
+      if (!supabase) throw new Error('offline');
+      const { error } = await supabase.rpc('book_slot', {
+        p_slot_id: slot.id,
+        p_service: v.service,
+        p_phone: cleanPhone(v.phone),
+        p_note: v.note.trim(),
       });
-      const successText = success.querySelector<HTMLElement>('[data-success-text]');
-      if (successText) {
-        successText.textContent = `Заявката ти за ${shortDate(res.date ?? v.date)} от ${res.time ?? v.time} ч. е изпратена. Ще ти се обадим до 24 часа за потвърждение.`;
+      if (error) {
+        const message = bookingErrorMessage(error);
+        if (['slot_taken', 'slot_in_past', 'slot_not_found'].includes(error.message)) {
+          // The slot is gone: refresh the calendar and ask for another time.
+          await load();
+          calendar?.select(byDate.has(slot.date) ? slot.date : null);
+          if (byDate.has(slot.date)) renderSlots(slot.date);
+          else slotsWrap.hidden = true;
+          details.hidden = true;
+          calendarStatus.textContent = message;
+          calendarStatus.dataset.kind = 'error';
+          calendarStatus.focus();
+        } else status.textContent = message;
+        return;
       }
+      const text = success.querySelector<HTMLElement>('[data-success-text]');
+      if (text)
+        text.textContent = `Заявката ти за ${longDate(slot.date)} от ${slot.time} ч. е изпратена и чака потвърждение. Статуса ѝ виждаш в „Моят профил“.`;
       form.hidden = true;
       success.hidden = false;
       success.focus();
     } catch (err) {
-      const e2 = err as ApiError;
-      if (e2.code === 'slot_taken') await loadSlots(v.date);
-      if (e2.fields && Object.keys(e2.fields).length) showErrors(e2.fields);
-      status.textContent = e2.message;
+      status.textContent = bookingErrorMessage(err as Error);
     } finally {
       submit.removeAttribute('aria-busy');
       submit.disabled = false;
@@ -198,24 +280,31 @@ export function initBooking(
     }
   });
 
-  success.querySelector('[data-booking-again]')?.addEventListener('click', () => {
+  success.querySelector('[data-booking-again]')?.addEventListener('click', async () => {
     form.reset();
     clearErrors();
-    void loadSlots('');
+    chosen = null;
+    slotsWrap.hidden = true;
+    details.hidden = true;
+    signin.hidden = true;
     success.hidden = true;
     form.hidden = false;
-    root.getElementById('bf-name')?.focus();
+    await load();
+    calendar?.select(null);
+    form.querySelector<HTMLElement>('.cal__day.is-free')?.focus();
   });
 
   return {
-    async preselect(date, time) {
-      dateInput.value = date;
-      await loadSlots(date, time);
-    },
-    async prefillDate(date) {
-      if (dateInput.value) return;
-      dateInput.value = date;
-      await loadSlots(date);
+    firstFree,
+    preselect(slotId) {
+      for (const [date, list] of byDate) {
+        const slot = list.find((s) => s.id === slotId);
+        if (!slot) continue;
+        calendar?.select(date);
+        renderSlots(date, slot.id);
+        choose(slot);
+        return;
+      }
     },
   };
 }

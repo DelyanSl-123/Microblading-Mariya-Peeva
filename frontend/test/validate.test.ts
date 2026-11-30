@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cleanPhone,
   isValidBgPhone,
-  validateBooking,
-  type BookingFormValues,
+  validateBookingRequest,
+  type BookingRequestValues,
 } from '../src/modules/validate.ts';
 
-const valid: BookingFormValues = {
-  name: 'Мария Иванова',
-  phone: '0888 123 456',
+const valid: BookingRequestValues = {
+  slotId: 12,
   service: 'microblading',
-  date: '2026-12-03',
-  time: '10:30',
+  phone: '0888 123 456',
+  note: '',
   consent: true,
 };
 
@@ -26,36 +26,40 @@ describe('isValidBgPhone', () => {
   });
 });
 
-describe('validateBooking', () => {
+describe('validateBookingRequest', () => {
   it('passes for valid input', () => {
-    expect(validateBooking(valid)).toEqual({});
+    expect(validateBookingRequest(valid)).toEqual({});
   });
   it('reports every missing field', () => {
-    const errors = validateBooking({
-      name: '',
-      phone: '',
+    const errors = validateBookingRequest({
+      slotId: null,
       service: '',
-      date: '',
-      time: '',
+      phone: '',
+      note: '',
       consent: false,
     });
-    expect(Object.keys(errors).sort()).toEqual([
-      'consent',
-      'date',
-      'name',
-      'phone',
-      'service',
-      'time',
-    ]);
+    expect(Object.keys(errors).sort()).toEqual(['consent', 'phone', 'service', 'slot']);
   });
-  it('checks name length boundaries and characters', () => {
-    expect(validateBooking({ ...valid, name: 'Ан' }).name).toBeUndefined();
-    expect(validateBooking({ ...valid, name: 'А' }).name).toMatch(/поне 2/);
-    expect(validateBooking({ ...valid, name: 'a'.repeat(80) }).name).toBeUndefined();
-    expect(validateBooking({ ...valid, name: 'a'.repeat(81) }).name).toMatch(/до 80/);
-    expect(validateBooking({ ...valid, name: '<script>' }).name).toMatch(/само букви/);
+  it('rejects an invalid phone number', () => {
+    expect(validateBookingRequest({ ...valid, phone: '12345' }).phone).toMatch(/валиден/);
   });
-  it('rejects Sundays', () => {
-    expect(validateBooking({ ...valid, date: '2026-12-06' }).date).toMatch(/неделя/i);
+  it('checks the note length boundary (500)', () => {
+    expect(validateBookingRequest({ ...valid, note: 'я'.repeat(500) }).note).toBeUndefined();
+    expect(validateBookingRequest({ ...valid, note: 'я'.repeat(501) }).note).toMatch(/до 500/);
+    expect(
+      validateBookingRequest({ ...valid, note: `  ${'я'.repeat(500)}  ` }).note,
+    ).toBeUndefined();
+  });
+});
+
+describe('cleanPhone', () => {
+  it.each([
+    ['0888 123 456', '0888 123 456'],
+    [' 0888-123-456 ', '0888 123 456'],
+    ['+359 (888) 123 456', '+359 888 123 456'],
+    ['00359 888 123 456', '+359 888 123 456'],
+  ])('%j -> %j (accepted by the database format)', (raw, out) => {
+    expect(cleanPhone(raw)).toBe(out);
+    expect(out).toMatch(/^\+?[0-9 ]{6,20}$/);
   });
 });
