@@ -215,34 +215,6 @@
   gap: 16px;
   padding-top: 14px;
 }
-.hero__stats {
-  display: flex;
-  gap: clamp(24px, 4vw, 56px);
-  margin-top: 24px;
-  padding-top: 32px;
-  border-top: 1px solid rgba(255, 255, 255, 0.25);
-}
-.hero__stats li {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.stat__value {
-  font-family: var(--font-serif);
-  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.3125rem);
-  line-height: 1.1;
-  color: #fff;
-  white-space: nowrap;
-}
-.stat__value .star {
-  display: inline;
-  color: #e06a9e;
-}
-.stat__label {
-  font-size: var(--fs-small);
-  color: var(--on-dark-muted);
-}
-
 @media (max-width: 767px) {
   .hero__media {
     inset: 0;
@@ -290,14 +262,6 @@
   }
   .hero__actions .btn {
     width: 100%;
-  }
-  .hero__stats {
-    justify-content: space-between;
-    margin-top: 0;
-    padding-top: 24px;
-  }
-  .stat__label {
-    font-size: 0.8125rem;
   }
 }
 

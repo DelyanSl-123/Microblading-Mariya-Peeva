@@ -113,12 +113,12 @@ test.describe('Home page', () => {
     }
   });
 
-  test('Figma 3.1 content: honest hero, illustrative gallery, about without invented stats', async ({
+  test('Figma 3.1 content: hero without stats row, illustrative gallery, about without invented stats', async ({
     page,
   }) => {
     await page.goto('/');
-    const stats = page.locator('.hero__stats .stat__value');
-    await expect(stats).toHaveText(['1:1', '0 €', /✓/]);
+    // The stats row under the hero buttons was removed at the client's request.
+    await expect(page.locator('.hero__stats, .stat__value')).toHaveCount(0);
     await expect(page.locator('#site-nav a[href="#booking"]').first()).toHaveText('Записване');
     await expect(page.locator('#results .eyebrow')).toHaveText('Галерия · илюстративни примери');
     await expect(page.locator('.ba-card__meta')).toHaveText(Array(6).fill('Примерна визуализация'));
