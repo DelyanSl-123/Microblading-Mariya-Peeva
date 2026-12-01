@@ -119,7 +119,7 @@ describe('validateRegister', () => {
     );
   });
   it('requires consent', () => {
-    expect(validateRegister({ ...okRegister, consent: false }).consent).toMatch(/съгласие/);
+    expect(validateRegister({ ...okRegister, consent: false }).consent).toMatch(/Общите условия/);
   });
   it.each([
     ['', /въведи име/],

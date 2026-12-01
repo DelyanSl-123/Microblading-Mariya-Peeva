@@ -1454,6 +1454,16 @@ a.contacts__value:hover {
 .site-footer__bottom .site-footer__credit a:hover {
   text-decoration-color: currentColor;
 }
+.site-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.site-footer__legal a {
+  display: inline-block;
+  padding: 12px 0;
+  margin: -12px 0;
+}
 @media (max-width: 1023px) {
   .site-footer__top {
     flex-direction: column;
@@ -1475,6 +1485,15 @@ a.contacts__value:hover {
     flex-direction: column;
     gap: 6px;
     padding-top: 0;
+  }
+  /* Legal links stay visible on phones; each one is a 44px touch target. */
+  .site-footer__legal {
+    order: -1;
+    margin-bottom: 8px;
+  }
+  .site-footer__legal a {
+    padding: 12px 0;
+    margin: 0;
   }
 }
 

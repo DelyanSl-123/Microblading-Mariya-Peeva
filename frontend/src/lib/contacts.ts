@@ -1,6 +1,7 @@
 /*
  * Studio contact details – the ONE place to edit them.
- * PLACEHOLDER until the owner gives the real one: Instagram username.
+ * PLACEHOLDER until the owner gives the real ones: Instagram username and the legal details
+ * (business form, EIK, address, e-mail) shown on the legal pages.
  * index.html receives these values at build time (see contactHtml() in vite.config.ts),
  * the scripts import them directly.
  */
@@ -13,6 +14,17 @@ export interface StudioContacts {
   instagram: string;
   /** Text prefilled in the WhatsApp chat. */
   whatsappText: string;
+  /** Details the legal pages must show (ЗЕТ чл. 4, ОРЗД чл. 13). Empty = shown as a placeholder. */
+  legal: {
+    /** Registered business, e.g. 'ЕТ „Мария Пеева“' or 'Мария Пеева ЕООД'. */
+    entity: string;
+    /** ЕИК / БУЛСТАТ. */
+    eik: string;
+    /** Registered address / studio address. */
+    address: string;
+    /** E-mail for privacy and complaint requests. */
+    email: string;
+  };
 }
 
 export const CONTACTS: StudioContacts = {
@@ -20,7 +32,21 @@ export const CONTACTS: StudioContacts = {
   phoneDisplay: '+359 894 434 053',
   instagram: '', // PLACEHOLDER – e.g. 'mariya.peeva.pmu'
   whatsappText: 'Здравейте! Искам да попитам за процедура.',
+  legal: {
+    entity: '', // PLACEHOLDER
+    eik: '', // PLACEHOLDER
+    address: '', // PLACEHOLDER
+    email: '', // PLACEHOLDER
+  },
 };
+
+/** Shown on the legal pages while a legal detail is still missing. */
+export const LEGAL_PLACEHOLDERS = {
+  entity: '[фирма – предстои]',
+  eik: '[ЕИК – предстои]',
+  address: '[адрес – предстои]',
+  email: '[имейл – предстои]',
+} as const;
 
 export interface ContactLinks {
   tel: string;
@@ -43,7 +69,7 @@ export function contactLinks(c: StudioContacts = CONTACTS): ContactLinks {
   };
 }
 
-/** Replaces the __CONTACT_*__ markers in HTML with the configured values (HTML-escaped). */
+/** Replaces the __CONTACT_*__ and __LEGAL_*__ markers in HTML with the configured values (HTML-escaped). */
 export function fillContactMarkers(html: string, c: StudioContacts = CONTACTS): string {
   const links = contactLinks(c);
   const values: Record<string, string> = {
@@ -53,8 +79,14 @@ export function fillContactMarkers(html: string, c: StudioContacts = CONTACTS): 
     __CONTACT_VIBER__: links.viber,
     __CONTACT_WHATSAPP__: links.whatsapp,
     __CONTACT_INSTAGRAM__: links.instagram,
+    __LEGAL_ENTITY__: c.legal.entity.trim() || LEGAL_PLACEHOLDERS.entity,
+    __LEGAL_EIK__: c.legal.eik.trim() || LEGAL_PLACEHOLDERS.eik,
+    __LEGAL_ADDRESS__: c.legal.address.trim() || LEGAL_PLACEHOLDERS.address,
+    __LEGAL_EMAIL__: c.legal.email.trim() || LEGAL_PLACEHOLDERS.email,
   };
   const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return html.replace(/__CONTACT_[A-Z0-9]+__/g, (m) => (m in values ? esc(values[m]!) : m));
+  return html.replace(/__(?:CONTACT|LEGAL)_[A-Z0-9]+__/g, (m) =>
+    m in values ? esc(values[m]!) : m,
+  );
 }

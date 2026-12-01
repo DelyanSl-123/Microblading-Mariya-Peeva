@@ -143,8 +143,8 @@ test.describe('Quick contact button', () => {
 
 test('privacy policy names the owner and the contact phone', async ({ page }) => {
   await page.goto('/privacy.html');
-  await expect(page.getByText(/Администратор на личните данни е Мария Пеева/)).toBeVisible();
-  await expect(page.getByRole('link', { name: '+359 894 434 053' })).toHaveAttribute(
+  await expect(page.getByText(/представлявано от Мария Пеева/)).toBeVisible();
+  await expect(page.getByRole('link', { name: '+359 894 434 053' }).first()).toHaveAttribute(
     'href',
     'tel:+359894434053',
   );

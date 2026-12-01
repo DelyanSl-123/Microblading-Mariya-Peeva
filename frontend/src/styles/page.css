@@ -38,3 +38,141 @@
   border: 1px dashed var(--line-2);
   color: var(--ink) !important;
 }
+
+/* ================= Legal pages ================= */
+.legal-nav {
+  margin-bottom: 28px;
+}
+.legal-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.page .legal-nav li {
+  line-height: 1;
+}
+.legal-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  text-decoration: none;
+}
+.legal-nav a:hover {
+  border-color: var(--accent-text);
+}
+.legal-nav a[aria-current='page'] {
+  background: var(--accent-text);
+  border-color: var(--accent-text);
+  color: var(--bg);
+}
+.legal-meta {
+  margin: -12px 0 20px;
+  font-size: var(--fs-small);
+}
+.page .notice {
+  margin-bottom: 24px;
+}
+.legal h2 {
+  scroll-margin-top: 96px;
+}
+.legal ul:not(.legal-nav ul),
+.legal ol {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.legal ol {
+  padding-left: 22px;
+}
+.legal li::marker {
+  color: var(--accent-text);
+}
+.legal strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.legal a:not(.btn, .legal-nav a) {
+  color: var(--accent-text);
+  text-underline-offset: 3px;
+}
+.legal ul.legal-facts {
+  padding: 18px 20px;
+  border-radius: var(--r-sm);
+  background: var(--bg-tint);
+  list-style: none;
+}
+.legal code {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.table-wrap {
+  margin-top: 16px;
+  overflow-x: auto;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+}
+.table-wrap:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+.legal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+}
+.legal-table th,
+.legal-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line-2);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.6;
+}
+.legal-table th {
+  background: var(--bg-tint);
+  color: var(--ink);
+  font-weight: 600;
+}
+.legal-table td {
+  color: var(--muted);
+}
+.legal-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+/* Phones: each row becomes a card instead of a sideways-scrolling table. */
+@media (max-width: 599px) {
+  .table-wrap {
+    border: 0;
+    overflow: visible;
+  }
+  .legal-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .legal-table tr {
+    display: block;
+    margin-bottom: 12px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-sm);
+  }
+  .legal-table td {
+    display: block;
+    border-bottom: 1px solid var(--line-2);
+  }
+  .legal-table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+  }
+}

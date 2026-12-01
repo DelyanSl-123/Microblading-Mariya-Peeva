@@ -4,7 +4,13 @@
  */
 
 /** Pages that search engines should index; everything else carries <meta name="robots" content="noindex">. */
-export const INDEXABLE_PAGES = ['/', '/privacy.html'] as const;
+export const INDEXABLE_PAGES = [
+  '/',
+  '/procedures.html',
+  '/terms.html',
+  '/privacy.html',
+  '/cookies.html',
+] as const;
 
 export interface FaqEntry {
   question: string;
