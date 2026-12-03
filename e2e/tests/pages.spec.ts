@@ -31,9 +31,9 @@ test.describe('GitHub Pages build', () => {
     expect(broken).toEqual([]);
 
     // Fonts and styles are applied (a missing stylesheet would leave the serif fallback).
-    // The hero h1 uses the delicate display serif; section headings keep Bona Nova.
+    // The hero h1 uses the same font as the buttons; section headings keep Bona Nova.
     const font = await page.locator('h1').evaluate((h) => getComputedStyle(h).fontFamily);
-    expect(font).toMatch(/Lora/);
+    expect(font).toMatch(/Ysabeau Office/);
     const h2Font = await page
       .locator('#services h2')
       .evaluate((h) => getComputedStyle(h).fontFamily);
@@ -41,7 +41,7 @@ test.describe('GitHub Pages build', () => {
     expect(
       await page.evaluate(async () => {
         await document.fonts.ready;
-        return document.fonts.check('16px "Lora"');
+        return document.fonts.check('italic 16px "Ysabeau Office"');
       }),
     ).toBe(true);
     expect(await page.evaluate(() => document.fonts.check('16px "Ysabeau Office"'))).toBe(true);

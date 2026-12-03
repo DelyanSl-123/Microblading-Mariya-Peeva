@@ -1,7 +1,5 @@
-import '@fontsource/lora/cyrillic-400.css';
-import '@fontsource/lora/latin-400.css';
-import '@fontsource/lora/cyrillic-400-italic.css';
-import '@fontsource/lora/latin-400-italic.css';
+import '@fontsource/ysabeau-office/cyrillic-400-italic.css';
+import '@fontsource/ysabeau-office/latin-400-italic.css';
 import '@fontsource/bona-nova/cyrillic-400.css';
 import '@fontsource/bona-nova/latin-400.css';
 import '@fontsource/bona-nova/cyrillic-400-italic.css';

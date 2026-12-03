@@ -166,9 +166,9 @@
 .hero__title {
   font-family: var(--font-hero);
   font-weight: 400;
-  font-size: clamp(1.5rem, 3.1vw, 2.95rem);
+  font-size: clamp(1.5rem, 3.6vw, 3.4rem);
   /* Sized to the hero width so each of the two lines always fits. */
-  font-size: clamp(1.5rem, 3.9cqi, 2.95rem);
+  font-size: clamp(1.5rem, 4.5cqi, 3.4rem);
   line-height: 1.12;
   color: #fff;
   text-wrap: balance;
@@ -341,8 +341,8 @@
     gap: 24px;
   }
   .hero__title {
-    font-size: 7vw;
-    font-size: 7.8cqi;
+    font-size: 8vw;
+    font-size: 9cqi;
   }
   .hero__actions {
     max-width: none;
