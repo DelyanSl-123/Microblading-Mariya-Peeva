@@ -15,7 +15,12 @@ test.describe('Home page', () => {
     );
     await expect(page.locator('html')).toHaveAttribute('lang', 'bg');
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.locator('h1')).toContainText('Микроблейдинг');
+    // The h1 is the client's slogan only; the service keywords live in the title and description.
+    await expect(page).toHaveTitle(/Микроблейдинг/);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      'content',
+      /Микроблейдинг/,
+    );
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index, follow/);
     await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', /og-image/);
   });
