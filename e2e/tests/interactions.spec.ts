@@ -22,7 +22,7 @@ test.describe('FAQ accordion', () => {
 });
 
 test.describe('Results gallery', () => {
-  test('is a static grid of real photos right after the hero, with no slider or carousel', async ({
+  test('is a static grid of real photos right after the hero, in one column of equal photos, with no slider or carousel', async ({
     page,
   }) => {
     await page.goto('/');
@@ -45,6 +45,19 @@ test.describe('Results gallery', () => {
       .locator('#results-list')
       .evaluate((el) => getComputedStyle(el).overflowX);
     expect(overflowX).toBe('visible');
+
+    // all photos have the same size and sit one under another
+    const boxes = await photos.locator('img').evaluateAll((imgs) =>
+      imgs.map((i) => {
+        const r = i.getBoundingClientRect();
+        return { x: Math.round(r.x), y: r.y, w: Math.round(r.width), h: Math.round(r.height) };
+      }),
+    );
+    for (const b of boxes) {
+      expect(b).toMatchObject({ x: boxes[0]!.x, w: boxes[0]!.w, h: boxes[0]!.h });
+      expect(b.w).toBeGreaterThan(200);
+    }
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.y).toBeGreaterThan(boxes[i - 1]!.y);
 
     // every photo opens in full size
     for (const link of await photos.locator('a').all()) {
