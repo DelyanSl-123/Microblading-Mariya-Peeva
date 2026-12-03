@@ -290,14 +290,13 @@
   position: absolute;
   top: 0;
   right: 0;
-  bottom: 0;
+  /* As tall as the photo itself, so the bottom fade sits on the photo's own edge. */
   width: min(44%, 600px);
   z-index: -1;
   pointer-events: none;
 }
 .hero__media picture {
   display: block;
-  height: 100%;
 }
 .hero__media img {
   /* Real proportions, no zoom: the photo is only scaled down to the column width and
@@ -312,20 +311,30 @@
   position: absolute;
   inset: 0;
   /* Many eased stops so the blend has no visible edge. */
-  background: linear-gradient(
-    90deg,
-    rgba(132, 19, 87, 1) 0%,
-    rgba(132, 19, 87, 0.97) 6%,
-    rgba(132, 19, 87, 0.9) 12%,
-    rgba(132, 19, 87, 0.79) 18%,
-    rgba(132, 19, 87, 0.65) 24%,
-    rgba(132, 19, 87, 0.5) 30%,
-    rgba(132, 19, 87, 0.35) 36%,
-    rgba(132, 19, 87, 0.21) 42%,
-    rgba(132, 19, 87, 0.1) 48%,
-    rgba(132, 19, 87, 0.03) 54%,
-    rgba(132, 19, 87, 0) 60%
-  );
+  background:
+    linear-gradient(
+      180deg,
+      rgba(132, 19, 87, 0) 72%,
+      rgba(132, 19, 87, 0.1) 77%,
+      rgba(132, 19, 87, 0.35) 83%,
+      rgba(132, 19, 87, 0.65) 89%,
+      rgba(132, 19, 87, 0.9) 95%,
+      rgba(132, 19, 87, 1) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(132, 19, 87, 1) 0%,
+      rgba(132, 19, 87, 0.97) 6%,
+      rgba(132, 19, 87, 0.9) 12%,
+      rgba(132, 19, 87, 0.79) 18%,
+      rgba(132, 19, 87, 0.65) 24%,
+      rgba(132, 19, 87, 0.5) 30%,
+      rgba(132, 19, 87, 0.35) 36%,
+      rgba(132, 19, 87, 0.21) 42%,
+      rgba(132, 19, 87, 0.1) 48%,
+      rgba(132, 19, 87, 0.03) 54%,
+      rgba(132, 19, 87, 0) 60%
+    );
 }
 /* Deepens the plum towards the bottom across the whole hero (text side and photo). */
 .hero::after {
