@@ -192,23 +192,49 @@
   color: #fff;
   font-size: 1.25rem;
 }
-.hero__btn--main {
-  background: var(--hero-magenta);
-  box-shadow:
-    0 8px 24px rgba(184, 19, 111, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-.hero__btn--main:hover {
-  background: #9e0f5f;
+/* Glass buttons as in the client mockup: frosted fill, light rim, top highlight and a
+   soft glow. The main button is the same glass tinted magenta. */
+.hero__btn {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  text-shadow: 0 1px 2px rgba(60, 0, 35, 0.35);
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
 }
 .hero__btn--glass {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.55);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.12) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.18),
+    0 8px 24px rgba(60, 0, 35, 0.22);
 }
 .hero__btn--glass:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.2) 100%);
+}
+.hero__btn--main {
+  background: linear-gradient(180deg, rgba(222, 32, 140, 0.95) 0%, rgba(176, 14, 104, 0.95) 100%);
+  border-color: rgba(255, 190, 225, 0.75);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 6px rgba(90, 0, 50, 0.25),
+    0 10px 28px rgba(200, 20, 120, 0.5);
+}
+.hero__btn--main:hover {
+  background: linear-gradient(180deg, rgba(236, 48, 156, 0.97) 0%, rgba(190, 18, 114, 0.97) 100%);
+}
+.hero__btn:hover {
+  transform: translateY(-1px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero__btn,
+  .hero__btn:hover {
+    transition: none;
+    transform: none;
+  }
 }
 .hero__btn--wide {
   grid-column: 1 / -1;
@@ -251,7 +277,7 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(46%, 680px);
+  width: min(44%, 600px);
   z-index: -1;
   pointer-events: none;
 }
@@ -260,10 +286,11 @@
   height: 100%;
 }
 .hero__media img {
+  /* Real proportions, no zoom: the photo is only scaled down to the column width and
+     starts at the top, so the hair touches the top edge. */
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 0;
+  height: auto;
 }
 /* The photo fades into the plum on its left and bottom edges. */
 .hero__media::after {
@@ -290,7 +317,7 @@
   /* Phones: full-bleed photo on top, text and buttons over its lower part. */
   .hero__inner {
     min-height: 0;
-    padding-block: 104vw 32px;
+    padding-block: 96vw 32px;
     align-items: stretch;
   }
   .hero__content {
@@ -327,9 +354,7 @@
     height: auto;
   }
   .hero__media img {
-    display: block;
     height: auto;
-    aspect-ratio: auto;
   }
   .hero__media::after {
     background: linear-gradient(
