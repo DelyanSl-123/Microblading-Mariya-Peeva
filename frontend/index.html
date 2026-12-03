@@ -55,9 +55,9 @@
       rel="preload"
       as="image"
       type="image/avif"
-      href="/images/hero-764.avif"
-      imagesrcset="/images/hero-420.avif 420w, /images/hero-764.avif 764w"
-      imagesizes="(max-width: 767px) 100vw, 760px"
+      href="/images/hero-maria-887.avif"
+      imagesrcset="/images/hero-maria-443.avif 443w, /images/hero-maria-887.avif 887w"
+      imagesizes="(max-width: 767px) 100vw, 600px"
       fetchpriority="high"
     />
 
@@ -170,10 +170,7 @@
           <ul class="site-nav__list">
             <li><a href="#services">Услуги</a></li>
             <li><a href="#prices">Цени</a></li>
-            <li><a href="#results">Преди / След</a></li>
-            <li><a href="#about">За мен</a></li>
-            <li><a href="#booking">Записване</a></li>
-            <li><a href="#contact">Контакти</a></li>
+            <li><a href="#results">Преди/след</a></li>
           </ul>
           <a class="btn btn--primary site-nav__cta" href="#booking">Запази час</a>
         </nav>
@@ -232,55 +229,44 @@
     <main id="main">
       <!-- HERO -->
       <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="container hero__inner">
+          <div class="hero__content">
+            <h1 class="hero__title" id="hero-title" data-hero-title>
+              <span class="hero__line">Не за да бъдеш различна,</span>
+              <em class="hero__line">а за да бъдеш себе си!</em>
+            </h1>
+            <div class="hero__actions" data-hero-actions>
+              <a class="btn hero__btn hero__btn--main" href="#booking">Запиши час</a>
+              <a class="btn hero__btn hero__btn--glass" href="#services">Процедури</a>
+            </div>
+            <ul class="hero__facts">
+              <li class="hero__fact"><strong>4 години опит</strong></li>
+              <li class="hero__fact">
+                <strong>1-во място</strong>
+                <span>Hairstrokes България 2026</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <!-- Full-bleed portrait that fades into deep plum behind the text (client mockup). -->
         <div class="hero__media">
           <picture>
             <source
               type="image/avif"
-              srcset="/images/hero-420.avif 420w, /images/hero-764.avif 764w"
-              sizes="(max-width: 767px) 100vw, 760px"
-            />
-            <source
-              type="image/webp"
-              srcset="/images/hero-420.webp 420w, /images/hero-764.webp 764w"
-              sizes="(max-width: 767px) 100vw, 760px"
+              srcset="/images/hero-maria-443.avif 443w, /images/hero-maria-887.avif 887w"
+              sizes="(max-width: 767px) 100vw, 600px"
             />
             <img
-              src="/images/hero-764.jpg"
-              width="764"
-              height="1024"
-              alt="Мария Пеева – мастер по перманентен грим, в студиото си"
+              src="/images/hero-maria-887.webp"
+              srcset="/images/hero-maria-443.webp 443w, /images/hero-maria-887.webp 887w"
+              sizes="(max-width: 767px) 100vw, 600px"
+              width="887"
+              height="1344"
+              alt="Мария Пеева – мастер по перманентен грим"
               fetchpriority="high"
               decoding="async"
             />
           </picture>
-        </div>
-        <div class="container hero__inner">
-          <div class="hero__content">
-            <h1 class="hero__title" id="hero-title">
-              <span class="eyebrow eyebrow--pink hero__kicker"
-                >Микроблейдинг · <span class="hide-sm">Пудрови </span>вежди · Устни</span
-              >
-              <span class="hide-sm">Перфектно оформени вежди.</span
-              ><span class="show-sm">Естествени вежди.</span>
-              <em
-                ><span class="hide-sm">Естествена красота</span
-                ><span class="show-sm">Красота</span> всеки ден.</em
-              >
-            </h1>
-            <div class="hero__bottom">
-              <p class="hero__lead">
-                Перманентен грим на вежди и устни, съобразен с чертите<span class="hide-sm">,</span
-                ><span class="show-sm"> и</span> стила<span class="hide-sm">
-                  и индивидуалността</span
-                >
-                ти.
-              </p>
-              <div class="hero__actions">
-                <a class="btn btn--pink" href="#booking">Запази своя час</a>
-                <a class="btn btn--outline-light" href="#results">Виж резултатите</a>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 

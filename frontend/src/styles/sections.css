@@ -24,6 +24,7 @@
   color: var(--ink-2);
   text-decoration: none;
   font-size: 1rem;
+  white-space: nowrap;
   background: linear-gradient(currentColor, currentColor) 0 calc(100% - 6px) / 0 1px no-repeat;
   transition: background-size 0.25s ease;
 }
@@ -136,132 +137,256 @@
 }
 
 /* ================= Hero ================= */
+/* Client mockup (2026-12-03): photo fading into deep plum, white serif headline,
+   magenta + glass buttons and a short facts row. Fixed colours: the photo and the
+   plum do not change with the theme. */
 .hero {
+  /* 5% lighter than the first version (#6e1048), at the client's request. */
+  --hero-plum: #841357;
+  --hero-magenta: #b8136f;
   position: relative;
-  background: var(--hero-bg);
-  color: var(--on-dark);
+  background: var(--hero-plum);
+  color: #fff;
   overflow: hidden;
   isolation: isolate;
 }
-.hero__media {
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: min(760px, 53%);
-  z-index: -1;
-}
-.hero__media picture,
-.about__portrait picture {
-  height: 100%;
-}
-.hero__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 20%;
-}
-.hero__media::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    var(--hero-bg) 0%,
-    color-mix(in srgb, var(--hero-bg) 35%, transparent) 35%,
-    transparent 70%
-  );
-}
 .hero__inner {
+  container-type: inline-size;
   display: flex;
   align-items: center;
-  min-height: min(881px, calc(100svh - var(--header-h)));
-  padding-block: 110px 120px;
+  min-height: min(820px, calc(100svh - var(--header-h)));
+  padding-block: 88px;
 }
 .hero__content {
   display: flex;
   flex-direction: column;
-  gap: 26px;
-  max-width: 640px;
+  gap: 32px;
+  max-width: min(600px, 50%);
 }
 .hero__title {
-  font-family: var(--font-serif);
+  font-family: var(--font-hero);
   font-weight: 400;
-  font-size: var(--fs-h1);
-  line-height: 0.98;
+  font-size: clamp(1.5rem, 3.6vw, 3.4rem);
+  /* Sized to the hero width so each of the two lines always fits. */
+  font-size: clamp(1.5rem, 4.5cqi, 3.4rem);
+  line-height: 1.12;
   color: #fff;
-}
-/* The service keywords sit inside the h1 (SEO) but keep the small eyebrow look. */
-.hero__kicker {
-  display: block;
-  margin-bottom: 26px;
-  font-family: var(--font-sans);
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgba(40, 0, 25, 0.25);
 }
 .hero__title em {
-  color: var(--pink);
+  color: #fff;
 }
-.hero__bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-}
-.hero__lead {
-  max-width: 520px;
-  font-size: var(--fs-lead);
-  line-height: 1.65;
-  color: var(--on-dark-muted);
+/* Two lines exactly, as in the client mockup. */
+.hero__line {
+  display: block;
+  white-space: nowrap;
 }
 .hero__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  max-width: 480px;
+}
+.hero__btn {
+  min-height: 60px;
+  color: #fff;
+  font-size: 1.125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+/* Glass buttons as in the client mockup: frosted fill, light rim, top highlight and a
+   soft glow. The main button is the same glass tinted magenta. */
+.hero__btn {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  text-shadow: 0 1px 2px rgba(60, 0, 35, 0.35);
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+.hero__btn--glass {
+  /* Fully transparent, only the light rim (client's request). */
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.8);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.hero__btn--glass:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.hero__btn--main {
+  background: linear-gradient(180deg, rgba(222, 32, 140, 0.95) 0%, rgba(176, 14, 104, 0.95) 100%);
+  border-color: rgba(255, 190, 225, 0.75);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 6px rgba(90, 0, 50, 0.25),
+    0 10px 28px rgba(200, 20, 120, 0.5);
+}
+.hero__btn--main:hover {
+  background: linear-gradient(180deg, rgba(236, 48, 156, 0.97) 0%, rgba(190, 18, 114, 0.97) 100%);
+}
+.hero__btn:hover {
+  transform: translateY(-1px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero__btn,
+  .hero__btn:hover {
+    transition: none;
+    transform: none;
+  }
+}
+.hero .btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.hero__facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hero__fact {
   display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding-top: 14px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 0 28px;
+}
+.hero__fact + .hero__fact {
+  padding-inline: 28px 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.45);
+}
+.hero__fact strong {
+  font-family: var(--font-hero);
+  font-weight: 400;
+  font-size: 1.625rem;
+  line-height: 1.15;
+}
+.hero__fact span {
+  font-size: 0.9375rem;
+  color: rgba(255, 255, 255, 0.88);
+}
+.hero__media {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(44%, 600px);
+  z-index: -1;
+  pointer-events: none;
+}
+.hero__media picture {
+  display: block;
+  height: 100%;
+}
+.hero__media img {
+  /* Real proportions, no zoom: the photo is only scaled down to the column width and
+     starts at the top, so the hair touches the top edge. */
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* The photo fades into the plum on its left and bottom edges. */
+.hero__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* Many eased stops so the blend has no visible edge. */
+  background: linear-gradient(
+    90deg,
+    rgba(132, 19, 87, 1) 0%,
+    rgba(132, 19, 87, 0.97) 6%,
+    rgba(132, 19, 87, 0.9) 12%,
+    rgba(132, 19, 87, 0.79) 18%,
+    rgba(132, 19, 87, 0.65) 24%,
+    rgba(132, 19, 87, 0.5) 30%,
+    rgba(132, 19, 87, 0.35) 36%,
+    rgba(132, 19, 87, 0.21) 42%,
+    rgba(132, 19, 87, 0.1) 48%,
+    rgba(132, 19, 87, 0.03) 54%,
+    rgba(132, 19, 87, 0) 60%
+  );
+}
+/* Deepens the plum towards the bottom across the whole hero (text side and photo). */
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 40%,
+    rgba(70, 8, 46, 0.35) 70%,
+    rgba(70, 8, 46, 0.6) 100%
+  );
 }
 @media (max-width: 767px) {
-  .hero__media {
-    inset: 0;
-    width: 100%;
+  /* Phones: full-bleed photo on top, text and buttons over its lower part. */
+  .hero__inner {
+    min-height: 0;
+    /* The plum starts 20% lower than before, as the client asked. */
+    padding-block: 118vw 32px;
+    align-items: stretch;
   }
-  .hero__media picture,
-  .about__portrait picture {
-    height: 100%;
+  .hero__content {
+    max-width: none;
+    width: 100%;
+    gap: 24px;
+  }
+  .hero__title {
+    font-size: 8vw;
+    font-size: 9cqi;
+  }
+  .hero__actions {
+    max-width: none;
+    gap: 12px;
+  }
+  .hero__btn {
+    padding-inline: 12px;
+  }
+  .hero__fact strong {
+    font-size: 1.375rem;
+  }
+  .hero__fact span {
+    font-size: 0.8125rem;
+  }
+  .hero__fact {
+    padding-inline: 0 18px;
+  }
+  .hero__fact + .hero__fact {
+    padding-inline: 18px 0;
+  }
+  .hero__media {
+    bottom: auto;
+    width: 100%;
+    height: auto;
   }
   .hero__media img {
-    object-position: 60% 15%;
+    height: auto;
   }
   .hero__media::after {
     background: linear-gradient(
       180deg,
-      color-mix(in srgb, var(--hero-bg) 55%, transparent) 0%,
-      transparent 30%,
-      color-mix(in srgb, var(--hero-bg) 70%, transparent) 62%,
-      var(--hero-bg) 100%
+      transparent 0%,
+      rgba(132, 19, 87, 0) 66%,
+      rgba(132, 19, 87, 0.03) 68.6%,
+      rgba(132, 19, 87, 0.1) 71.2%,
+      rgba(132, 19, 87, 0.21) 73.8%,
+      rgba(132, 19, 87, 0.35) 76.4%,
+      rgba(132, 19, 87, 0.5) 79%,
+      rgba(132, 19, 87, 0.65) 81.6%,
+      rgba(132, 19, 87, 0.79) 84.2%,
+      rgba(132, 19, 87, 0.9) 86.8%,
+      rgba(132, 19, 87, 0.97) 89.4%,
+      rgba(132, 19, 87, 1) 92%
     );
-  }
-  .hero__inner {
-    min-height: 780px;
-    padding-block: 40px 40px;
-    align-items: stretch;
-  }
-  .hero__content {
-    gap: 16px;
-    width: 100%;
-  }
-  .hero__kicker {
-    margin-bottom: 16px;
-  }
-  .hero__bottom {
-    margin-top: auto;
-    gap: 20px;
-  }
-  .hero__lead {
-    font-size: 1rem;
-  }
-  .hero__actions {
-    flex-direction: column;
-    gap: 12px;
-    padding-top: 0;
-  }
-  .hero__actions .btn {
-    width: 100%;
   }
 }
 
