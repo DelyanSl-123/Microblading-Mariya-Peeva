@@ -20,6 +20,7 @@ import './styles/auth.css';
 
 import { initTheme } from './modules/theme.ts';
 import { initNav } from './modules/nav.ts';
+import { initBaCarousel } from './modules/ba-carousel.ts';
 import { initPricelist } from './modules/pricelist.ts';
 import { initBooking } from './modules/booking.ts';
 import { initStickyCta } from './modules/sticky.ts';
@@ -30,6 +31,7 @@ import { initAccountLink } from './modules/account-link.ts';
 initTheme();
 initAccountLink();
 initNav();
+initBaCarousel();
 initPricelist();
 const booking = initBooking();
 initStickyCta(booking);
