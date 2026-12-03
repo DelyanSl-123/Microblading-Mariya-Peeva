@@ -360,6 +360,7 @@
   .hero__actions {
     max-width: none;
     gap: 12px;
+    justify-content: center;
   }
   .hero__btn {
     min-height: 46px;
