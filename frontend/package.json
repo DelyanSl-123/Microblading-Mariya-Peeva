@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@fontsource/bona-nova": "^5.3.0",
+    "@fontsource/noto-serif-display": "^5.3.0",
     "@fontsource/ysabeau-office": "^5.3.0",
     "@supabase/supabase-js": "2.119.2"
   }
