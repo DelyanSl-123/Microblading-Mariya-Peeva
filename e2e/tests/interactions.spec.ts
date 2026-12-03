@@ -22,36 +22,34 @@ test.describe('FAQ accordion', () => {
 });
 
 test.describe('Results gallery', () => {
-  test('filter chips show only matching cards', async ({ page }) => {
+  test('is a static grid of real photos right after the hero, with no slider or carousel', async ({
+    page,
+  }) => {
     await page.goto('/');
-    const cards = page.locator('#results-list > li:not(.is-hidden)');
-    await expect(cards).toHaveCount(6);
-    await page.getByRole('button', { name: 'Устни', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Устни', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await expect(cards).toHaveCount(1);
-    await expect(cards.first()).toContainText('Акварелни устни');
-    await page.getByRole('button', { name: 'Вежди', exact: true }).click();
-    await expect(cards).toHaveCount(4);
-    await page.getByRole('button', { name: 'Всички', exact: true }).click();
-    await expect(cards).toHaveCount(6);
-  });
+    // directly after the hero
+    const next = await page.locator('#top').evaluate((hero) => hero.nextElementSibling?.id ?? null);
+    expect(next).toBe('results');
+    await expect(page.locator('#results-title')).toHaveText('Преди и след');
+    await expect(page.locator('.site-nav__list a[href="#results"]')).toHaveText('Преди/след');
 
-  test('before/after slider moves with the keyboard', async ({ page }) => {
-    await page.goto('/');
-    const slider = page.getByRole('slider', { name: /Микроблейдинг/ });
-    await slider.focus();
-    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
-    await expect(slider).toHaveValue('55');
-    const pos = await page
-      .locator('[data-compare]')
-      .first()
-      .evaluate((el) => (el as HTMLElement).style.getPropertyValue('--pos'));
-    expect(pos).toBe('55%');
-    await page.keyboard.press('Home');
-    await expect(slider).toHaveValue('0');
+    const photos = page.locator('#results-list > li');
+    await expect(photos).toHaveCount(9);
+    // the old slider, carousel and filter chips are gone
+    await expect(page.locator('#results [data-compare], #results input[type="range"]')).toHaveCount(
+      0,
+    );
+    await expect(page.locator('[data-carousel], [data-carousel-dots], [data-filter]')).toHaveCount(
+      0,
+    );
+    const overflowX = await page
+      .locator('#results-list')
+      .evaluate((el) => getComputedStyle(el).overflowX);
+    expect(overflowX).toBe('visible');
+
+    // every photo opens in full size
+    for (const link of await photos.locator('a').all()) {
+      await expect(link).toHaveAttribute('href', /^images\/results\/ba-\d{2}-full\.webp$/);
+    }
   });
 });
 
