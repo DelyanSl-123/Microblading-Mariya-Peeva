@@ -1,7 +1,8 @@
 /**
  * Floating quick-contact button (Viber, WhatsApp, Instagram, call).
  * Click toggles the menu; Escape, a click outside, focus leaving it or picking a channel closes it.
- * It steps aside while the booking section (which has the full contacts) is on screen.
+ * It steps aside while the booking section (which has the full contacts) or the hero
+ * buttons are on screen.
  */
 export function initContactFab(root: Document = document): void {
   const fab = root.querySelector<HTMLElement>('[data-contact-fab]');
@@ -34,15 +35,26 @@ export function initContactFab(root: Document = document): void {
     if (isOpen() && next && !fab.contains(next)) setOpen(false);
   });
 
-  const booking = root.getElementById('booking');
-  if (booking && 'IntersectionObserver' in window) {
-    new IntersectionObserver(
-      ([entry]) => {
-        const away = !!entry?.isIntersecting;
+  // Step aside over the booking section and over the hero buttons, so it never
+  // covers a call to action.
+  const targets = [
+    root.getElementById('booking'),
+    root.querySelector<HTMLElement>('[data-hero-actions]'),
+  ].filter((el): el is HTMLElement => !!el);
+  if (targets.length && 'IntersectionObserver' in window) {
+    const visible = new Set<Element>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target);
+          else visible.delete(entry.target);
+        }
+        const away = visible.size > 0;
         fab.classList.toggle('is-away', away);
         if (away) setOpen(false);
       },
       { threshold: 0.05 },
-    ).observe(booking);
+    );
+    targets.forEach((el) => io.observe(el));
   }
 }

@@ -41,7 +41,7 @@ test.describe('GitHub Pages build', () => {
     expect(
       await page.evaluate(async () => {
         await document.fonts.ready;
-        return document.fonts.check('italic 16px "Ysabeau Office"');
+        return document.fonts.check('16px "Ysabeau Office"');
       }),
     ).toBe(true);
     expect(await page.evaluate(() => document.fonts.check('16px "Ysabeau Office"'))).toBe(true);

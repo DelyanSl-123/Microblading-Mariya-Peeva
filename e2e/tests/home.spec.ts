@@ -172,6 +172,7 @@ test.describe('Home page', () => {
     await expect(links).toHaveText(['Запиши час', 'Процедури']);
     await expect(links.nth(0)).toHaveAttribute('href', '#booking');
     await expect(links.nth(1)).toHaveAttribute('href', '#services');
+    await expect(hero.locator('.hero__title em')).toHaveCSS('font-style', 'normal');
     await expect(hero.locator('.hero__fact')).toHaveText([
       '4 години опит',
       /1-во място\s*Hairstrokes България 2026/,
@@ -184,6 +185,33 @@ test.describe('Home page', () => {
     await expect
       .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
       .toBeGreaterThan(0);
+  });
+
+  test('hero headline fits even when the browser enlarges text; chat button stays off the buttons', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    // In-app browsers (e.g. Messenger) can enlarge text. Simulate "text too big for the
+    // space" by squeezing the headline's box, then check it is refitted, not clipped.
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('.hero__content')!.style.maxWidth = '220px';
+      window.dispatchEvent(new Event('resize'));
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const t = document.querySelector<HTMLElement>('[data-hero-title]')!;
+          return [...t.querySelectorAll<HTMLElement>('.hero__line')].every((l) => {
+            const r = document.createRange();
+            r.selectNodeContents(l);
+            return r.getBoundingClientRect().right <= t.getBoundingClientRect().right + 1;
+          });
+        }),
+      )
+      .toBe(true);
+    // The floating chat button steps aside while the hero buttons are on screen.
+    await page.locator('[data-hero-actions]').scrollIntoViewIfNeeded();
+    await expect(page.locator('.contact-fab')).toHaveClass(/is-away/);
   });
 
   test('hero CTA scrolls to the booking form', async ({ page }) => {

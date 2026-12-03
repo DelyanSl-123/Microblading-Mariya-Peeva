@@ -176,24 +176,37 @@
 }
 .hero__title em {
   color: #fff;
+  font-style: normal; /* no italic (client's request) */
 }
 /* Two lines exactly, as in the client mockup. */
 .hero__line {
   display: block;
+}
+/* Two lines on normal settings; if a browser enlarges text (e.g. in-app browsers or
+   accessibility text size), the line wraps instead of running off the screen. */
+.hero__title,
+.hero__line {
+  overflow-wrap: anywhere;
+}
+/* With JS the font is fitted to the width (modules/fit-title.ts), so lines never wrap. */
+.hero__title.is-fit .hero__line {
   white-space: nowrap;
 }
 .hero__actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  max-width: 480px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 .hero__btn {
-  min-height: 60px;
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: 26px;
   color: #fff;
-  font-size: 1.125rem;
+  font-size: 0.9375rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  white-space: normal;
+  text-align: center;
 }
 /* Glass buttons as in the client mockup: frosted fill, light rim, top highlight and a
    soft glow. The main button is the same glass tinted magenta. */
@@ -349,7 +362,10 @@
     gap: 12px;
   }
   .hero__btn {
-    padding-inline: 12px;
+    min-height: 46px;
+    padding-inline: 20px;
+    font-size: 0.875rem;
+    letter-spacing: 0.06em;
   }
   .hero__fact strong {
     font-size: 1.375rem;

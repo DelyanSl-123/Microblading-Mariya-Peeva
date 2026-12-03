@@ -1,0 +1,37 @@
+/**
+ * Keeps the hero headline on exactly two lines. Some browsers enlarge text on their own
+ * (in-app browsers such as Messenger, or the phone's text-size setting), which made the
+ * first line run off the screen. This shrinks the font just enough for the longest line
+ * to fit. Without JS the CSS lets the lines wrap instead, so nothing is ever cut off.
+ */
+export function initFitTitle(root: Document = document): void {
+  const title = root.querySelector<HTMLElement>('[data-hero-title]');
+  if (!title) return;
+  const lines = [...title.querySelectorAll<HTMLElement>('.hero__line')];
+  if (!lines.length) return;
+
+  const lineWidth = (el: HTMLElement): number => {
+    const range = root.createRange();
+    range.selectNodeContents(el);
+    return range.getBoundingClientRect().width;
+  };
+
+  const fit = (): void => {
+    title.style.fontSize = '';
+    title.classList.add('is-fit');
+    const available = title.clientWidth;
+    const widest = Math.max(...lines.map(lineWidth));
+    if (available > 0 && widest > available) {
+      const current = parseFloat(getComputedStyle(title).fontSize);
+      title.style.fontSize = `${Math.floor(current * (available / widest) * 0.98 * 10) / 10}px`;
+    }
+  };
+
+  fit();
+  void root.fonts?.ready.then(fit);
+  let frame = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(fit);
+  });
+}
