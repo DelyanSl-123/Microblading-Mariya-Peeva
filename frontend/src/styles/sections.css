@@ -24,6 +24,7 @@
   color: var(--ink-2);
   text-decoration: none;
   font-size: 1rem;
+  white-space: nowrap;
   background: linear-gradient(currentColor, currentColor) 0 calc(100% - 6px) / 0 1px no-repeat;
   transition: background-size 0.25s ease;
 }
@@ -136,6 +137,8 @@
 }
 
 /* ================= Hero ================= */
+/* The portrait is cut out on a transparent background, so the solid hero colour is
+   both the photo background and the text background – no gradient over the photo. */
 .hero {
   position: relative;
   background: var(--hero-bg);
@@ -143,125 +146,82 @@
   overflow: hidden;
   isolation: isolate;
 }
-.hero__media {
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: min(760px, 53%);
-  z-index: -1;
-}
-.hero__media picture,
-.about__portrait picture {
-  height: 100%;
-}
-.hero__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 20%;
-}
-.hero__media::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    var(--hero-bg) 0%,
-    color-mix(in srgb, var(--hero-bg) 35%, transparent) 35%,
-    transparent 70%
-  );
-}
 .hero__inner {
   display: flex;
   align-items: center;
-  min-height: min(881px, calc(100svh - var(--header-h)));
-  padding-block: 110px 120px;
+  min-height: min(820px, calc(100svh - var(--header-h)));
+  padding-block: 96px;
 }
 .hero__content {
   display: flex;
   flex-direction: column;
-  gap: 26px;
-  max-width: 640px;
+  gap: 44px;
+  max-width: min(640px, 52%);
 }
 .hero__title {
   font-family: var(--font-serif);
   font-weight: 400;
   font-size: var(--fs-h1);
-  line-height: 0.98;
+  line-height: 1.04;
   color: #fff;
-}
-/* The service keywords sit inside the h1 (SEO) but keep the small eyebrow look. */
-.hero__kicker {
-  display: block;
-  margin-bottom: 26px;
-  font-family: var(--font-sans);
+  text-wrap: balance;
 }
 .hero__title em {
+  display: block;
   color: var(--pink);
-}
-.hero__bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-}
-.hero__lead {
-  max-width: 520px;
-  font-size: var(--fs-lead);
-  line-height: 1.65;
-  color: var(--on-dark-muted);
 }
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  padding-top: 14px;
+}
+.hero__media {
+  position: absolute;
+  right: max(0px, calc((100% - 1440px) / 2));
+  bottom: 0;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero__media picture {
+  display: block;
+  height: 100%;
+}
+.hero__media img {
+  width: auto;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  object-position: bottom right;
 }
 @media (max-width: 767px) {
-  .hero__media {
-    inset: 0;
-    width: 100%;
-  }
-  .hero__media picture,
-  .about__portrait picture {
-    height: 100%;
-  }
-  .hero__media img {
-    object-position: 60% 15%;
-  }
-  .hero__media::after {
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--hero-bg) 55%, transparent) 0%,
-      transparent 30%,
-      color-mix(in srgb, var(--hero-bg) 70%, transparent) 62%,
-      var(--hero-bg) 100%
-    );
-  }
   .hero__inner {
-    min-height: 780px;
-    padding-block: 40px 40px;
-    align-items: stretch;
+    min-height: 0;
+    padding-block: 40px 0;
   }
   .hero__content {
-    gap: 16px;
+    max-width: none;
     width: 100%;
-  }
-  .hero__kicker {
-    margin-bottom: 16px;
-  }
-  .hero__bottom {
-    margin-top: auto;
-    gap: 20px;
-  }
-  .hero__lead {
-    font-size: 1rem;
+    gap: 24px;
   }
   .hero__actions {
     flex-direction: column;
     gap: 12px;
-    padding-top: 0;
   }
   .hero__actions .btn {
     width: 100%;
+  }
+  /* On phones the portrait sits under the text and ends at the section edge. */
+  .hero__media {
+    position: static;
+    height: auto;
+    margin-top: 8px;
+  }
+  .hero__media img {
+    display: block;
+    width: min(100%, 420px);
+    height: auto;
+    margin-inline: auto;
   }
 }
 

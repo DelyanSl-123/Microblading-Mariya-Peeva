@@ -73,9 +73,9 @@ test.describe('Mobile only', () => {
     await toggle.click();
     await page
       .getByRole('navigation', { name: 'Основна навигация' })
-      .getByRole('link', { name: 'За мен' })
+      .getByRole('link', { name: 'Цени' })
       .click();
-    await expect(page).toHaveURL(/#about$/);
+    await expect(page).toHaveURL(/#prices$/);
     await expect(page.getByRole('navigation', { name: 'Основна навигация' })).toBeHidden();
   });
 

@@ -119,7 +119,18 @@ test.describe('Home page', () => {
     await page.goto('/');
     // The stats row under the hero buttons was removed at the client's request.
     await expect(page.locator('.hero__stats, .stat__value')).toHaveCount(0);
-    await expect(page.locator('#site-nav a[href="#booking"]').first()).toHaveText('Записване');
+    // Top menu: only three items, each on a single line.
+    await expect(page.locator('.site-nav__list a')).toHaveText(['Услуги', 'Цени', 'Преди/след']);
+    if ((page.viewportSize()?.width ?? 0) >= 1100) {
+      for (const link of await page.locator('.site-nav__list a').all()) {
+        const lines = await link.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+        });
+        expect(lines).toBe(1);
+      }
+    }
     await expect(page.locator('#results .eyebrow')).toHaveText('Галерия · илюстративни примери');
     await expect(page.locator('.ba-card__meta')).toHaveText(Array(6).fill('Примерна визуализация'));
     await expect(page.locator('#about .credentials strong')).toHaveText([
@@ -146,9 +157,33 @@ test.describe('Home page', () => {
     }
   });
 
+  test('hero shows only the slogan and two buttons over the photo background', async ({ page }) => {
+    await page.goto('/');
+    const hero = page.locator('.hero');
+    await expect(hero.getByRole('heading', { level: 1 })).toHaveText(
+      /Не за да бъдеш различна,\s*а за да бъдеш себе си!/,
+    );
+    const links = hero.getByRole('link');
+    await expect(links).toHaveCount(2);
+    await expect(links.nth(0)).toHaveText('Запиши час');
+    await expect(links.nth(0)).toHaveAttribute('href', '#booking');
+    await expect(links.nth(1)).toHaveText('Процедури');
+    await expect(links.nth(1)).toHaveAttribute('href', '#services');
+    // No other copy and no gradient layer between the photo and the text.
+    await expect(hero.locator('p, .eyebrow, .hero__stats')).toHaveCount(0);
+    const overlay = await hero
+      .locator('.hero__media')
+      .evaluate((el) => getComputedStyle(el, '::after').backgroundImage);
+    expect(overlay).toBe('none');
+    const img = hero.locator('.hero__media img');
+    await expect
+      .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
+      .toBeGreaterThan(0);
+  });
+
   test('hero CTA scrolls to the booking form', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Запази своя час' }).click();
+    await page.locator('.hero').getByRole('link', { name: 'Запиши час' }).click();
     await expect(page).toHaveURL(/#booking$/);
     await expect(page.getByRole('heading', { name: 'Онлайн записване' })).toBeInViewport();
   });

@@ -55,9 +55,9 @@
       rel="preload"
       as="image"
       type="image/avif"
-      href="/images/hero-764.avif"
-      imagesrcset="/images/hero-420.avif 420w, /images/hero-764.avif 764w"
-      imagesizes="(max-width: 767px) 100vw, 760px"
+      href="/images/hero-portrait-664.avif"
+      imagesrcset="/images/hero-portrait-420.avif 420w, /images/hero-portrait-664.avif 664w"
+      imagesizes="(max-width: 767px) 100vw, 640px"
       fetchpriority="high"
     />
 
@@ -170,10 +170,7 @@
           <ul class="site-nav__list">
             <li><a href="#services">Услуги</a></li>
             <li><a href="#prices">Цени</a></li>
-            <li><a href="#results">Преди / След</a></li>
-            <li><a href="#about">За мен</a></li>
-            <li><a href="#booking">Записване</a></li>
-            <li><a href="#contact">Контакти</a></li>
+            <li><a href="#results">Преди/след</a></li>
           </ul>
           <a class="btn btn--primary site-nav__cta" href="#booking">Запази час</a>
         </nav>
@@ -232,55 +229,37 @@
     <main id="main">
       <!-- HERO -->
       <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="container hero__inner">
+          <div class="hero__content">
+            <h1 class="hero__title" id="hero-title" data-hero-title>
+              Не за да бъдеш различна, <em>а за да бъдеш себе си!</em>
+            </h1>
+            <div class="hero__actions" data-hero-actions>
+              <a class="btn btn--pink" href="#booking">Запиши час</a>
+              <a class="btn btn--outline-light" href="#services">Процедури</a>
+            </div>
+          </div>
+        </div>
+        <!-- Portrait on a transparent background: the hero colour behind it is the photo's
+             background, so there is no gradient between photo and text. -->
         <div class="hero__media">
           <picture>
             <source
               type="image/avif"
-              srcset="/images/hero-420.avif 420w, /images/hero-764.avif 764w"
-              sizes="(max-width: 767px) 100vw, 760px"
-            />
-            <source
-              type="image/webp"
-              srcset="/images/hero-420.webp 420w, /images/hero-764.webp 764w"
-              sizes="(max-width: 767px) 100vw, 760px"
+              srcset="/images/hero-portrait-420.avif 420w, /images/hero-portrait-664.avif 664w"
+              sizes="(max-width: 767px) 100vw, 640px"
             />
             <img
-              src="/images/hero-764.jpg"
-              width="764"
+              src="/images/hero-portrait-664.webp"
+              srcset="/images/hero-portrait-420.webp 420w, /images/hero-portrait-664.webp 664w"
+              sizes="(max-width: 767px) 100vw, 640px"
+              width="664"
               height="1024"
-              alt="Мария Пеева – мастер по перманентен грим, в студиото си"
+              alt="Мария Пеева – мастер по перманентен грим"
               fetchpriority="high"
               decoding="async"
             />
           </picture>
-        </div>
-        <div class="container hero__inner">
-          <div class="hero__content">
-            <h1 class="hero__title" id="hero-title">
-              <span class="eyebrow eyebrow--pink hero__kicker"
-                >Микроблейдинг · <span class="hide-sm">Пудрови </span>вежди · Устни</span
-              >
-              <span class="hide-sm">Перфектно оформени вежди.</span
-              ><span class="show-sm">Естествени вежди.</span>
-              <em
-                ><span class="hide-sm">Естествена красота</span
-                ><span class="show-sm">Красота</span> всеки ден.</em
-              >
-            </h1>
-            <div class="hero__bottom">
-              <p class="hero__lead">
-                Перманентен грим на вежди и устни, съобразен с чертите<span class="hide-sm">,</span
-                ><span class="show-sm"> и</span> стила<span class="hide-sm">
-                  и индивидуалността</span
-                >
-                ти.
-              </p>
-              <div class="hero__actions">
-                <a class="btn btn--pink" href="#booking">Запази своя час</a>
-                <a class="btn btn--outline-light" href="#results">Виж резултатите</a>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
