@@ -439,7 +439,8 @@
 }
 
 /* ================= Results (before/after) ================= */
-/* Real client photos (each one already shows "before" and "after"), all prepared as 4:5 images.
+/* Real client photos (each one already shows "before" and "after"), each shown whole inside the
+   same 4:5 frame (a photo of another shape sits on a soft blurred copy of itself).
    Home page: a swipeable carousel (scroll-snap) with prev/next buttons; gallery.html: a grid. */
 .ba-carousel__track {
   display: flex;
@@ -587,18 +588,8 @@
   width: 100%;
   height: auto;
   aspect-ratio: 4 / 5;
-  object-fit: cover;
-  transition: transform 0.4s ease;
-}
-@media (hover: hover) {
-  .ba-photo__link:hover img {
-    transform: scale(1.03);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ba-photo img {
-    transition: none;
-  }
+  /* never crop or zoom: every photo is shown whole (the files are prepared as 4:5) */
+  object-fit: contain;
 }
 #results .center,
 .gallery-page .center {
