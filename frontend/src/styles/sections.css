@@ -137,11 +137,12 @@
 }
 
 /* ================= Hero ================= */
-/* The portrait is cut out on a transparent background, so the solid hero colour is
-   both the photo background and the text background – no gradient over the photo. */
+/* The studio photo has a dark charcoal background. The section uses the same tone, and
+   the photo's left edge fades into it, so the text sits on the photo's own background. */
 .hero {
+  --hero-photo-bg: #1c1918;
   position: relative;
-  background: var(--hero-bg);
+  background: var(--hero-photo-bg);
   color: var(--on-dark);
   overflow: hidden;
   isolation: isolate;
@@ -156,7 +157,7 @@
   display: flex;
   flex-direction: column;
   gap: 44px;
-  max-width: min(640px, 52%);
+  max-width: min(640px, 50%);
 }
 .hero__title {
   font-family: var(--font-serif);
@@ -177,9 +178,10 @@
 }
 .hero__media {
   position: absolute;
-  right: max(0px, calc((100% - 1440px) / 2));
+  top: 0;
+  right: 0;
   bottom: 0;
-  height: 100%;
+  width: min(62%, 900px);
   z-index: -1;
   pointer-events: none;
 }
@@ -188,11 +190,23 @@
   height: 100%;
 }
 .hero__media img {
-  width: auto;
+  width: 100%;
   height: 100%;
-  max-width: none;
-  object-fit: contain;
-  object-position: bottom right;
+  object-fit: cover;
+  object-position: 70% 15%;
+}
+/* Strong fade on the left edge into the section colour. */
+.hero__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--hero-photo-bg) 0%,
+    color-mix(in srgb, var(--hero-photo-bg) 85%, transparent) 18%,
+    color-mix(in srgb, var(--hero-photo-bg) 45%, transparent) 38%,
+    transparent 58%
+  );
 }
 @media (max-width: 767px) {
   .hero__inner {
@@ -211,17 +225,24 @@
   .hero__actions .btn {
     width: 100%;
   }
-  /* On phones the portrait sits under the text and ends at the section edge. */
+  /* On phones the photo sits under the text; its top edge fades into the section colour. */
   .hero__media {
-    position: static;
-    height: auto;
-    margin-top: 8px;
+    position: relative;
+    width: 100%;
+    margin-top: -24px;
   }
   .hero__media img {
     display: block;
-    width: min(100%, 420px);
     height: auto;
-    margin-inline: auto;
+    aspect-ratio: 763 / 1024;
+  }
+  .hero__media::after {
+    background: linear-gradient(
+      180deg,
+      var(--hero-photo-bg) 0%,
+      color-mix(in srgb, var(--hero-photo-bg) 50%, transparent) 14%,
+      transparent 30%
+    );
   }
 }
 

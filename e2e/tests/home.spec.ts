@@ -162,7 +162,7 @@ test.describe('Home page', () => {
     }
   });
 
-  test('hero shows only the slogan and two buttons over the photo background', async ({ page }) => {
+  test('hero shows only the slogan and two buttons next to the studio photo', async ({ page }) => {
     await page.goto('/');
     const hero = page.locator('.hero');
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText(
@@ -174,12 +174,8 @@ test.describe('Home page', () => {
     await expect(links.nth(0)).toHaveAttribute('href', '#booking');
     await expect(links.nth(1)).toHaveText('Процедури');
     await expect(links.nth(1)).toHaveAttribute('href', '#services');
-    // No other copy and no gradient layer between the photo and the text.
+    // No other copy over the photo.
     await expect(hero.locator('p, .eyebrow, .hero__stats')).toHaveCount(0);
-    const overlay = await hero
-      .locator('.hero__media')
-      .evaluate((el) => getComputedStyle(el, '::after').backgroundImage);
-    expect(overlay).toBe('none');
     const img = hero.locator('.hero__media img');
     await expect
       .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
