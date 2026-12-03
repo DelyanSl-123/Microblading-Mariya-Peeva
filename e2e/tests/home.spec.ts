@@ -136,8 +136,7 @@ test.describe('Home page', () => {
         expect(lines).toBe(1);
       }
     }
-    await expect(page.locator('#results .eyebrow')).toHaveText('Галерия · илюстративни примери');
-    await expect(page.locator('.ba-card__meta')).toHaveText(Array(6).fill('Примерна визуализация'));
+    await expect(page.locator('#results .eyebrow')).toHaveText('Галерия · реални резултати');
     await expect(page.locator('#about .credentials strong')).toHaveText([
       'Индивидуален подход',
       'Планиране преди процедура',
@@ -147,10 +146,31 @@ test.describe('Home page', () => {
     await expect(page.locator('main')).not.toContainText(/1 200|8 години|4\.9/);
   });
 
-  test('result and service photos load (Figma 3.1 photos)', async ({ page }) => {
+  test('services: brows and lash lamination now, brow lamination coming soon', async ({ page }) => {
     await page.goto('/');
-    const imgs = page.locator('#results .compare__img img, #services .service-card__img img');
-    // 4 brow before/after pairs + 4 service cards.
+    await expect(page.locator('#services .service-card__title')).toHaveText([
+      'Микроблейдинг на вежди',
+      'Ламиниране на мигли',
+      'Ламиниране на вежди',
+    ]);
+    const soon = page.locator('#services .service-card--soon');
+    await expect(soon).toHaveCount(1);
+    await expect(soon).toContainText('Очаквай скоро');
+    await expect(soon.locator('.service-card__price')).toHaveCount(0);
+    // removed services are gone from the page, brow lamination cannot be booked yet
+    await expect(page.locator('main')).not.toContainText(/Акварелни устни|Очна линия|Пудрови/);
+    await expect(page.locator('#bf-service option:not([value=""])')).toHaveText([
+      'Вежди – микроблейдинг',
+      'Ламиниране на мигли',
+      'Корекция на вежди (включена в цената)',
+      'Годишно освежаване на вежди',
+    ]);
+  });
+
+  test('result and service photos load', async ({ page }) => {
+    await page.goto('/');
+    const imgs = page.locator('#results .ba-photo img, #services .service-card__img img');
+    // 9 real before/after photos + 3 service cards.
     await expect(imgs).toHaveCount(12);
     for (const img of await imgs.all()) {
       await img.scrollIntoViewIfNeeded();

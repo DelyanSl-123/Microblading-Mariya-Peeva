@@ -14,33 +14,18 @@ export interface Service {
 export const SERVICES: readonly Service[] = [
   {
     id: 'microblading',
-    name: 'Микроблейдинг',
+    name: 'Микроблейдинг на вежди',
     category: 'brows',
     durationMinutes: 150,
     priceFromEur: 190,
   },
   {
-    id: 'powder-brows',
-    name: 'Пудрови вежди',
-    category: 'brows',
-    durationMinutes: 120,
-    priceFromEur: 200,
+    id: 'lash-lamination',
+    name: 'Ламиниране на мигли',
+    category: 'eyes',
+    durationMinutes: 60,
+    priceFromEur: 50,
   },
-  {
-    id: 'combo-brows',
-    name: 'Комбинирана техника',
-    category: 'brows',
-    durationMinutes: 150,
-    priceFromEur: 230,
-  },
-  {
-    id: 'aquarelle-lips',
-    name: 'Акварелни устни',
-    category: 'lips',
-    durationMinutes: 150,
-    priceFromEur: 220,
-  },
-  { id: 'eyeliner', name: 'Очна линия', category: 'eyes', durationMinutes: 90, priceFromEur: 160 },
   // Included in the price of a procedure (4–6 weeks after it).
   { id: 'correction', name: 'Корекция', category: 'other', durationMinutes: 90, priceFromEur: 0 },
   {
@@ -49,13 +34,6 @@ export const SERVICES: readonly Service[] = [
     category: 'other',
     durationMinutes: 90,
     priceFromEur: 90,
-  },
-  {
-    id: 'consultation',
-    name: 'Безплатна консултация',
-    category: 'other',
-    durationMinutes: 30,
-    priceFromEur: 0,
   },
 ] as const;
 

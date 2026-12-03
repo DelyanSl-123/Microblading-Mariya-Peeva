@@ -78,7 +78,7 @@ describe('GET /api/slots', () => {
     const { app } = makeApp();
     await request(app)
       .post('/api/bookings')
-      .send(validBooking({ time: '10:30', service: 'consultation' })); // 10:30–11:00
+      .send(validBooking({ time: '10:30', service: 'lash-lamination' })); // 10:30–11:30
     const res = await request(app).get(`/api/slots?date=${TOMORROW}&service=microblading`);
     const free = res.body.slots
       .filter((s: { available: boolean }) => s.available)
@@ -136,7 +136,7 @@ describe('GET /api/slots/next', () => {
       for (let i = 0; i < 70; i++) {
         const iso = new Date(d.getTime() + i * 86400000).toISOString().slice(0, 10);
         for (const t of ['09:00', '10:30', '13:00', '15:30', '17:00'])
-          all.push({ date: iso, time: t, service: 'consultation' });
+          all.push({ date: iso, time: t, service: 'lash-lamination' });
       }
       return all;
     };
@@ -203,7 +203,7 @@ describe('POST /api/bookings', () => {
     ).toBe(201);
     const res = await request(app)
       .post('/api/bookings')
-      .send(validBooking({ time: '10:30', service: 'consultation', name: 'Друга Клиентка' }));
+      .send(validBooking({ time: '10:30', service: 'lash-lamination', name: 'Друга Клиентка' }));
     expect(res.status).toBe(409);
     expect(db.listBookings()).toHaveLength(1);
   });
@@ -216,7 +216,7 @@ describe('POST /api/bookings', () => {
     expect(res.status).toBe(409);
     const ok = await request(app)
       .post('/api/bookings')
-      .send(validBooking({ time: '17:00', service: 'eyeliner' }));
+      .send(validBooking({ time: '17:00', service: 'lash-lamination' }));
     expect(ok.status).toBe(201);
   });
 

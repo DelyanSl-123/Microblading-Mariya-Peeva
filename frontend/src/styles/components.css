@@ -126,48 +126,6 @@
   color: var(--hero-bg);
 }
 
-/* ---------- Chips ---------- */
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-@media (max-width: 767px) {
-  .chips {
-    flex-wrap: nowrap;
-    max-width: calc(100% + var(--gutter));
-    margin-right: calc(var(--gutter) * -1);
-    padding-right: var(--gutter);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .chip {
-    flex: 0 0 auto;
-  }
-}
-.chip {
-  min-height: 44px;
-  min-width: 80px;
-  padding: 0 18px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--ink);
-  font-size: 0.9375rem;
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
-}
-.chip:hover {
-  border-color: var(--primary);
-}
-.chip[aria-pressed='true'] {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--on-primary);
-}
-
 /* ---------- Tag ---------- */
 .tag {
   position: absolute;
@@ -251,47 +209,6 @@
 .theme-toggle[aria-pressed='true'] .theme-toggle__opt--dark {
   background: var(--primary);
   color: var(--on-primary);
-}
-
-/* ---------- Carousel dots (mobile) ---------- */
-.carousel-dots {
-  display: none;
-}
-@media (max-width: 767px) {
-  .carousel {
-    display: flex !important;
-    gap: 16px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    margin-inline: calc(var(--gutter) * -1);
-    padding-inline: var(--gutter);
-    scroll-padding-inline: var(--gutter);
-  }
-  .carousel::-webkit-scrollbar {
-    display: none;
-  }
-  .carousel > * {
-    flex: 0 0 calc(100% - 2 * var(--gutter));
-    scroll-snap-align: start;
-  }
-  .carousel-dots {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 20px;
-  }
-  .carousel-dots span {
-    width: 8px;
-    height: 8px;
-    border-radius: var(--r-pill);
-    background: var(--line-2);
-    transition: width 0.2s ease;
-  }
-  .carousel-dots span.is-active {
-    width: 24px;
-    background: var(--primary);
-  }
 }
 
 /* ---------- Form controls ---------- */
