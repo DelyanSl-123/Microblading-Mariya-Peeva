@@ -22,47 +22,63 @@ test.describe('FAQ accordion', () => {
 });
 
 test.describe('Results gallery', () => {
-  test('is a static grid of real photos right after the hero, in one column of equal photos, with no slider or carousel', async ({
-    page,
-  }) => {
+  test('carousel of real photos right after the hero, without intro text', async ({ page }) => {
     await page.goto('/');
-    // directly after the hero
     const next = await page.locator('#top').evaluate((hero) => hero.nextElementSibling?.id ?? null);
     expect(next).toBe('results');
     await expect(page.locator('#results-title')).toHaveText('Преди и след');
+    await expect(page.locator('#results .section-lead')).toHaveCount(0);
     await expect(page.locator('.site-nav__list a[href="#results"]')).toHaveText('Преди/след');
 
-    const photos = page.locator('#results-list > li');
+    const track = page.locator('#results-list');
+    const photos = track.locator('> li');
     await expect(photos).toHaveCount(9);
-    // the old slider, carousel and filter chips are gone
-    await expect(page.locator('#results [data-compare], #results input[type="range"]')).toHaveCount(
-      0,
-    );
-    await expect(page.locator('[data-carousel], [data-carousel-dots], [data-filter]')).toHaveCount(
-      0,
-    );
-    const overflowX = await page
-      .locator('#results-list')
-      .evaluate((el) => getComputedStyle(el).overflowX);
-    expect(overflowX).toBe('visible');
+    expect(await track.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
+    // all slides have the same size
+    const sizes = await photos
+      .locator('img')
+      .evaluateAll((imgs) =>
+        imgs.map((i) => `${Math.round(i.clientWidth)}x${Math.round(i.clientHeight)}`),
+      );
+    expect(new Set(sizes).size).toBe(1);
 
-    // all photos have the same size and sit one under another
-    const boxes = await photos.locator('img').evaluateAll((imgs) =>
-      imgs.map((i) => {
-        const r = i.getBoundingClientRect();
-        return { x: Math.round(r.x), y: r.y, w: Math.round(r.width), h: Math.round(r.height) };
-      }),
-    );
-    for (const b of boxes) {
-      expect(b).toMatchObject({ x: boxes[0]!.x, w: boxes[0]!.w, h: boxes[0]!.h });
-      expect(b.w).toBeGreaterThan(200);
-    }
-    for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.y).toBeGreaterThan(boxes[i - 1]!.y);
+    const prev = page.getByRole('button', { name: 'Предишна снимка' });
+    const nextBtn = page.getByRole('button', { name: 'Следваща снимка' });
+    const count = page.locator('[data-carousel-count]');
+    await expect(prev).toBeDisabled();
+    await expect(count).toHaveText('1 / 9');
+    await nextBtn.click();
+    await expect(count).toHaveText('2 / 9');
+    await expect(prev).toBeEnabled();
+    await prev.click();
+    await expect(count).toHaveText('1 / 9');
+    await expect(prev).toBeDisabled();
 
-    // every photo opens in full size
+    // every photo opens in full size; the whole gallery has its own page
     for (const link of await photos.locator('a').all()) {
       await expect(link).toHaveAttribute('href', /^images\/results\/ba-\d{2}-full\.webp$/);
     }
+    await page.getByRole('link', { name: 'Виж цялата галерия' }).click();
+    await expect(page).toHaveURL(/gallery\.html$/);
+  });
+
+  test('the gallery page shows all photos in a grid', async ({ page }) => {
+    await page.goto('/gallery.html');
+    await expect(page.locator('h1')).toHaveText('Преди и след');
+    await expect(page).toHaveTitle(/Галерия/);
+    const imgs = page.locator('.gallery-grid img');
+    await expect(imgs).toHaveCount(9);
+    for (const img of await imgs.all()) {
+      await img.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    await expect(page.getByRole('link', { name: 'Запиши час' })).toHaveAttribute(
+      'href',
+      /#booking$/,
+    );
   });
 });
 
