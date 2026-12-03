@@ -122,7 +122,7 @@ test.describe('Home page', () => {
     page,
   }) => {
     await page.goto('/');
-    // The stats row under the hero buttons was removed at the client's request.
+    // The old stats row stays removed; the hero now has the client's own facts row.
     await expect(page.locator('.hero__stats, .stat__value')).toHaveCount(0);
     // Top menu: only three items, each on a single line.
     await expect(page.locator('.site-nav__list a')).toHaveText(['Услуги', 'Цени', 'Преди/след']);
@@ -162,20 +162,25 @@ test.describe('Home page', () => {
     }
   });
 
-  test('hero shows only the slogan and two buttons next to the studio photo', async ({ page }) => {
+  test('hero follows the client mockup: slogan, three buttons and facts row', async ({ page }) => {
     await page.goto('/');
     const hero = page.locator('.hero');
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText(
-      /За да бъдеш\s*отново себе си…/,
+      /Не за да бъдеш различна,\s*а за да бъдеш себе си!/,
     );
     const links = hero.getByRole('link');
-    await expect(links).toHaveCount(2);
-    await expect(links.nth(0)).toHaveText('Запиши час');
+    await expect(links).toHaveText(['Запиши час', 'Процедури', 'Безплатна консултация']);
     await expect(links.nth(0)).toHaveAttribute('href', '#booking');
-    await expect(links.nth(1)).toHaveText('Процедури');
     await expect(links.nth(1)).toHaveAttribute('href', '#services');
-    // No other copy over the photo.
-    await expect(hero.locator('p, .eyebrow, .hero__stats')).toHaveCount(0);
+    await expect(links.nth(2)).toHaveAttribute('href', '#booking');
+    await expect(hero.locator('.hero__fact')).toHaveText([
+      '4 години опит',
+      /1-во място\s*Hairstrokes България 2026/,
+    ]);
+    for (const link of await links.all()) {
+      const box = await link.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
     const img = hero.locator('.hero__media img');
     await expect
       .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
