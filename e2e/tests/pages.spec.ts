@@ -41,7 +41,7 @@ test.describe('GitHub Pages build', () => {
     expect(
       await page.evaluate(async () => {
         await document.fonts.ready;
-        return document.fonts.check('italic 16px "Ysabeau Office"');
+        return document.fonts.check('16px "Ysabeau Office"');
       }),
     ).toBe(true);
     expect(await page.evaluate(() => document.fonts.check('16px "Ysabeau Office"'))).toBe(true);
@@ -100,6 +100,9 @@ test.describe('Account pages on GitHub Pages (Supabase not configured in this bu
 
 test('quick contact button works on the static build', async ({ page }) => {
   await page.goto('./');
+  // On short phone screens the chat button steps aside while the hero buttons are next
+  // to it, so scroll past the hero first.
+  await page.locator('#services').scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: 'Бърза връзка' }).click();
   await expect(page.locator('[data-contact-fab]').getByRole('link')).toHaveCount(4);
   expect(await page.content()).not.toContain('__CONTACT_');

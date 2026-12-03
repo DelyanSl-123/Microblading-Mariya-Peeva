@@ -172,6 +172,7 @@ test.describe('Home page', () => {
     await expect(links).toHaveText(['Запиши час', 'Процедури']);
     await expect(links.nth(0)).toHaveAttribute('href', '#booking');
     await expect(links.nth(1)).toHaveAttribute('href', '#services');
+    await expect(hero.locator('.hero__title em')).toHaveCSS('font-style', 'normal');
     await expect(hero.locator('.hero__fact')).toHaveText([
       '4 години опит',
       /1-во място\s*Hairstrokes България 2026/,
@@ -184,6 +185,56 @@ test.describe('Home page', () => {
     await expect
       .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
       .toBeGreaterThan(0);
+  });
+
+  test('hero headline fits even when the browser enlarges text; chat button stays off the buttons', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/');
+    // In-app browsers (e.g. Messenger) can enlarge text. Simulate "text too big for the
+    // space" by squeezing the headline's box, then check it is refitted, not clipped.
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('.hero__content')!.style.maxWidth = '220px';
+      window.dispatchEvent(new Event('resize'));
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const t = document.querySelector<HTMLElement>('[data-hero-title]')!;
+          return [...t.querySelectorAll<HTMLElement>('.hero__line')].every((l) => {
+            const r = document.createRange();
+            r.selectNodeContents(l);
+            return r.getBoundingClientRect().right <= t.getBoundingClientRect().right + 1;
+          });
+        }),
+      )
+      .toBe(true);
+    // The floating chat button steps aside while a hero button is right under it, and
+    // comes back when the buttons move away.
+    const fab = page.locator('.contact-fab');
+    await expect(fab).not.toHaveClass(/is-away/); // not in the way on page load
+    // A short screen (in-app browser with toolbars) so the buttons can reach the chat button.
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('.hero__content')!.style.maxWidth = '';
+    });
+    const { width } = page.viewportSize()!;
+    await page.setViewportSize({ width, height: 640 });
+    const overlapsAtFabHeight = await page.evaluate(() => {
+      const f = document.querySelector<HTMLElement>('.contact-fab')!;
+      const a = document.querySelector('[data-hero-actions]')!.getBoundingClientRect();
+      window.scrollBy(0, a.top - f.offsetTop);
+      const fl = f.offsetLeft;
+      const fr = fl + f.offsetWidth;
+      return [...document.querySelectorAll('[data-hero-actions] a')].some((b) => {
+        const r = b.getBoundingClientRect();
+        return r.right > fl && r.left < fr;
+      });
+    });
+    if (overlapsAtFabHeight) await expect(fab).toHaveClass(/is-away/);
+    else await expect(fab).not.toHaveClass(/is-away/);
+    if (testInfo.project.name === 'mobile') expect(overlapsAtFabHeight).toBe(true); // centred buttons
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(fab).not.toHaveClass(/is-away/);
   });
 
   test('hero CTA scrolls to the booking form', async ({ page }) => {

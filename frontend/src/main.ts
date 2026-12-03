@@ -1,5 +1,3 @@
-import '@fontsource/ysabeau-office/cyrillic-400-italic.css';
-import '@fontsource/ysabeau-office/latin-400-italic.css';
 import '@fontsource/bona-nova/cyrillic-400.css';
 import '@fontsource/bona-nova/latin-400.css';
 import '@fontsource/bona-nova/cyrillic-400-italic.css';
@@ -29,6 +27,7 @@ import { initPricelist } from './modules/pricelist.ts';
 import { initBooking } from './modules/booking.ts';
 import { initStickyCta } from './modules/sticky.ts';
 import { initContactFab } from './modules/contact-fab.ts';
+import { initFitTitle } from './modules/fit-title.ts';
 import { initAccountLink } from './modules/account-link.ts';
 
 initTheme();
@@ -41,6 +40,7 @@ initPricelist();
 const booking = initBooking();
 initStickyCta(booking);
 initContactFab();
+initFitTitle();
 
 const year = document.querySelector('[data-year]');
 if (year) year.textContent = String(new Date().getFullYear());
