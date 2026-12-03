@@ -85,7 +85,7 @@ test.describe('Public calendar', () => {
 
   test('a guest fills the form, signs in and finds her choices kept', async ({ page }) => {
     await pickFirstSlot(page, 1);
-    await page.getByLabel('Услуга').selectOption('combo-brows');
+    await page.getByLabel('Услуга').selectOption('refresh');
     await page.getByLabel('Телефон').fill('0877 555 666');
     await page.getByLabel('Бележка (по желание)').fill('Имам въпрос');
     await page.getByLabel(/приемам Общите условия/i).check();
@@ -100,7 +100,7 @@ test.describe('Public calendar', () => {
     await expect(page.locator('input[name="slot"]:checked')).toHaveValue(
       String(demoFreeSlots()[1]!.slot_id),
     );
-    await expect(page.getByLabel('Услуга')).toHaveValue('combo-brows');
+    await expect(page.getByLabel('Услуга')).toHaveValue('refresh');
     await expect(page.getByLabel('Телефон')).toHaveValue('0877 555 666');
     await expect(page.getByLabel('Бележка (по желание)')).toHaveValue('Имам въпрос');
     await expect(page.getByLabel(/приемам Общите условия/i)).toBeChecked();
@@ -108,7 +108,7 @@ test.describe('Public calendar', () => {
     await expect(page.locator('[data-booking-success]')).toBeVisible();
     expect(calls.find((c) => c.path.includes('book_slot'))?.body).toMatchObject({
       p_slot_id: demoFreeSlots()[1]!.slot_id,
-      p_service: 'combo-brows',
+      p_service: 'refresh',
       p_phone: '0877 555 666',
     });
   });
@@ -154,7 +154,7 @@ test.describe('Booking with an account', () => {
     await expect(page.getByRole('button', { name: /^Изпрати заявка/ })).toBeVisible();
     // phone comes from the profile
     await expect(page.getByLabel('Телефон')).toHaveValue(CLIENT.phone!);
-    await page.getByLabel('Услуга').selectOption('powder-brows');
+    await page.getByLabel('Услуга').selectOption('lash-lamination');
     await page.getByLabel('Бележка (по желание)').fill('  Първа процедура  ');
     await page.getByLabel(/приемам Общите условия/i).check();
     await page.getByRole('button', { name: /Изпрати заявка/ }).click();
@@ -172,7 +172,7 @@ test.describe('Booking with an account', () => {
     const booking = calls.find((c) => c.path.startsWith('/rest/v1/rpc/book_slot'));
     expect(booking?.body).toEqual({
       p_slot_id: demoFreeSlots()[0]!.slot_id,
-      p_service: 'powder-brows',
+      p_service: 'lash-lamination',
       p_phone: CLIENT.phone,
       p_note: 'Първа процедура',
     });
@@ -230,7 +230,7 @@ test.describe('Booking with an account', () => {
         path.startsWith('/rest/v1/rpc/book_slot') ? dbError(400, 'too_many_bookings') : undefined,
     });
     await pickFirstSlot(page);
-    await page.getByLabel('Услуга').selectOption('eyeliner');
+    await page.getByLabel('Услуга').selectOption('microblading');
     await page.getByLabel(/приемам Общите условия/i).check();
     await page.getByRole('button', { name: /Изпрати заявка/ }).click();
     await expect(page.locator('[data-form-status]')).toContainText('3 активни заявки');

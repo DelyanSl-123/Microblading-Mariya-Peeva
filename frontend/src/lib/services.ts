@@ -1,6 +1,10 @@
-/** Service ids and names – must match the CHECK constraint in the bookings migration. */
+/**
+ * Service ids and names – must match the CHECK constraint in the bookings migration.
+ * Retired services stay here so that older bookings still show a readable name.
+ */
 export const SERVICE_NAMES: Record<string, string> = {
-  microblading: 'Микроблейдинг',
+  microblading: 'Микроблейдинг на вежди',
+  'lash-lamination': 'Ламиниране на мигли',
   'powder-brows': 'Пудрови вежди',
   'combo-brows': 'Комбинирана техника',
   'aquarelle-lips': 'Акварелни устни',

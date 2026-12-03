@@ -116,7 +116,7 @@ test.describe('client care', () => {
 
     // last procedure with Maria's notes
     const last = page.locator('[data-last-procedure]');
-    await expect(last.locator('[data-slot="service"]')).toHaveText('Микроблейдинг');
+    await expect(last.locator('[data-slot="service"]')).toHaveText('Микроблейдинг на вежди');
     await expect(last.locator('[data-slot="notes"]')).toContainText('Форма: мека дъга');
     await expect(last.locator('[data-slot="notes"]')).toContainText('Първите 7 дни');
 

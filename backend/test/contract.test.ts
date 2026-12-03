@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { SERVICE_IDS } from '../src/lib/services.ts';
+import { SERVICE_IDS, SERVICES } from '../src/lib/services.ts';
 import { SLOT_TIMES } from '../src/lib/slots.ts';
 
 const html = readFileSync(
@@ -19,7 +19,8 @@ describe('frontend ↔ backend contract', () => {
   });
 
   it('the price list shows the same prices as the API (placeholders)', () => {
-    for (const price of [190, 200, 230, 220, 160]) expect(html).toContain(`${price} €`);
+    for (const s of SERVICES.filter((x) => x.priceFromEur > 0))
+      expect(html).toContain(`${s.priceFromEur} €`);
   });
 
   it('slot times are in ascending order', () => {
