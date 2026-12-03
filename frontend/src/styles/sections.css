@@ -198,9 +198,10 @@
   gap: 12px;
 }
 .hero__btn {
-  min-width: 0;
+  /* Longer buttons (client's request). */
+  min-width: 210px;
   min-height: 48px;
-  padding-inline: 26px;
+  padding-inline: 36px;
   color: #fff;
   font-size: 0.9375rem;
   text-transform: uppercase;
@@ -363,6 +364,10 @@
     justify-content: center;
   }
   .hero__btn {
+    /* Share the row and stretch, up to a comfortable length; wrap on very narrow screens. */
+    flex: 1 1 140px;
+    min-width: 0;
+    max-width: 190px;
     min-height: 46px;
     padding-inline: 20px;
     font-size: 0.875rem;
