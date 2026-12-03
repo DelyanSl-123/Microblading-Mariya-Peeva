@@ -58,7 +58,7 @@ test.describe('Results gallery', () => {
     for (const link of await photos.locator('a').all()) {
       await expect(link).toHaveAttribute('href', /^images\/results\/ba-\d{2}-full\.webp$/);
     }
-    await page.getByRole('link', { name: 'Виж цялата галерия' }).click();
+    await page.getByRole('link', { name: 'Виж всички резултати' }).click();
     await expect(page).toHaveURL(/gallery\.html$/);
   });
 
