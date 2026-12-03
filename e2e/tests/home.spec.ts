@@ -209,9 +209,19 @@ test.describe('Home page', () => {
         }),
       )
       .toBe(true);
-    // The floating chat button steps aside while the hero buttons are on screen.
-    await page.locator('[data-hero-actions]').scrollIntoViewIfNeeded();
-    await expect(page.locator('.contact-fab')).toHaveClass(/is-away/);
+    // The floating chat button steps aside when the hero buttons reach the bottom of the
+    // screen, where it sits, and comes back when they move up.
+    const fab = page.locator('.contact-fab');
+    await page.evaluate(() => {
+      const r = document.querySelector('[data-hero-actions]')!.getBoundingClientRect();
+      window.scrollBy(0, r.bottom - window.innerHeight + 30);
+    });
+    await expect(fab).toHaveClass(/is-away/);
+    await page.evaluate(() => {
+      const r = document.querySelector('[data-hero-actions]')!.getBoundingClientRect();
+      window.scrollBy(0, r.top - window.innerHeight * 0.4);
+    });
+    await expect(fab).not.toHaveClass(/is-away/);
   });
 
   test('hero CTA scrolls to the booking form', async ({ page }) => {

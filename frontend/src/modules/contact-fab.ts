@@ -1,8 +1,8 @@
 /**
  * Floating quick-contact button (Viber, WhatsApp, Instagram, call).
  * Click toggles the menu; Escape, a click outside, focus leaving it or picking a channel closes it.
- * It steps aside while the booking section (which has the full contacts) or the hero
- * buttons are on screen.
+ * It steps aside while the booking section (which has the full contacts) is on screen,
+ * and while the hero buttons are in the bottom part of the screen next to it.
  */
 export function initContactFab(root: Document = document): void {
   const fab = root.querySelector<HTMLElement>('[data-contact-fab]');
@@ -35,26 +35,25 @@ export function initContactFab(root: Document = document): void {
     if (isOpen() && next && !fab.contains(next)) setOpen(false);
   });
 
-  // Step aside over the booking section and over the hero buttons, so it never
-  // covers a call to action.
-  const targets = [
-    root.getElementById('booking'),
-    root.querySelector<HTMLElement>('[data-hero-actions]'),
-  ].filter((el): el is HTMLElement => !!el);
-  if (targets.length && 'IntersectionObserver' in window) {
-    const visible = new Set<Element>();
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) visible.add(entry.target);
-          else visible.delete(entry.target);
-        }
-        const away = visible.size > 0;
-        fab.classList.toggle('is-away', away);
-        if (away) setOpen(false);
-      },
-      { threshold: 0.05 },
-    );
-    targets.forEach((el) => io.observe(el));
+  // Step aside over the booking section, and while the hero buttons sit in the bottom
+  // part of the screen where the chat button is, so it never covers a call to action.
+  const booking = root.getElementById('booking');
+  const heroActions = root.querySelector<HTMLElement>('[data-hero-actions]');
+  if ('IntersectionObserver' in window) {
+    const covering = new Set<Element>();
+    const update = (entries: IntersectionObserverEntry[]): void => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) covering.add(entry.target);
+        else covering.delete(entry.target);
+      }
+      const away = covering.size > 0;
+      fab.classList.toggle('is-away', away);
+      if (away) setOpen(false);
+    };
+    if (booking) new IntersectionObserver(update, { threshold: 0.05 }).observe(booking);
+    if (heroActions) {
+      // Only the bottom 22% of the viewport counts: that is where the chat button sits.
+      new IntersectionObserver(update, { rootMargin: '-78% 0px 0px 0px' }).observe(heroActions);
+    }
   }
 }
