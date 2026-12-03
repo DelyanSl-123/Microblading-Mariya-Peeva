@@ -162,17 +162,16 @@ test.describe('Home page', () => {
     }
   });
 
-  test('hero follows the client mockup: slogan, three buttons and facts row', async ({ page }) => {
+  test('hero follows the client mockup: slogan, two buttons and facts row', async ({ page }) => {
     await page.goto('/');
     const hero = page.locator('.hero');
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText(
       /Не за да бъдеш различна,\s*а за да бъдеш себе си!/,
     );
     const links = hero.getByRole('link');
-    await expect(links).toHaveText(['Запиши час', 'Процедури', 'Безплатна консултация']);
+    await expect(links).toHaveText(['Запиши час', 'Процедури']);
     await expect(links.nth(0)).toHaveAttribute('href', '#booking');
     await expect(links.nth(1)).toHaveAttribute('href', '#services');
-    await expect(links.nth(2)).toHaveAttribute('href', '#booking');
     await expect(hero.locator('.hero__fact')).toHaveText([
       '4 години опит',
       /1-во място\s*Hairstrokes България 2026/,

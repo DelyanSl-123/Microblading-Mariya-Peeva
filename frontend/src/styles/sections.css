@@ -165,7 +165,7 @@
 }
 .hero__title {
   font-family: var(--font-hero);
-  font-weight: 300;
+  font-weight: 400;
   font-size: clamp(1.5rem, 3.1vw, 2.95rem);
   /* Sized to the hero width so each of the two lines always fits. */
   font-size: clamp(1.5rem, 3.9cqi, 2.95rem);
@@ -209,14 +209,14 @@
     transform 0.2s ease;
 }
 .hero__btn--glass {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.12) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.18),
-    0 8px 24px rgba(60, 0, 35, 0.22);
+  /* Fully transparent, only the light rim (client's request). */
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.8);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .hero__btn--glass:hover {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.2) 100%);
+  background: rgba(255, 255, 255, 0.12);
 }
 .hero__btn--main {
   background: linear-gradient(180deg, rgba(222, 32, 140, 0.95) 0%, rgba(176, 14, 104, 0.95) 100%);
@@ -238,9 +238,6 @@
     transition: none;
     transform: none;
   }
-}
-.hero__btn--wide {
-  grid-column: 1 / -1;
 }
 .hero .btn:focus-visible {
   outline: 3px solid #fff;
@@ -267,7 +264,7 @@
 }
 .hero__fact strong {
   font-family: var(--font-hero);
-  font-weight: 300;
+  font-weight: 400;
   font-size: 1.625rem;
   line-height: 1.15;
 }

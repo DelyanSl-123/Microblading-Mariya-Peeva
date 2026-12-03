@@ -53,7 +53,7 @@
 
   /* Typography */
   --font-serif: 'Bona Nova', 'Times New Roman', Georgia, serif;
-  --font-hero: 'Noto Serif Display', 'Times New Roman', Georgia, serif;
+  --font-hero: 'Lora', 'Times New Roman', Georgia, serif;
   --font-sans: 'Ysabeau Office', 'Segoe UI', system-ui, sans-serif;
   --fs-h1: clamp(2.5rem, 1.6rem + 3.6vw, 4.625rem); /* 40 → 74 */
   --fs-h2: clamp(2.125rem, 1.7rem + 1.6vw, 3.125rem); /* 34 → 50 */

@@ -1,7 +1,7 @@
-import '@fontsource/noto-serif-display/cyrillic-300.css';
-import '@fontsource/noto-serif-display/latin-300.css';
-import '@fontsource/noto-serif-display/cyrillic-300-italic.css';
-import '@fontsource/noto-serif-display/latin-300-italic.css';
+import '@fontsource/lora/cyrillic-400.css';
+import '@fontsource/lora/latin-400.css';
+import '@fontsource/lora/cyrillic-400-italic.css';
+import '@fontsource/lora/latin-400-italic.css';
 import '@fontsource/bona-nova/cyrillic-400.css';
 import '@fontsource/bona-nova/latin-400.css';
 import '@fontsource/bona-nova/cyrillic-400-italic.css';
