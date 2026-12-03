@@ -137,13 +137,16 @@
 }
 
 /* ================= Hero ================= */
-/* The studio photo has a dark charcoal background. The section uses the same tone, and
-   the photo's left edge fades into it, so the text sits on the photo's own background. */
+/* The portrait has a pink background. The section uses the same pink in both themes,
+   so the text sits on the photo's own background. Colours are fixed (not themed)
+   because the photo does not change with the theme. */
 .hero {
-  --hero-photo-bg: #1c1918;
+  --hero-photo-bg: #f9a9d8;
+  --hero-ink: #2b1024;
+  --hero-plum: #7c3165;
   position: relative;
   background: var(--hero-photo-bg);
-  color: var(--on-dark);
+  color: var(--hero-ink);
   overflow: hidden;
   isolation: isolate;
 }
@@ -164,24 +167,44 @@
   font-weight: 400;
   font-size: var(--fs-h1);
   line-height: 1.04;
-  color: #fff;
+  color: var(--hero-ink);
   text-wrap: balance;
 }
 .hero__title em {
   display: block;
-  color: var(--pink);
+  color: var(--hero-plum);
 }
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
 }
+.hero .btn--primary {
+  background: var(--hero-plum);
+  color: #fff;
+}
+.hero .btn--primary:hover {
+  background: #642851;
+}
+.hero__btn-secondary {
+  background: #fff;
+  color: var(--hero-plum);
+  border-color: #fff;
+}
+.hero__btn-secondary:hover {
+  background: #fff7fa;
+  border-color: var(--hero-plum);
+}
+.hero .btn:focus-visible {
+  outline: 3px solid var(--hero-ink);
+  outline-offset: 3px;
+}
 .hero__media {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(62%, 900px);
+  width: min(44%, 640px);
   z-index: -1;
   pointer-events: none;
 }
@@ -193,29 +216,29 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 70% 15%;
+  object-position: 50% 30%;
 }
-/* Strong fade on the left edge into the section colour. */
+/* Soft left edge so the photo's pink runs into the section's pink without a seam. */
 .hero__media::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    var(--hero-photo-bg) 0%,
-    color-mix(in srgb, var(--hero-photo-bg) 85%, transparent) 18%,
-    color-mix(in srgb, var(--hero-photo-bg) 45%, transparent) 38%,
-    transparent 58%
-  );
+  background: linear-gradient(90deg, var(--hero-photo-bg) 0%, transparent 22%);
 }
 @media (max-width: 767px) {
+  /* Phones: the photo fills the hero; the title sits in the empty pink at the top and
+     the buttons at the bottom. */
   .hero__inner {
     min-height: 0;
-    padding-block: 40px 0;
+    aspect-ratio: 1 / 2;
+    max-height: calc(100svh - var(--header-h) + 260px);
+    padding-block: 28px 24px;
+    align-items: stretch;
   }
   .hero__content {
     max-width: none;
     width: 100%;
+    justify-content: space-between;
     gap: 24px;
   }
   .hero__actions {
@@ -224,25 +247,16 @@
   }
   .hero__actions .btn {
     width: 100%;
+    box-shadow: 0 6px 20px rgba(43, 16, 36, 0.18);
   }
-  /* On phones the photo sits under the text; its top edge fades into the section colour. */
   .hero__media {
-    position: relative;
     width: 100%;
-    margin-top: -24px;
   }
   .hero__media img {
-    display: block;
-    height: auto;
-    aspect-ratio: 763 / 1024;
+    object-position: 50% 0%;
   }
   .hero__media::after {
-    background: linear-gradient(
-      180deg,
-      var(--hero-photo-bg) 0%,
-      color-mix(in srgb, var(--hero-photo-bg) 50%, transparent) 14%,
-      transparent 30%
-    );
+    content: none;
   }
 }
 
