@@ -166,7 +166,7 @@ test.describe('Home page', () => {
     await page.goto('/');
     const hero = page.locator('.hero');
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText(
-      /Не за да бъдеш различна,\s*а за да бъдеш себе си!/,
+      /За да бъдеш\s*отново себе си…/,
     );
     const links = hero.getByRole('link');
     await expect(links).toHaveCount(2);
