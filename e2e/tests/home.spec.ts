@@ -189,7 +189,7 @@ test.describe('Home page', () => {
 
   test('hero headline fits even when the browser enlarges text; chat button stays off the buttons', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.goto('/');
     // In-app browsers (e.g. Messenger) can enlarge text. Simulate "text too big for the
     // space" by squeezing the headline's box, then check it is refitted, not clipped.
@@ -209,18 +209,31 @@ test.describe('Home page', () => {
         }),
       )
       .toBe(true);
-    // The floating chat button steps aside when the hero buttons reach the bottom of the
-    // screen, where it sits, and comes back when they move up.
+    // The floating chat button steps aside while a hero button is right under it, and
+    // comes back when the buttons move away.
     const fab = page.locator('.contact-fab');
+    await expect(fab).not.toHaveClass(/is-away/); // not in the way on page load
+    // A short screen (in-app browser with toolbars) so the buttons can reach the chat button.
     await page.evaluate(() => {
-      const r = document.querySelector('[data-hero-actions]')!.getBoundingClientRect();
-      window.scrollBy(0, r.bottom - window.innerHeight + 30);
+      document.querySelector<HTMLElement>('.hero__content')!.style.maxWidth = '';
     });
-    await expect(fab).toHaveClass(/is-away/);
-    await page.evaluate(() => {
-      const r = document.querySelector('[data-hero-actions]')!.getBoundingClientRect();
-      window.scrollBy(0, r.top - window.innerHeight * 0.4);
+    const { width } = page.viewportSize()!;
+    await page.setViewportSize({ width, height: 640 });
+    const overlapsAtFabHeight = await page.evaluate(() => {
+      const f = document.querySelector<HTMLElement>('.contact-fab')!;
+      const a = document.querySelector('[data-hero-actions]')!.getBoundingClientRect();
+      window.scrollBy(0, a.top - f.offsetTop);
+      const fl = f.offsetLeft;
+      const fr = fl + f.offsetWidth;
+      return [...document.querySelectorAll('[data-hero-actions] a')].some((b) => {
+        const r = b.getBoundingClientRect();
+        return r.right > fl && r.left < fr;
+      });
     });
+    if (overlapsAtFabHeight) await expect(fab).toHaveClass(/is-away/);
+    else await expect(fab).not.toHaveClass(/is-away/);
+    if (testInfo.project.name === 'mobile') expect(overlapsAtFabHeight).toBe(true); // centred buttons
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expect(fab).not.toHaveClass(/is-away/);
   });
 
