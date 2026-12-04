@@ -51,14 +51,29 @@ test.describe('Results gallery', () => {
     const prev = page.getByRole('button', { name: 'Предишна снимка' });
     const nextBtn = page.getByRole('button', { name: 'Следваща снимка' });
     const count = page.locator('[data-carousel-count]');
-    await expect(prev).toBeDisabled();
+    // both buttons always look and work the same; the carousel loops
+    await expect(prev).toBeEnabled();
+    await expect(nextBtn).toBeEnabled();
+    const look = (b: typeof prev) =>
+      b.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const svg = el.querySelector('svg')!.getBoundingClientRect();
+        return [cs.opacity, cs.color, cs.borderColor, svg.width, svg.height].join('|');
+      });
+    expect(await look(prev)).toBe(await look(nextBtn));
     await expect(count).toHaveText('1 / 9');
     await nextBtn.click();
     await expect(count).toHaveText('2 / 9');
-    await expect(prev).toBeEnabled();
     await prev.click();
     await expect(count).toHaveText('1 / 9');
-    await expect(prev).toBeDisabled();
+    // "previous" on the first photo goes to the end, "next" at the end back to the first
+    await prev.click();
+    await expect
+      .poll(() => track.evaluate((el) => el.scrollWidth - el.clientWidth - el.scrollLeft))
+      .toBeLessThan(3);
+    await expect(count).not.toHaveText('1 / 9');
+    await nextBtn.click();
+    await expect(count).toHaveText('1 / 9');
 
     // every photo opens in full size; there is no separate gallery page any more
     for (const link of await photos.locator('a').all()) {
