@@ -1,6 +1,6 @@
 /*
  * Studio contact details – the ONE place to edit them.
- * PLACEHOLDER until the owner gives the real ones: Instagram username and the legal details
+ * PLACEHOLDER until the owner gives the real ones: the legal details
  * (business form, EIK, address, e-mail) shown on the legal pages.
  * index.html receives these values at build time (see contactHtml() in vite.config.ts),
  * the scripts import them directly.
@@ -10,7 +10,7 @@ export interface StudioContacts {
   phone: string;
   /** How the number is shown to people. */
   phoneDisplay: string;
-  /** Instagram username without "@"; empty = open the Instagram inbox instead of a direct chat. */
+  /** Instagram username without "@"; empty = open the Instagram home / inbox instead of the profile / a direct chat. */
   instagram: string;
   /** Text prefilled in the WhatsApp chat. */
   whatsappText: string;
@@ -30,7 +30,7 @@ export interface StudioContacts {
 export const CONTACTS: StudioContacts = {
   phone: '+359894434053',
   phoneDisplay: '+359 894 434 053',
-  instagram: '', // PLACEHOLDER – e.g. 'mariya.peeva.pmu'
+  instagram: 'mariyapeeva_browartist',
   whatsappText: 'Здравейте! Искам да попитам за процедура.',
   legal: {
     entity: '', // PLACEHOLDER
@@ -53,6 +53,8 @@ export interface ContactLinks {
   viber: string;
   whatsapp: string;
   instagram: string;
+  /** Public Instagram profile page. */
+  instagramProfile: string;
 }
 
 /** Deep links for each quick contact channel. */
@@ -66,6 +68,9 @@ export function contactLinks(c: StudioContacts = CONTACTS): ContactLinks {
     instagram: user
       ? `https://ig.me/m/${encodeURIComponent(user)}`
       : 'https://www.instagram.com/direct/inbox/',
+    instagramProfile: user
+      ? `https://www.instagram.com/${encodeURIComponent(user)}`
+      : 'https://www.instagram.com/',
   };
 }
 
@@ -79,6 +84,8 @@ export function fillContactMarkers(html: string, c: StudioContacts = CONTACTS): 
     __CONTACT_VIBER__: links.viber,
     __CONTACT_WHATSAPP__: links.whatsapp,
     __CONTACT_INSTAGRAM__: links.instagram,
+    __CONTACT_INSTAGRAM_PROFILE__: links.instagramProfile,
+    __CONTACT_INSTAGRAM_USER__: c.instagram.trim().replace(/^@/, ''),
     __LEGAL_ENTITY__: c.legal.entity.trim() || LEGAL_PLACEHOLDERS.entity,
     __LEGAL_EIK__: c.legal.eik.trim() || LEGAL_PLACEHOLDERS.eik,
     __LEGAL_ADDRESS__: c.legal.address.trim() || LEGAL_PLACEHOLDERS.address,

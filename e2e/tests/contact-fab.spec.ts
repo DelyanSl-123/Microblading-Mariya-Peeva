@@ -25,12 +25,39 @@ test.describe('Quick contact button', () => {
     await expect(wa).toHaveAttribute('target', '_blank');
     await expect(wa).toHaveAttribute('rel', /noopener/);
     const ig = fab(page).getByRole('link', { name: /Instagram/ });
-    await expect(ig).toHaveAttribute('href', /^https:\/\/(ig\.me\/m\/|www\.instagram\.com\/)/);
+    await expect(ig).toHaveAttribute('href', 'https://ig.me/m/mariyapeeva_browartist');
     await expect(ig).toHaveAttribute('target', '_blank');
     await expect(fab(page).getByRole('link', { name: /Обади се/ })).toHaveAttribute(
       'href',
       /^tel:\+359\d{9}$/,
     );
+  });
+
+  test('Instagram profile button sits at the bottom of the contacts, under the address', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const profile = 'https://www.instagram.com/mariyapeeva_browartist';
+    const btn = page.locator('#contact').getByRole('link', { name: /Instagram/ });
+    await expect(btn).toHaveAttribute('href', profile);
+    await expect(btn).toHaveAttribute('target', '_blank');
+    await expect(btn).toHaveAttribute('rel', /noopener/);
+    // last item of the contacts block and below the address
+    expect(await btn.evaluate((el) => el === el.parentElement?.lastElementChild)).toBe(true);
+    await btn.scrollIntoViewIfNeeded();
+    const address = page.locator('#contact .contacts li', { hasText: 'Адрес' });
+    const a = await address.boundingBox();
+    const b = await btn.boundingBox();
+    expect(b!.y).toBeGreaterThan(a!.y + a!.height);
+    expect(b!.height).toBeGreaterThanOrEqual(44);
+    // every Instagram link on the page points at the studio's account
+    const hrefs = await page
+      .locator('a[href*="instagram.com"]')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+    expect(hrefs.length).toBeGreaterThan(0);
+    expect(new Set(hrefs)).toEqual(new Set([profile]));
+    const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
+    expect(ld).toContain(profile);
   });
 
   test('every contact marker in the page was filled at build time', async ({ page }) => {

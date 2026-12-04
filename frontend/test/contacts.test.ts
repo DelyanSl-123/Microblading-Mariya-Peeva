@@ -27,6 +27,15 @@ describe('quick contact links', () => {
     );
   });
 
+  it('links the public Instagram profile, with or without "@"', () => {
+    expect(contactLinks({ ...base, instagram: ' @mariyapeeva_browartist ' }).instagramProfile).toBe(
+      'https://www.instagram.com/mariyapeeva_browartist',
+    );
+    expect(contactLinks({ ...base, instagram: '' }).instagramProfile).toBe(
+      'https://www.instagram.com/',
+    );
+  });
+
   it('falls back to the Instagram inbox while the username is a placeholder', () => {
     expect(contactLinks({ ...base, instagram: '' }).instagram).toBe(
       'https://www.instagram.com/direct/inbox/',

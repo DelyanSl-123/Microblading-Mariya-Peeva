@@ -117,6 +117,7 @@
                 }
               ]
             },
+            "sameAs": ["__CONTACT_INSTAGRAM_PROFILE__"],
             "founder": { "@id": "%VITE_SITE_URL%/#maria" },
             "employee": { "@id": "%VITE_SITE_URL%/#maria" }
           },
@@ -588,17 +589,6 @@
                 <span aria-hidden="true">→</span>
               </button>
             </div>
-          </div>
-
-          <div class="center ba-actions">
-            <a class="btn btn--primary" href="gallery.html">Виж всички резултати</a>
-            <a
-              class="btn btn--outline"
-              href="https://www.instagram.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              >Instagram<span class="visually-hidden"> (отваря се в нов прозорец)</span></a
-            >
           </div>
         </div>
       </section>
@@ -1171,6 +1161,37 @@
                 ></span
               >
             </a>
+            <a
+              class="btn btn--outline-light contacts__instagram"
+              href="__CONTACT_INSTAGRAM_PROFILE__"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-instagram-profile
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">
+                <rect
+                  x="3.5"
+                  y="3.5"
+                  width="17"
+                  height="17"
+                  rx="5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                />
+                <circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" /></svg
+              >Instagram<span class="visually-hidden">
+                – профил @__CONTACT_INSTAGRAM_USER__ (отваря се в нов прозорец)</span
+              ></a
+            >
           </div>
         </div>
       </section>
@@ -1190,13 +1211,12 @@
           <nav class="site-footer__nav" aria-label="Долна навигация">
             <a href="#services">Услуги</a>
             <a href="#prices">Цени</a>
-            <a href="gallery.html">Галерия</a>
             <a href="#about">За мен</a>
             <a href="#contact">Контакти</a>
           </nav>
           <ul class="socials">
             <li>
-              <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer"
+              <a href="__CONTACT_INSTAGRAM_PROFILE__" target="_blank" rel="noopener noreferrer"
                 >IG<span class="visually-hidden"> – Instagram (нов прозорец)</span></a
               >
             </li>
