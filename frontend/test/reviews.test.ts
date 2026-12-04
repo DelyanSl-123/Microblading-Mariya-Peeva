@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  formatReviewDate,
+  REVIEWS,
+  relativeReviewDate,
   renderReviewsSection,
   safeProfileUrl,
   validReviews,
@@ -16,14 +17,32 @@ const r = (o: Partial<Review> = {}): Review => ({
 });
 const profileUrl = 'https://www.google.com/maps/place/?q=place_id:TEST';
 
-describe('review dates', () => {
-  it('formats full and month-only dates in Bulgarian', () => {
-    expect(formatReviewDate('2026-11-05')).toBe('ноември 2026');
-    expect(formatReviewDate('2025-01')).toBe('януари 2025');
+describe('relative review dates', () => {
+  const at = (iso: string) => new Date(`${iso}T12:00:00`);
+  it('counts days, weeks, months and years like Google', () => {
+    const d = '2026-11-04';
+    expect(relativeReviewDate(d, at('2026-11-04'))).toBe('днес');
+    expect(relativeReviewDate(d, at('2026-11-05'))).toBe('вчера');
+    expect(relativeReviewDate(d, at('2026-11-10'))).toBe('преди 6 дни');
+    expect(relativeReviewDate(d, at('2026-11-11'))).toBe('преди седмица');
+    expect(relativeReviewDate(d, at('2026-11-25'))).toBe('преди 3 седмици');
+    expect(relativeReviewDate(d, at('2026-12-03'))).toBe('преди 4 седмици');
+    expect(relativeReviewDate(d, at('2026-12-04'))).toBe('преди месец');
+    expect(relativeReviewDate(d, at('2027-01-03'))).toBe('преди месец');
+    expect(relativeReviewDate(d, at('2027-01-04'))).toBe('преди 2 месеца');
+    expect(relativeReviewDate(d, at('2027-02-04'))).toBe('преди 3 месеца');
+    expect(relativeReviewDate(d, at('2027-11-03'))).toBe('преди 11 месеца');
+    expect(relativeReviewDate(d, at('2027-11-04'))).toBe('преди година');
+    expect(relativeReviewDate(d, at('2028-11-04'))).toBe('преди 2 години');
   });
-  it('rejects anything else', () => {
-    for (const d of ['', 'преди 2 седмици', '2026-13-01', '2026-00', '05.11.2026'])
-      expect(formatReviewDate(d)).toBeNull();
+  it('handles month ends and future dates', () => {
+    expect(relativeReviewDate('2026-01-31', at('2026-02-28'))).toBe('преди 4 седмици');
+    expect(relativeReviewDate('2026-01-31', at('2026-03-31'))).toBe('преди 2 месеца');
+    expect(relativeReviewDate('2026-12-10', at('2026-12-04'))).toBe('днес');
+  });
+  it('rejects invalid dates', () => {
+    for (const d of ['', 'преди месец', '2026-13-01', '2026-02-30', '2026-11'])
+      expect(relativeReviewDate(d, at('2026-12-04'))).toBeNull();
   });
 });
 
@@ -35,6 +54,7 @@ describe('review validation', () => {
       r({ rating: 0 }),
       r({ rating: 6 }),
       r({ rating: 4.5 }),
+      r({ date: '2026-02-30' }),
       r({ rating: 1, author: 'Ок' }),
     ];
     expect(validReviews(list).map((x) => x.author)).toEqual(['Ок']);
@@ -80,13 +100,24 @@ describe('reviews section', () => {
     expect(html).not.toContain('<b>');
   });
 
+  it('renders the real reviews as a carousel with relative dates', () => {
+    const html = renderReviewsSection(REVIEWS, new Date('2026-12-04T12:00:00'));
+    expect(REVIEWS.reviews).toHaveLength(10);
+    expect((html.match(/class="review"/g) ?? []).length).toBe(10);
+    expect(html).toContain('data-ba-carousel');
+    expect(html).toContain('1 / 10');
+    expect(html).toContain('>преди 2 дни</time>');
+    expect(html).toContain('>преди 2 месеца</time>');
+    expect(html).toContain('5,0');
+  });
+
   it('shows stars, average and count', () => {
     const html = renderReviewsSection({
       profileUrl,
       reviews: [r({ rating: 5 }), r({ rating: 4 })],
     });
     expect(html).toContain('aria-label="4 от 5 звезди"');
-    expect(html).toContain('<strong>4,5</strong>');
+    expect(html).toContain('>4,5</span>');
     expect(html).toContain('2 мнения в Google');
   });
 

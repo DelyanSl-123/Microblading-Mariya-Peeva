@@ -50,7 +50,7 @@ test.describe('Results gallery', () => {
 
     const prev = page.getByRole('button', { name: 'Предишна снимка' });
     const nextBtn = page.getByRole('button', { name: 'Следваща снимка' });
-    const count = page.locator('[data-carousel-count]');
+    const count = page.locator('#results [data-carousel-count]');
     // both buttons always look and work the same; the carousel loops
     await expect(prev).toBeEnabled();
     await expect(nextBtn).toBeEnabled();
@@ -82,6 +82,83 @@ test.describe('Results gallery', () => {
     await expect(page.getByRole('link', { name: 'Виж всички резултати' })).toHaveCount(0);
     await expect(page.locator('#results a[href*="instagram"]')).toHaveCount(0);
     await expect(page.locator('a[href*="gallery.html"]')).toHaveCount(0);
+  });
+});
+
+test.describe('Google reviews', () => {
+  test('carousel of real reviews right after the photos', async ({ page }) => {
+    await page.goto('/');
+    const after = await page
+      .locator('#results')
+      .evaluate((el) => el.nextElementSibling?.id ?? null);
+    expect(after).toBe('reviews');
+    await expect(page.locator('#reviews-title')).toHaveText('Какво казват хората');
+
+    const track = page.locator('#reviews-list');
+    const cards = track.locator('> li');
+    await expect(cards).toHaveCount(10);
+    expect(await track.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
+    for (const card of await cards.all()) {
+      await expect(card.locator('.review__stars')).toHaveAttribute(
+        'aria-label',
+        /^[1-5] от 5 звезди$/,
+      );
+      await expect(card.locator('.review__author')).not.toBeEmpty();
+      await expect(card.locator('.review__text')).not.toBeEmpty();
+      await expect(card.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
+    }
+    // newest first, verbatim text from Google
+    await expect(cards.first().locator('.review__author')).toHaveText('Кристина Асенова');
+    await expect(cards.first().locator('.review__text')).toContainText('Препоръчвам я с две ръце!');
+
+    // long reviews start shortened and open in full with "Прочети още"
+    const long = cards.filter({ hasText: 'Eli Petrova' });
+    const more = long.getByRole('button', { name: 'Прочети още' });
+    await long.scrollIntoViewIfNeeded();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    const shortH = (await long.locator('.review__text').boundingBox())!.height;
+    await more.click();
+    await expect(long.getByRole('button', { name: 'Скрий' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect((await long.locator('.review__text').boundingBox())!.height).toBeGreaterThan(shortH);
+    await expect(cards.filter({ hasText: 'Monica Gerova' }).locator('.review__more')).toHaveCount(
+      0,
+    );
+    await track.evaluate((el) => el.scrollTo({ left: 0, behavior: 'instant' }));
+
+    const count = page.locator('#reviews [data-carousel-count]');
+    await expect(count).toHaveText('1 / 10');
+    await page.getByRole('button', { name: 'Следващо мнение' }).click();
+    await expect(count).toHaveText('2 / 10');
+    await page.getByRole('button', { name: 'Предишно мнение' }).click();
+    await expect(count).toHaveText('1 / 10');
+
+    const google = page.getByRole('link', { name: /Виж всички в Google/ });
+    await expect(google).toHaveAttribute('href', /^https:\/\/(share\.google|www\.google\.)/);
+    await expect(google).toHaveAttribute('target', '_blank');
+    await expect(google).toHaveAttribute('rel', /noopener/);
+  });
+
+  test('publish times are worked out from today, not fixed', async ({ page }) => {
+    const card = (name: string) =>
+      page.locator('#reviews-list > li').filter({ hasText: name }).locator('time');
+    await page.clock.setFixedTime(new Date('2026-12-04T10:00:00Z'));
+    await page.goto('/');
+    await expect(card('Кристина Асенова')).toHaveText('преди 2 дни');
+    await expect(card('Velizara Kamenova')).toHaveText('преди седмица');
+    await expect(card('Monica Gerova')).toHaveText('преди месец');
+    await expect(card('Eli Petrova')).toHaveText('преди 2 месеца');
+    // a month later every label has moved on by itself
+    await page.clock.setFixedTime(new Date('2027-01-05T10:00:00Z'));
+    await page.reload();
+    await expect(card('Кристина Асенова')).toHaveText('преди месец');
+    await expect(card('Monica Gerova')).toHaveText('преди 2 месеца');
+    await expect(card('Eli Petrova')).toHaveText('преди 3 месеца');
+    await page.clock.setFixedTime(new Date('2027-11-05T10:00:00Z'));
+    await page.reload();
+    await expect(card('Eli Petrova')).toHaveText('преди година');
   });
 });
 
