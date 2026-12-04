@@ -26,7 +26,7 @@ test.describe('Results gallery', () => {
     await page.goto('/');
     const next = await page.locator('#top').evaluate((hero) => hero.nextElementSibling?.id ?? null);
     expect(next).toBe('results');
-    await expect(page.locator('#results-title')).toHaveText('Преди и след');
+    await expect(page.locator('#results-title')).toHaveText('Реални резултати');
     await expect(page.locator('#results .section-lead')).toHaveCount(0);
     await expect(page.locator('.site-nav__list a[href="#results"]')).toHaveText('Преди/след');
 
