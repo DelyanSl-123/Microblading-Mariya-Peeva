@@ -117,6 +117,7 @@
                 }
               ]
             },
+            "sameAs": ["__CONTACT_INSTAGRAM_PROFILE__"],
             "founder": { "@id": "%VITE_SITE_URL%/#maria" },
             "employee": { "@id": "%VITE_SITE_URL%/#maria" }
           },
@@ -280,8 +281,8 @@
         <div class="container">
           <div class="section-head">
             <div>
-              <p class="eyebrow">Реални резултати</p>
-              <h2 class="section-title" id="results-title">Преди и <em>след</em></h2>
+              <p class="eyebrow">Преди и след</p>
+              <h2 class="section-title" id="results-title">Реални <em>резултати</em></h2>
             </div>
           </div>
 
@@ -588,17 +589,6 @@
                 <span aria-hidden="true">→</span>
               </button>
             </div>
-          </div>
-
-          <div class="center ba-actions">
-            <a class="btn btn--primary" href="gallery.html">Виж всички резултати</a>
-            <a
-              class="btn btn--outline"
-              href="https://www.instagram.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              >Instagram<span class="visually-hidden"> (отваря се в нов прозорец)</span></a
-            >
           </div>
         </div>
       </section>
@@ -1158,6 +1148,44 @@
                   <span class="contacts__value">Пон – Съб · 09:00 – 19:00</span>
                 </span>
               </li>
+              <li>
+                <span class="contacts__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20">
+                    <rect
+                      x="3.5"
+                      y="3.5"
+                      width="17"
+                      height="17"
+                      rx="5"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="4"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                    />
+                    <circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" />
+                  </svg>
+                </span>
+                <span>
+                  <span class="contacts__label">Instagram</span>
+                  <a
+                    class="contacts__value"
+                    href="__CONTACT_INSTAGRAM_PROFILE__"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-instagram-profile
+                    >@__CONTACT_INSTAGRAM_USER__<span class="visually-hidden">
+                      (отваря се в нов прозорец)</span
+                    ></a
+                  >
+                </span>
+              </li>
             </ul>
             <a
               class="map-card hide-sm"
@@ -1190,13 +1218,12 @@
           <nav class="site-footer__nav" aria-label="Долна навигация">
             <a href="#services">Услуги</a>
             <a href="#prices">Цени</a>
-            <a href="gallery.html">Галерия</a>
             <a href="#about">За мен</a>
             <a href="#contact">Контакти</a>
           </nav>
           <ul class="socials">
             <li>
-              <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer"
+              <a href="__CONTACT_INSTAGRAM_PROFILE__" target="_blank" rel="noopener noreferrer"
                 >IG<span class="visually-hidden"> – Instagram (нов прозорец)</span></a
               >
             </li>

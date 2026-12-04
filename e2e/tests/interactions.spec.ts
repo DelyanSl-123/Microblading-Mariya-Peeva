@@ -26,7 +26,7 @@ test.describe('Results gallery', () => {
     await page.goto('/');
     const next = await page.locator('#top').evaluate((hero) => hero.nextElementSibling?.id ?? null);
     expect(next).toBe('results');
-    await expect(page.locator('#results-title')).toHaveText('Преди и след');
+    await expect(page.locator('#results-title')).toHaveText('Реални резултати');
     await expect(page.locator('#results .section-lead')).toHaveCount(0);
     await expect(page.locator('.site-nav__list a[href="#results"]')).toHaveText('Преди/след');
 
@@ -54,31 +54,13 @@ test.describe('Results gallery', () => {
     await expect(count).toHaveText('1 / 9');
     await expect(prev).toBeDisabled();
 
-    // every photo opens in full size; the whole gallery has its own page
+    // every photo opens in full size; there is no separate gallery page any more
     for (const link of await photos.locator('a').all()) {
       await expect(link).toHaveAttribute('href', /^images\/results\/ba-\d{2}-full\.webp$/);
     }
-    await page.getByRole('link', { name: 'Виж всички резултати' }).click();
-    await expect(page).toHaveURL(/gallery\.html$/);
-  });
-
-  test('the gallery page shows all photos in a grid', async ({ page }) => {
-    await page.goto('/gallery.html');
-    await expect(page.locator('h1')).toHaveText('Преди и след');
-    await expect(page).toHaveTitle(/Галерия/);
-    const imgs = page.locator('.gallery-grid img');
-    await expect(imgs).toHaveCount(9);
-    for (const img of await imgs.all()) {
-      await img.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
-        .toBeGreaterThan(0);
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-    await expect(page.getByRole('link', { name: 'Запиши час' })).toHaveAttribute(
-      'href',
-      /#booking$/,
-    );
+    await expect(page.getByRole('link', { name: 'Виж всички резултати' })).toHaveCount(0);
+    await expect(page.locator('#results a[href*="instagram"]')).toHaveCount(0);
+    await expect(page.locator('a[href*="gallery.html"]')).toHaveCount(0);
   });
 });
 

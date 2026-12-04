@@ -78,11 +78,11 @@ describe('sitemap and robots', () => {
   it('lists only indexable pages with lastmod, without a double slash', () => {
     const xml = sitemapXml('https://x.github.io/Repo/', '2026-11-30');
     expect(xml).toContain('<loc>https://x.github.io/Repo/</loc>');
-    for (const page of ['gallery', 'privacy', 'terms', 'cookies', 'procedures']) {
+    for (const page of ['privacy', 'terms', 'cookies', 'procedures']) {
       expect(xml).toContain(`<loc>https://x.github.io/Repo/${page}.html</loc>`);
     }
     expect(xml).toContain('<lastmod>2026-11-30</lastmod>');
-    expect(xml).not.toMatch(/login|register|account|Repo\/\//);
+    expect(xml).not.toMatch(/login|register|account|gallery|Repo\/\//);
   });
   it('points robots.txt at the sitemap and keeps the API out', () => {
     const txt = robotsTxt('https://studio.bg');

@@ -25,12 +25,49 @@ test.describe('Quick contact button', () => {
     await expect(wa).toHaveAttribute('target', '_blank');
     await expect(wa).toHaveAttribute('rel', /noopener/);
     const ig = fab(page).getByRole('link', { name: /Instagram/ });
-    await expect(ig).toHaveAttribute('href', /^https:\/\/(ig\.me\/m\/|www\.instagram\.com\/)/);
+    await expect(ig).toHaveAttribute('href', 'https://ig.me/m/mariyapeeva_browartist');
     await expect(ig).toHaveAttribute('target', '_blank');
     await expect(fab(page).getByRole('link', { name: /Обади се/ })).toHaveAttribute(
       'href',
       /^tel:\+359\d{9}$/,
     );
+  });
+
+  test('Instagram profile button sits at the bottom of the contacts, under the address', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const profile = 'https://www.instagram.com/mariyapeeva_browartist';
+    const rows = page.locator('#contact .contacts > li');
+    const row = rows.last();
+    // last contact row, built like the others: round icon, label and value
+    await expect(row.locator('.contacts__icon svg')).toHaveCount(1);
+    await expect(row.locator('.contacts__label')).toHaveText('Instagram');
+    const link = row.getByRole('link', { name: /mariyapeeva_browartist/ });
+    await expect(link).toHaveAttribute('href', profile);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', /noopener/);
+    await row.scrollIntoViewIfNeeded();
+    const address = page.locator('#contact .contacts li', { hasText: 'Адрес' });
+    const a = await address.boundingBox();
+    const r = await row.boundingBox();
+    expect(r!.y).toBeGreaterThan(a!.y + a!.height);
+    expect(r!.height).toBeGreaterThanOrEqual(44);
+    // the whole row is the tap target
+    await expect(row.locator('.contacts__icon')).toBeVisible();
+    const hit = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x!, y!)?.closest('a')?.getAttribute('href'),
+      [r!.x + 10, r!.y + r!.height / 2],
+    );
+    expect(hit).toBe(profile);
+    // every Instagram link on the page points at the studio's account
+    const hrefs = await page
+      .locator('a[href*="instagram.com"]')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+    expect(hrefs.length).toBeGreaterThan(0);
+    expect(new Set(hrefs)).toEqual(new Set([profile]));
+    const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
+    expect(ld).toContain(profile);
   });
 
   test('every contact marker in the page was filled at build time', async ({ page }) => {
