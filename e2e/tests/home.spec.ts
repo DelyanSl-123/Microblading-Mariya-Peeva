@@ -77,6 +77,16 @@ test.describe('Home page', () => {
     expect(urls.filter((u) => /supabase/i.test(u))).toEqual([]);
   });
 
+  test('years of experience grow by one on every 4 December (Sofia time)', async ({ page }) => {
+    const years = page.locator('.hero__fact--years strong');
+    await page.clock.setFixedTime(new Date('2027-12-03T21:59:00Z')); // 23:59 in Sofia
+    await page.goto('/');
+    await expect(years).toHaveText('4');
+    await page.clock.setFixedTime(new Date('2027-12-03T22:00:00Z')); // midnight in Sofia
+    await page.reload();
+    await expect(years).toHaveText('5');
+  });
+
   test('sections follow the client-approved order', async ({ page }) => {
     await page.goto('/');
     const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
@@ -193,7 +203,7 @@ test.describe('Home page', () => {
     await expect(links.nth(0)).toHaveAttribute('href', '#booking');
     await expect(links.nth(1)).toHaveAttribute('href', '#services');
     await expect(hero.locator('.hero__title em')).toHaveCSS('font-style', 'normal');
-    await expect(hero.locator('.hero__fact')).toHaveText([/^\s*$/, /^\s*4\s+години опит\s*$/]);
+    await expect(hero.locator('.hero__fact')).toHaveText([/^\s*$/, /^\s*\d+\s+години опит\s*$/]);
     // The divider between the facts lines up with the gap between the two buttons.
     const [gapCentre, divider] = await hero.evaluate((el) => {
       const [a, b] = [...el.querySelectorAll('.hero__btn')].map((x) => x.getBoundingClientRect());

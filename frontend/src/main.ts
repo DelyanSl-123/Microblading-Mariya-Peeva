@@ -27,6 +27,7 @@ import { initStickyCta } from './modules/sticky.ts';
 import { initContactFab } from './modules/contact-fab.ts';
 import { initFitTitle } from './modules/fit-title.ts';
 import { initAccountLink } from './modules/account-link.ts';
+import { initExperience } from './modules/experience.ts';
 
 initTheme();
 initAccountLink();
@@ -36,6 +37,7 @@ initPricelist();
 const booking = initBooking();
 initStickyCta(booking);
 initContactFab();
+initExperience();
 initFitTitle();
 
 const year = document.querySelector('[data-year]');

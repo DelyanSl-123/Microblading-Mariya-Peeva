@@ -59,3 +59,17 @@ export function monthGrid(month: string): (string | null)[] {
 export function freeSlotsLabel(n: number): string {
   return n === 1 ? '1 свободен час' : `${n} свободни часа`;
 }
+
+/** The day Maria started practising; each anniversary adds one year of experience. */
+export const CAREER_START = '2022-12-04';
+
+/** Whole years from `start` (YYYY-MM-DD) to the Sofia calendar date of `now`. */
+export function yearsSince(start: string, now: Date = new Date()): number {
+  const today = studioDateTime(now.toISOString()).date;
+  // 'MM-DD' strings compare correctly as text.
+  const beforeAnniversary = today.slice(5) < start.slice(5);
+  return Math.max(
+    0,
+    Number(today.slice(0, 4)) - Number(start.slice(0, 4)) - (beforeAnniversary ? 1 : 0),
+  );
+}
