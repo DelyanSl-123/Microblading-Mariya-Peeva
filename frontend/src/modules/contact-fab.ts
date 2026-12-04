@@ -86,10 +86,15 @@ export function initContactFab(root: Document = document): void {
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     // Fonts and the fitted headline can move the buttons after the first check: re-check
-    // whenever the hero text block changes size.
+    // whenever the page or the hero text block changes size.
     window.addEventListener('load', schedule);
+    void root.fonts?.ready.then(schedule);
+    // The chat button itself slides up/down (e.g. above the mobile booking bar).
+    fab.addEventListener('transitionend', schedule);
     if ('ResizeObserver' in window) {
-      new ResizeObserver(schedule).observe(heroActions.parentElement ?? heroActions);
+      const resized = new ResizeObserver(schedule);
+      resized.observe(heroActions.parentElement ?? heroActions);
+      resized.observe(root.body);
     }
     check();
   }

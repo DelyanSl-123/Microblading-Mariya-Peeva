@@ -132,6 +132,10 @@ test.describe('Quick contact button', () => {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto('/');
       await toggle(page).click();
+      // The menu fades in (0.2s); check contrast once it is fully shown, not mid-fade.
+      await fab(page).evaluate((el) =>
+        Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+      );
       const results = await new AxeBuilder({ page })
         .include('[data-contact-fab]')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

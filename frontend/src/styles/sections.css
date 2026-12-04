@@ -288,8 +288,8 @@
 }
 .hero__media {
   position: absolute;
-  /* Lowered so the whole head shows with plum above it (client's request). */
-  top: 56px;
+  /* The photo itself now has a little room above the head (zoomed-in crop). */
+  top: 0;
   right: 0;
   /* As tall as the photo itself, so the bottom fade sits on the photo's own edge. */
   width: min(44%, 600px);
@@ -315,10 +315,6 @@
   background:
     linear-gradient(
       180deg,
-      rgba(132, 19, 87, 1) 0%,
-      rgba(132, 19, 87, 0.55) 3%,
-      rgba(132, 19, 87, 0.15) 6%,
-      rgba(132, 19, 87, 0) 9%,
       rgba(132, 19, 87, 0) 80%,
       rgba(132, 19, 87, 0.1) 84%,
       rgba(132, 19, 87, 0.35) 88%,
@@ -360,7 +356,7 @@
   .hero__inner {
     min-height: 0;
     /* The plum starts 20% lower than before, as the client asked. */
-    padding-block: 132vw 32px;
+    padding-block: 122vw 32px;
     align-items: stretch;
   }
   .hero__content {
@@ -400,7 +396,7 @@
     padding-inline: 18px 0;
   }
   .hero__media {
-    top: 10vw;
+    top: 0;
     bottom: auto;
     width: 100%;
     height: auto;
@@ -411,10 +407,6 @@
   .hero__media::after {
     background: linear-gradient(
       180deg,
-      rgba(132, 19, 87, 1) 0%,
-      rgba(132, 19, 87, 0.55) 2.5%,
-      rgba(132, 19, 87, 0.15) 5%,
-      rgba(132, 19, 87, 0) 7.5%,
       rgba(132, 19, 87, 0) 76%,
       rgba(132, 19, 87, 0.03) 78.2%,
       rgba(132, 19, 87, 0.1) 80.4%,
