@@ -90,10 +90,16 @@ test.describe('Home page', () => {
   test('sections follow the client-approved order', async ({ page }) => {
     await page.goto('/');
     const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
-    expect(ids).toEqual(['top', 'results', 'services', 'about', 'process', 'faq', 'booking']);
-    // 3.1: no reviews section until there are real reviews.
-    await expect(page.locator('#reviews')).toHaveCount(0);
-    await expect(page.locator('a[href="#reviews"]')).toHaveCount(0);
+    expect(ids).toEqual([
+      'top',
+      'results',
+      'reviews',
+      'services',
+      'about',
+      'process',
+      'faq',
+      'booking',
+    ]);
     await expect(page.locator('#about h2')).toHaveText('Коя съм аз и защо да ми се довериш');
   });
 
@@ -205,7 +211,7 @@ test.describe('Home page', () => {
     await expect(
       page.locator('main .section-lead, .booking__lead, .about__text, .pricelist__text'),
     ).toHaveCount(0);
-    for (const id of ['results', 'services', 'about', 'process', 'faq', 'booking']) {
+    for (const id of ['results', 'reviews', 'services', 'about', 'process', 'faq', 'booking']) {
       await expect(page.locator(`#${id} h2`)).toHaveCount(1);
     }
     await expect(page.locator('#about .credentials strong')).toHaveText([

@@ -10,6 +10,7 @@ import {
   sitemapXml,
 } from './src/lib/seo.ts';
 import { fillContactMarkers } from './src/lib/contacts.ts';
+import { renderReviewsSection } from './src/lib/reviews.ts';
 
 /** Generates robots.txt and sitemap.xml (indexable pages only) with the configured public URL. */
 function seoFiles(siteUrl: string): Plugin {
@@ -75,6 +76,17 @@ function seoHead(siteUrl: string, verification: string): Plugin {
 }
 
 /** Puts the studio contacts from src/lib/contacts.ts into the HTML pages (dev and build). */
+/** Puts the Google reviews section in place of the <!-- __REVIEWS_SECTION__ --> marker. */
+function reviewsHtml(): Plugin {
+  return {
+    name: 'reviews-html',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html) => html.replace('<!-- __REVIEWS_SECTION__ -->', renderReviewsSection()),
+    },
+  };
+}
+
 function contactHtml(): Plugin {
   return {
     name: 'contact-html',
@@ -127,6 +139,7 @@ export default defineConfig(({ mode }) => {
     base,
     plugins: [
       contactHtml(),
+      reviewsHtml(),
       seoFiles(siteUrl),
       seoHead(
         siteUrl,
