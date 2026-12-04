@@ -1,6 +1,8 @@
 /**
  * Before/after carousel on the home page: a CSS scroll-snap track (swipe, trackpad, keyboard via
  * the links inside) plus "previous / next" buttons and a "3 / 9" counter.
+ * The buttons loop: "previous" on the first photo jumps to the last one and "next" on the last
+ * jumps back to the first, so neither is ever disabled.
  * Without JavaScript the track still scrolls; the buttons simply do nothing.
  */
 export function initBaCarousel(root: Document = document): void {
@@ -21,15 +23,18 @@ export function initBaCarousel(root: Document = document): void {
     const index = () => Math.round(track.scrollLeft / (step() || 1));
 
     const update = () => {
-      const max = track.scrollWidth - track.clientWidth;
-      prev.disabled = track.scrollLeft <= 2;
-      next.disabled = track.scrollLeft >= max - 2;
       if (count) count.textContent = `${Math.min(index() + 1, slides.length)} / ${slides.length}`;
     };
 
     const go = (dir: 1 | -1) => {
       const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      track.scrollBy({ left: dir * step(), behavior: smooth ? 'smooth' : 'auto' });
+      const behavior: ScrollBehavior = smooth ? 'smooth' : 'auto';
+      const max = track.scrollWidth - track.clientWidth;
+      // "at the start/end" = less than half a photo away (also while a smooth scroll is settling)
+      const half = step() / 2;
+      if (dir === 1 && track.scrollLeft >= max - half) track.scrollTo({ left: 0, behavior });
+      else if (dir === -1 && track.scrollLeft < half) track.scrollTo({ left: max, behavior });
+      else track.scrollBy({ left: dir * step(), behavior });
     };
     prev.addEventListener('click', () => go(-1));
     next.addEventListener('click', () => go(1));

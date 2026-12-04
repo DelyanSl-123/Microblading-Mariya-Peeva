@@ -575,7 +575,7 @@
     color 0.2s ease,
     border-color 0.2s ease;
 }
-.ba-carousel__btn:hover:not(:disabled) {
+.ba-carousel__btn:hover {
   border-color: var(--primary);
   background: var(--primary);
   color: var(--on-primary);
@@ -583,10 +583,6 @@
 .ba-carousel__btn:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
-}
-.ba-carousel__btn:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 .ba-carousel__count {
   min-width: 4.5em;
