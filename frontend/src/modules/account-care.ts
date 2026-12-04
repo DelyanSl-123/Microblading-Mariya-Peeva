@@ -62,7 +62,7 @@ export function reminderView(r: CareReminder, now: Date = new Date()): ReminderV
         kind: r.kind,
         eyebrow: 'Напомняне за корекция',
         title: `Корекцията ти е между ${niceDate(r.from, now)} и ${niceDate(r.to, now)}`,
-        text: `След ${serviceName(r.procedure.service).toLowerCase()} на ${day(r.procedure.starts_at)} една корекция е включена в цената. Запази час отсега – удобните дати се заемат бързо.`,
+        text: `След ${serviceName(r.procedure.service).toLowerCase()} на ${day(r.procedure.starts_at)} идва време за ретуш (корекция). Запази час отсега – удобните дати се заемат бързо.`,
         cta: correction,
       };
     case 'correction-due':
@@ -70,7 +70,7 @@ export function reminderView(r: CareReminder, now: Date = new Date()): ReminderV
         kind: r.kind,
         eyebrow: 'Напомняне за корекция',
         title: 'Време е за корекция',
-        text: `Препоръчителният период е до ${niceDate(r.to, now)} (4–6 седмици след процедурата на ${day(r.procedure.starts_at)}). Корекцията е включена в цената.`,
+        text: `Препоръчителният период е до ${niceDate(r.to, now)} (4–6 седмици след процедурата на ${day(r.procedure.starts_at)}).`,
         cta: correction,
       };
     case 'correction-late':

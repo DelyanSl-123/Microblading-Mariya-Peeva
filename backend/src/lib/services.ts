@@ -1,6 +1,6 @@
 /**
  * Services offered by the studio. Prices (EUR, VAT included) come from the studio's own price
- * list (2026-12-04): PhiBrows микроблейдинг 249 €, ламиниране + боядисване на мигли 59 €,
+ * list (2026-12-04): PhiBrows микроблейдинг 249 €, ламиниране + боядисване на мигли 59 €, ретуш 79 €,
  * годишна поддръжка 169 €.
  * The ids must match the <option value> list in frontend/index.html (checked by a contract test).
  */
@@ -27,8 +27,8 @@ export const SERVICES: readonly Service[] = [
     durationMinutes: 60,
     priceFromEur: 59,
   },
-  // Included in the price of a procedure (4–6 weeks after it).
-  { id: 'correction', name: 'Корекция', category: 'other', durationMinutes: 90, priceFromEur: 0 },
+  // Ретуш (корекция) up to 8 weeks after a procedure – a paid service (studio price list).
+  { id: 'correction', name: 'Корекция', category: 'other', durationMinutes: 90, priceFromEur: 79 },
   {
     id: 'refresh',
     name: 'Годишно освежаване',

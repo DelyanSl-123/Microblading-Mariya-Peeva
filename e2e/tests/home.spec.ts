@@ -233,9 +233,16 @@ test.describe('Home page', () => {
     await expect(page.locator('#bf-service option:not([value=""])')).toHaveText([
       'Вежди – микроблейдинг',
       'Ламиниране на мигли',
-      'Корекция на вежди (включена в цената)',
+      'Ретуш на вежди (до 8 седмици след процедура)',
       'Годишно освежаване на вежди',
     ]);
+    // the retouch (correction) is paid – 79 € – so nothing promises it for free
+    expect(await page.content()).not.toMatch(
+      /[Кк]орекция[^<]{0,20}включена в цената|включена корекция/,
+    );
+    await expect(page.locator('#faq')).toContainText(
+      'Ретушът до 8 седмици след процедурата е 79 €',
+    );
   });
 
   test('result and service photos load', async ({ page }) => {
