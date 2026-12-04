@@ -59,13 +59,16 @@ export function initContactFab(root: Document = document): void {
   }
   if (heroActions) {
     const buttons = [...heroActions.querySelectorAll<HTMLElement>('a, button')];
-    const gap = 8;
+    const gap = 0; // only a real overlap counts; a near miss keeps the button visible
     const check = (): void => {
-      // offset* ignore the hide animation's transform, so the check does not flicker.
-      const left = fab.offsetLeft - gap;
-      const top = fab.offsetTop - gap;
-      const right = fab.offsetLeft + fab.offsetWidth + gap;
-      const bottom = fab.offsetTop + fab.offsetHeight + gap;
+      // The visible round button, not the whole (taller) wrapper. offset* ignore the hide
+      // animation's transform, so the check does not flicker.
+      const x = fab.offsetLeft + toggle.offsetLeft;
+      const y = fab.offsetTop + toggle.offsetTop;
+      const left = x - gap;
+      const top = y - gap;
+      const right = x + toggle.offsetWidth + gap;
+      const bottom = y + toggle.offsetHeight + gap;
       const overlaps = buttons.some((b) => {
         const r = b.getBoundingClientRect();
         return r.right > left && r.left < right && r.bottom > top && r.top < bottom;
@@ -82,6 +85,12 @@ export function initContactFab(root: Document = document): void {
     };
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
+    // Fonts and the fitted headline can move the buttons after the first check: re-check
+    // whenever the hero text block changes size.
+    window.addEventListener('load', schedule);
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(schedule).observe(heroActions.parentElement ?? heroActions);
+    }
     check();
   }
 }
