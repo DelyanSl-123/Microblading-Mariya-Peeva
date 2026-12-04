@@ -160,16 +160,17 @@
 .hero__content {
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  max-width: min(600px, 50%);
+  /* More breathing room for the slogan, buttons and facts (client's request). */
+  gap: 44px;
+  max-width: min(660px, 50%);
 }
 .hero__title {
   font-family: var(--font-hero);
   font-weight: 400;
   font-size: clamp(1.5rem, 3.6vw, 3.4rem);
   /* Sized to the hero width so each of the two lines always fits. */
-  font-size: clamp(1.5rem, 4.5cqi, 3.4rem);
-  line-height: 1.12;
+  font-size: clamp(1.5rem, 5cqi, 3.9rem);
+  line-height: 1.14;
   color: #fff;
   text-wrap: balance;
   text-shadow: 0 2px 18px rgba(40, 0, 25, 0.25);
@@ -194,16 +195,18 @@
 }
 .hero__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  flex-wrap: nowrap;
+  gap: 18px;
 }
 .hero__btn {
   /* Longer buttons (client's request). */
-  min-width: 210px;
-  min-height: 48px;
-  padding-inline: 36px;
+  /* Up to 240px each; they shrink together on narrower screens to stay on one row. */
+  flex: 0 1 240px;
+  min-width: 0;
+  min-height: 58px;
+  padding-inline: 32px;
   color: #fff;
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   white-space: normal;
@@ -261,7 +264,7 @@
   display: grid;
   grid-template-columns: auto auto;
   justify-content: start;
-  margin: 8px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -270,20 +273,37 @@
   flex-direction: column;
   justify-content: center;
   gap: 4px;
-  padding-inline: 0 28px;
+  padding-inline: 0 36px;
 }
 .hero__fact + .hero__fact {
-  padding-inline: 28px 0;
+  padding-inline: 36px 0;
   border-left: 1px solid rgba(255, 255, 255, 0.45);
+}
+/* "1-во място" with the HairStrokes Bulgaria award logo next to it (client's request). */
+.hero__fact--award {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+.hero__fact-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hero__award {
+  display: block;
+  width: auto;
+  height: 80px;
+  filter: drop-shadow(0 4px 10px rgba(40, 0, 25, 0.35));
 }
 .hero__fact strong {
   font-family: var(--font-hero);
   font-weight: 400;
-  font-size: 1.625rem;
+  font-size: 1.875rem;
   line-height: 1.15;
 }
 .hero__fact span {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   color: rgba(255, 255, 255, 0.88);
 }
 .hero__media {
@@ -291,20 +311,47 @@
   /* The photo itself now has a little room above the head (zoomed-in crop). */
   top: 0;
   right: 0;
-  /* As tall as the photo itself, so the bottom fade sits on the photo's own edge. */
-  width: min(44%, 600px);
+  bottom: 0;
+  /* Right half of the hero, so the blend into the plum sits in the middle of the
+     screen (client's request). The photo covers it, anchored at the top. */
+  width: min(50%, 820px);
   z-index: -1;
   pointer-events: none;
 }
 .hero__media picture {
   display: block;
+  height: 100%;
 }
 .hero__media img {
-  /* Real proportions, no zoom: the photo is only scaled down to the column width and
-     starts at the top, so the hair touches the top edge. */
+  /* Fills the right half; anchored at the top so the head is never cut. */
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+/* Small tablets / narrow laptops: keep the roomier look but let labels and facts fit. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .hero__btn {
+    padding-inline: 16px;
+    font-size: 0.9375rem;
+    letter-spacing: 0.06em;
+  }
+  .hero__fact {
+    padding-inline: 0 20px;
+  }
+  .hero__fact + .hero__fact {
+    padding-inline: 20px 0;
+  }
+  .hero__fact strong {
+    font-size: 1.5rem;
+  }
+  .hero__fact span {
+    font-size: 0.875rem;
+  }
+  .hero__award {
+    height: 64px;
+  }
 }
 /* The photo fades into the plum on its left and bottom edges. */
 .hero__media::after {
@@ -369,6 +416,7 @@
     font-size: 9cqi;
   }
   .hero__actions {
+    flex-wrap: wrap;
     max-width: none;
     gap: 12px;
     justify-content: center;
@@ -389,6 +437,12 @@
   .hero__fact span {
     font-size: 0.8125rem;
   }
+  .hero__fact--award {
+    gap: 10px;
+  }
+  .hero__award {
+    height: 56px;
+  }
   .hero__fact {
     padding-inline: 0 18px;
   }
@@ -401,6 +455,7 @@
     width: 100%;
     height: auto;
   }
+  .hero__media picture,
   .hero__media img {
     height: auto;
   }

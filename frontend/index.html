@@ -54,7 +54,7 @@
       type="image/avif"
       href="/images/hero-maria-snake2-934.avif"
       imagesrcset="/images/hero-maria-snake2-561.avif 561w, /images/hero-maria-snake2-934.avif 934w"
-      imagesizes="(max-width: 767px) 100vw, 600px"
+      imagesizes="(max-width: 767px) 100vw, min(50vw, 820px)"
       fetchpriority="high"
     />
 
@@ -217,11 +217,34 @@
               <a class="btn hero__btn hero__btn--glass" href="#services">Процедури</a>
             </div>
             <ul class="hero__facts">
-              <li class="hero__fact"><strong>4 години опит</strong></li>
-              <li class="hero__fact">
-                <strong>1-во място</strong>
-                <span>Hairstrokes България 2026</span>
+              <li class="hero__fact hero__fact--award">
+                <picture>
+                  <source
+                    type="image/avif"
+                    srcset="
+                      /images/award-hairstrokes-flat-80.avif  1x,
+                      /images/award-hairstrokes-flat-160.avif 2x
+                    "
+                  />
+                  <img
+                    class="hero__award"
+                    src="/images/award-hairstrokes-flat-80.webp"
+                    srcset="
+                      /images/award-hairstrokes-flat-80.webp  1x,
+                      /images/award-hairstrokes-flat-160.webp 2x
+                    "
+                    width="71"
+                    height="80"
+                    alt="Отличие: 1-во място, HairStrokes Bulgaria 2026"
+                    decoding="async"
+                  />
+                </picture>
+                <span class="hero__fact-text">
+                  <strong>1-во място</strong>
+                  <span>Hairstrokes България 2026</span>
+                </span>
               </li>
+              <li class="hero__fact"><strong>4 години опит</strong></li>
             </ul>
           </div>
         </div>
@@ -234,7 +257,7 @@
                 /images/hero-maria-snake2-561.avif 561w,
                 /images/hero-maria-snake2-934.avif 934w
               "
-              sizes="(max-width: 767px) 100vw, 600px"
+              sizes="(max-width: 767px) 100vw, min(50vw, 820px)"
             />
             <img
               src="/images/hero-maria-snake2-934.webp"
@@ -242,7 +265,7 @@
                 /images/hero-maria-snake2-561.webp 561w,
                 /images/hero-maria-snake2-934.webp 934w
               "
-              sizes="(max-width: 767px) 100vw, 600px"
+              sizes="(max-width: 767px) 100vw, min(50vw, 820px)"
               width="934"
               height="1167"
               alt="Мария Пеева – мастер по перманентен грим"

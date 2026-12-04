@@ -194,9 +194,15 @@ test.describe('Home page', () => {
     await expect(links.nth(1)).toHaveAttribute('href', '#services');
     await expect(hero.locator('.hero__title em')).toHaveCSS('font-style', 'normal');
     await expect(hero.locator('.hero__fact')).toHaveText([
-      '4 години опит',
       /1-во място\s*Hairstrokes България 2026/,
+      '4 години опит',
     ]);
+    // The award logo sits next to "1-во място" and loads.
+    const award = hero.locator('.hero__fact--award img.hero__award');
+    await expect(award).toHaveAttribute('alt', /HairStrokes Bulgaria/);
+    await expect
+      .poll(() => award.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
+      .toBeGreaterThan(0);
     for (const link of await links.all()) {
       const box = await link.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
