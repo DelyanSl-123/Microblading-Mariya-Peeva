@@ -217,11 +217,34 @@
               <a class="btn hero__btn hero__btn--glass" href="#services">Процедури</a>
             </div>
             <ul class="hero__facts">
-              <li class="hero__fact"><strong>4 години опит</strong></li>
-              <li class="hero__fact">
-                <strong>1-во място</strong>
-                <span>Hairstrokes България 2026</span>
+              <li class="hero__fact hero__fact--award">
+                <picture>
+                  <source
+                    type="image/avif"
+                    srcset="
+                      /images/award-hairstrokes-80.avif  1x,
+                      /images/award-hairstrokes-160.avif 2x
+                    "
+                  />
+                  <img
+                    class="hero__award"
+                    src="/images/award-hairstrokes-80.webp"
+                    srcset="
+                      /images/award-hairstrokes-80.webp  1x,
+                      /images/award-hairstrokes-160.webp 2x
+                    "
+                    width="67"
+                    height="80"
+                    alt="Отличие: 1-во място, HairStrokes Bulgaria"
+                    decoding="async"
+                  />
+                </picture>
+                <span class="hero__fact-text">
+                  <strong>1-во място</strong>
+                  <span>Hairstrokes България 2026</span>
+                </span>
               </li>
+              <li class="hero__fact"><strong>4 години опит</strong></li>
             </ul>
           </div>
         </div>

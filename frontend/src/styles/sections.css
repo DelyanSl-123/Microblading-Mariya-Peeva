@@ -279,6 +279,23 @@
   padding-inline: 36px 0;
   border-left: 1px solid rgba(255, 255, 255, 0.45);
 }
+/* "1-во място" with the HairStrokes Bulgaria award logo next to it (client's request). */
+.hero__fact--award {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+.hero__fact-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hero__award {
+  display: block;
+  width: auto;
+  height: 80px;
+  filter: drop-shadow(0 4px 10px rgba(40, 0, 25, 0.35));
+}
 .hero__fact strong {
   font-family: var(--font-hero);
   font-weight: 400;
@@ -331,6 +348,9 @@
   }
   .hero__fact span {
     font-size: 0.875rem;
+  }
+  .hero__award {
+    height: 64px;
   }
 }
 /* The photo fades into the plum on its left and bottom edges. */
@@ -416,6 +436,12 @@
   }
   .hero__fact span {
     font-size: 0.8125rem;
+  }
+  .hero__fact--award {
+    gap: 10px;
+  }
+  .hero__award {
+    height: 56px;
   }
   .hero__fact {
     padding-inline: 0 18px;
