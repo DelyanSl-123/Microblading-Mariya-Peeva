@@ -288,8 +288,8 @@
 }
 .hero__media {
   position: absolute;
-  /* Lowered so the whole head shows with plum above it (client's request). */
-  top: 56px;
+  /* The photo itself now has a little room above the head (zoomed-in crop). */
+  top: 0;
   right: 0;
   /* As tall as the photo itself, so the bottom fade sits on the photo's own edge. */
   width: min(44%, 600px);
@@ -360,7 +360,7 @@
   .hero__inner {
     min-height: 0;
     /* The plum starts 20% lower than before, as the client asked. */
-    padding-block: 132vw 32px;
+    padding-block: 122vw 32px;
     align-items: stretch;
   }
   .hero__content {
@@ -400,7 +400,7 @@
     padding-inline: 18px 0;
   }
   .hero__media {
-    top: 10vw;
+    top: 0;
     bottom: auto;
     width: 100%;
     height: auto;
