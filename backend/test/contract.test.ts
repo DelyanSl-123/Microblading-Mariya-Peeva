@@ -18,7 +18,7 @@ describe('frontend ↔ backend contract', () => {
     expect(values).toEqual(SERVICE_IDS);
   });
 
-  it('the price list shows the same prices as the API (placeholders)', () => {
+  it('the price list shows the same prices as the API', () => {
     for (const s of SERVICES.filter((x) => x.priceFromEur > 0))
       expect(html).toContain(`${s.priceFromEur} €`);
   });
