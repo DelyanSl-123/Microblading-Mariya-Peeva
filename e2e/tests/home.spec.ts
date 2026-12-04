@@ -193,11 +193,15 @@ test.describe('Home page', () => {
     await expect(links.nth(0)).toHaveAttribute('href', '#booking');
     await expect(links.nth(1)).toHaveAttribute('href', '#services');
     await expect(hero.locator('.hero__title em')).toHaveCSS('font-style', 'normal');
-    await expect(hero.locator('.hero__fact')).toHaveText([
-      /1-во място\s*Hairstrokes България 2026/,
-      '4 години опит',
-    ]);
-    // The award logo sits next to "1-во място" and loads.
+    await expect(hero.locator('.hero__fact')).toHaveText([/^\s*$/, /^\s*4\s+години опит\s*$/]);
+    // The divider between the facts lines up with the gap between the two buttons.
+    const [gapCentre, divider] = await hero.evaluate((el) => {
+      const [a, b] = [...el.querySelectorAll('.hero__btn')].map((x) => x.getBoundingClientRect());
+      const second = el.querySelectorAll('.hero__fact')[1].getBoundingClientRect();
+      return [(a.right + b.left) / 2, second.left];
+    });
+    expect(Math.abs(gapCentre - divider)).toBeLessThan(2);
+    // Only the award logo stands for 1st place (no text next to it), and it loads.
     const award = hero.locator('.hero__fact--award img.hero__award');
     await expect(award).toHaveAttribute('alt', /HairStrokes Bulgaria/);
     await expect
