@@ -115,7 +115,22 @@ test.describe('Mobile only', () => {
     await expect(table).toBeHidden();
     await page.getByRole('button', { name: 'Пълен ценоразпис' }).click();
     await expect(table).toBeVisible();
-    await expect(table).toContainText('190 €');
+    // the studio's real price list, in three groups, prices with VAT
+    await expect(table.locator('.pricelist__group th')).toHaveText([
+      'Перманентен грим',
+      'Процедури за мигли',
+      'Nano Removal',
+    ]);
+    await expect(table.locator('tbody tr:not(.pricelist__group)')).toHaveCount(14);
+    await expect(table.getByRole('row', { name: /PhiBrows микроблейдинг/ })).toContainText('249 €');
+    await expect(table.getByRole('row', { name: /Ламиниране \+ боядисване/ })).toContainText(
+      '59 €',
+    );
+    await expect(table.getByRole('row', { name: /Татуировка от 10 до 20 см/ })).toContainText(
+      '89–139 €',
+    );
+    await expect(page.locator('#prices')).toContainText('Всички цени са с включено ДДС.');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 
   test('sticky bar shows the next free slot and preselects it', async ({ page }) => {

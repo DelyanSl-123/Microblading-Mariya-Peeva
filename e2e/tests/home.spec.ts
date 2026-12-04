@@ -200,7 +200,14 @@ test.describe('Home page', () => {
         expect(lines).toBe(1);
       }
     }
-    await expect(page.locator('#results .eyebrow')).toHaveCount(0);
+    // sections show only their titles: no small labels above them and no intro texts
+    await expect(page.locator('main .eyebrow')).toHaveCount(0);
+    await expect(
+      page.locator('main .section-lead, .booking__lead, .about__text, .pricelist__text'),
+    ).toHaveCount(0);
+    for (const id of ['results', 'services', 'about', 'process', 'faq', 'booking']) {
+      await expect(page.locator(`#${id} h2`)).toHaveCount(1);
+    }
     await expect(page.locator('#about .credentials strong')).toHaveText([
       'Индивидуален подход',
       'Планиране преди процедура',

@@ -1,6 +1,7 @@
 /**
- * Services offered by the studio. Prices are PLACEHOLDERS (in EUR) taken from the
- * Figma design and must be confirmed by the studio before going live.
+ * Services offered by the studio. Prices (EUR, VAT included) come from the studio's own price
+ * list (2026-12-04): PhiBrows микроблейдинг 249 €, ламиниране + боядисване на мигли 59 €,
+ * годишна поддръжка 169 €.
  * The ids must match the <option value> list in frontend/index.html (checked by a contract test).
  */
 export interface Service {
@@ -17,14 +18,14 @@ export const SERVICES: readonly Service[] = [
     name: 'Микроблейдинг на вежди',
     category: 'brows',
     durationMinutes: 150,
-    priceFromEur: 190,
+    priceFromEur: 249,
   },
   {
     id: 'lash-lamination',
     name: 'Ламиниране на мигли',
     category: 'eyes',
     durationMinutes: 60,
-    priceFromEur: 50,
+    priceFromEur: 59,
   },
   // Included in the price of a procedure (4–6 weeks after it).
   { id: 'correction', name: 'Корекция', category: 'other', durationMinutes: 90, priceFromEur: 0 },
@@ -33,7 +34,7 @@ export const SERVICES: readonly Service[] = [
     name: 'Годишно освежаване',
     category: 'other',
     durationMinutes: 90,
-    priceFromEur: 90,
+    priceFromEur: 169,
   },
 ] as const;
 

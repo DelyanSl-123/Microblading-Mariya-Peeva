@@ -821,15 +821,13 @@
   font-size: clamp(1.75rem, 1.5rem + 0.8vw, 2.125rem);
   line-height: 1.05;
 }
-.pricelist__text {
-  font-size: 0.9375rem;
-  color: var(--muted);
-  margin-bottom: 14px;
+.pricelist__body {
+  flex: 1;
+  min-width: 0;
 }
 .pricelist__table {
-  flex: 1;
+  width: 100%;
   border-collapse: collapse;
-  align-self: flex-start;
 }
 .pricelist__table tr {
   border-bottom: 1px dashed var(--line-2);
@@ -843,12 +841,28 @@
 .pricelist__table th {
   font-size: 1.0625rem;
 }
-.pricelist__note {
-  padding-inline: 14px !important;
-  text-align: right !important;
+.pricelist__table th[scope='row'] {
+  padding-right: 16px;
+}
+/* group heading: "Перманентен грим", "Процедури за мигли", "Nano Removal" */
+.pricelist__table .pricelist__group {
+  border-bottom: 1px solid var(--line-2);
+}
+.pricelist__table .pricelist__group th {
+  padding: 32px 0 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.pricelist__table tbody:first-of-type .pricelist__group th {
+  padding-top: 0;
+}
+.pricelist__vat {
+  margin-top: 20px;
   font-size: var(--fs-small);
   color: var(--muted);
-  white-space: nowrap;
 }
 .pricelist__price {
   width: 1%;
@@ -880,9 +894,6 @@
   }
   .pricelist__table th {
     font-size: 1rem;
-  }
-  .pricelist__note {
-    display: none;
   }
   .pricelist__price {
     font-size: 1.125rem;
