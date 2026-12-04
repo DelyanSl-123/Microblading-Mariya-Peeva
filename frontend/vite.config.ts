@@ -151,7 +151,6 @@ export default defineConfig(({ mode }) => {
           terms: resolve(import.meta.dirname, 'terms.html'),
           cookies: resolve(import.meta.dirname, 'cookies.html'),
           procedures: resolve(import.meta.dirname, 'procedures.html'),
-          gallery: resolve(import.meta.dirname, 'gallery.html'),
           notFound: resolve(import.meta.dirname, '404.html'),
           login: resolve(import.meta.dirname, 'login.html'),
           register: resolve(import.meta.dirname, 'register.html'),
