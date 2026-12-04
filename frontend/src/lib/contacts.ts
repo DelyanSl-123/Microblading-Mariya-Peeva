@@ -93,7 +93,7 @@ export function fillContactMarkers(html: string, c: StudioContacts = CONTACTS): 
   };
   const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return html.replace(/__(?:CONTACT|LEGAL)_[A-Z0-9]+__/g, (m) =>
+  return html.replace(/__(?:CONTACT|LEGAL)_[A-Z0-9]+(?:_[A-Z0-9]+)*__/g, (m) =>
     m in values ? esc(values[m]!) : m,
   );
 }

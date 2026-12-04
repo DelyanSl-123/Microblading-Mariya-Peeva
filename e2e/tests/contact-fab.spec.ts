@@ -38,18 +38,28 @@ test.describe('Quick contact button', () => {
   }) => {
     await page.goto('/');
     const profile = 'https://www.instagram.com/mariyapeeva_browartist';
-    const btn = page.locator('#contact').getByRole('link', { name: /Instagram/ });
-    await expect(btn).toHaveAttribute('href', profile);
-    await expect(btn).toHaveAttribute('target', '_blank');
-    await expect(btn).toHaveAttribute('rel', /noopener/);
-    // last item of the contacts block and below the address
-    expect(await btn.evaluate((el) => el === el.parentElement?.lastElementChild)).toBe(true);
-    await btn.scrollIntoViewIfNeeded();
+    const rows = page.locator('#contact .contacts > li');
+    const row = rows.last();
+    // last contact row, built like the others: round icon, label and value
+    await expect(row.locator('.contacts__icon svg')).toHaveCount(1);
+    await expect(row.locator('.contacts__label')).toHaveText('Instagram');
+    const link = row.getByRole('link', { name: /mariyapeeva_browartist/ });
+    await expect(link).toHaveAttribute('href', profile);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', /noopener/);
+    await row.scrollIntoViewIfNeeded();
     const address = page.locator('#contact .contacts li', { hasText: 'Адрес' });
     const a = await address.boundingBox();
-    const b = await btn.boundingBox();
-    expect(b!.y).toBeGreaterThan(a!.y + a!.height);
-    expect(b!.height).toBeGreaterThanOrEqual(44);
+    const r = await row.boundingBox();
+    expect(r!.y).toBeGreaterThan(a!.y + a!.height);
+    expect(r!.height).toBeGreaterThanOrEqual(44);
+    // the whole row is the tap target
+    await expect(row.locator('.contacts__icon')).toBeVisible();
+    const hit = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x!, y!)?.closest('a')?.getAttribute('href'),
+      [r!.x + 10, r!.y + r!.height / 2],
+    );
+    expect(hit).toBe(profile);
     // every Instagram link on the page points at the studio's account
     const hrefs = await page
       .locator('a[href*="instagram.com"]')
