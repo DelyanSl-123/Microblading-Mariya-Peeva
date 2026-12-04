@@ -498,6 +498,15 @@
     margin-bottom: 28px;
   }
 }
+/* a heading on its own, centred over the section */
+.section-head.section-head--center {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.section-head--center .section-title {
+  margin-inline: auto;
+}
 
 /* ================= Results (before/after) ================= */
 /* Real client photos (each one already shows "before" and "after"), each shown whole inside the

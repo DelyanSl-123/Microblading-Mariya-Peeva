@@ -26,7 +26,13 @@ test.describe('Results gallery', () => {
     await page.goto('/');
     const next = await page.locator('#top').evaluate((hero) => hero.nextElementSibling?.id ?? null);
     expect(next).toBe('results');
-    await expect(page.locator('#results-title')).toHaveText('Реални резултати');
+    const title = page.locator('#results-title');
+    await expect(title).toHaveText('Реални резултати');
+    expect(await title.evaluate((el) => getComputedStyle(el).textAlign)).toBe('center');
+    // the heading sits in the middle of the section
+    const tb = (await title.boundingBox())!;
+    const sb = (await page.locator('#results .container').boundingBox())!;
+    expect(Math.abs(tb.x + tb.width / 2 - (sb.x + sb.width / 2))).toBeLessThan(2);
     await expect(page.locator('#results .section-lead')).toHaveCount(0);
     await expect(page.locator('.site-nav__list a[href="#results"]')).toHaveText('Преди/след');
 

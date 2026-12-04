@@ -146,7 +146,7 @@ test.describe('Home page', () => {
         expect(lines).toBe(1);
       }
     }
-    await expect(page.locator('#results .eyebrow')).toHaveText('Преди и след');
+    await expect(page.locator('#results .eyebrow')).toHaveCount(0);
     await expect(page.locator('#about .credentials strong')).toHaveText([
       'Индивидуален подход',
       'Планиране преди процедура',
