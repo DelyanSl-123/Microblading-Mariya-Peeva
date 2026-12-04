@@ -24,7 +24,6 @@ import { initBaCarousel } from './modules/ba-carousel.ts';
 import { initPricelist } from './modules/pricelist.ts';
 import { initBooking } from './modules/booking.ts';
 import { initStickyCta } from './modules/sticky.ts';
-import { initContactFab } from './modules/contact-fab.ts';
 import { initFitTitle } from './modules/fit-title.ts';
 import { initAccountLink } from './modules/account-link.ts';
 import { initExperience } from './modules/experience.ts';
@@ -36,7 +35,6 @@ initBaCarousel();
 initPricelist();
 const booking = initBooking();
 initStickyCta(booking);
-initContactFab();
 initExperience();
 initFitTitle();
 
