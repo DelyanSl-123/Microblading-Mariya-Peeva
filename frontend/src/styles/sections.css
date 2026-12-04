@@ -91,7 +91,8 @@
   transform: translateY(-6px) rotate(-45deg);
 }
 
-@media (max-width: 1279px) {
+/* the menu has five links, so the phone number only shows on wide screens */
+@media (max-width: 1365px) {
   .site-header__phone {
     display: none;
   }

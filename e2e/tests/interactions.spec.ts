@@ -34,7 +34,7 @@ test.describe('Results gallery', () => {
     const sb = (await page.locator('#results .container').boundingBox())!;
     expect(Math.abs(tb.x + tb.width / 2 - (sb.x + sb.width / 2))).toBeLessThan(2);
     await expect(page.locator('#results .section-lead')).toHaveCount(0);
-    await expect(page.locator('.site-nav__list a[href="#results"]')).toHaveText('Преди/след');
+    await expect(page.locator('.site-nav__list a[href="#results"]')).toHaveText('Реални резултати');
 
     const track = page.locator('#results-list');
     const photos = track.locator('> li');

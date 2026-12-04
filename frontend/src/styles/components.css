@@ -154,6 +154,7 @@
 }
 .logo__name {
   font-family: var(--font-serif);
+  white-space: nowrap;
   font-size: clamp(1.25rem, 1.1rem + 0.4vw, 1.5625rem);
   color: var(--ink);
 }

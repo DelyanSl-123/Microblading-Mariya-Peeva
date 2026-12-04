@@ -134,8 +134,22 @@ test.describe('Home page', () => {
     await page.goto('/');
     // The old stats row stays removed; the hero now has the client's own facts row.
     await expect(page.locator('.hero__stats, .stat__value')).toHaveCount(0);
-    // Top menu: only three items, each on a single line.
-    await expect(page.locator('.site-nav__list a')).toHaveText(['Услуги', 'Цени', 'Преди/след']);
+    // Top menu = the site's sections in page order, the same as the footer menu; one line each.
+    const menu = ['Реални резултати', 'Услуги', 'Цени', 'За мен', 'Контакти'];
+    await expect(page.locator('.site-nav__list a')).toHaveText(menu);
+    await expect(page.locator('.site-footer__nav a')).toHaveText(menu);
+    for (const link of await page.locator('.site-nav__list a').all()) {
+      const id = (await link.getAttribute('href'))!.slice(1);
+      await expect(page.locator(`#${id}`)).toHaveCount(1);
+    }
+    // header never overflows and the logo stays on one line
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    const logoLines = await page
+      .locator('.site-header .logo__name')
+      .evaluate((el) =>
+        Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+      );
+    expect(logoLines).toBe(1);
     if ((page.viewportSize()?.width ?? 0) >= 1100) {
       for (const link of await page.locator('.site-nav__list a').all()) {
         const lines = await link.evaluate((el) => {
