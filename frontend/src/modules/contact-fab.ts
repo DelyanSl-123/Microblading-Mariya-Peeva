@@ -58,7 +58,11 @@ export function initContactFab(root: Document = document): void {
     ).observe(booking);
   }
   if (heroActions) {
-    const buttons = [...heroActions.querySelectorAll<HTMLElement>('a, button')];
+    // The hero buttons plus anything else it must not hide (the award / years facts).
+    const buttons = [
+      ...heroActions.querySelectorAll<HTMLElement>('a, button'),
+      ...root.querySelectorAll<HTMLElement>('[data-fab-avoid]'),
+    ];
     const gap = 0; // only a real overlap counts; a near miss keeps the button visible
     const check = (): void => {
       // The visible round button, not the whole (taller) wrapper. offset* ignore the hide

@@ -1,4 +1,21 @@
+import type { Page } from '@playwright/test';
 import { test, expect, expectNoHorizontalScroll } from './fixtures';
+
+/** Whether the round chat button sits over a hero button or one of the hero facts. */
+const fabCoversHero = (page: Page) =>
+  page.evaluate(() => {
+    const f = document.querySelector<HTMLElement>('.contact-fab')!;
+    const t = f.querySelector<HTMLElement>('[data-contact-fab-toggle]')!;
+    const x = f.offsetLeft + t.offsetLeft;
+    const y = f.offsetTop + t.offsetTop;
+    const targets = document.querySelectorAll('[data-hero-actions] a, [data-fab-avoid]');
+    return [...targets].some((el) => {
+      const r = el.getBoundingClientRect();
+      return (
+        r.right > x && r.left < x + t.offsetWidth && r.bottom > y && r.top < y + t.offsetHeight
+      );
+    });
+  });
 
 test.describe('Home page', () => {
   test('has SEO essentials', async ({ page }) => {
@@ -252,7 +269,8 @@ test.describe('Home page', () => {
     // The floating chat button steps aside while a hero button is right under it, and
     // comes back when the buttons move away.
     const fab = page.locator('.contact-fab');
-    await expect(fab).not.toHaveClass(/is-away/); // not in the way on page load
+    // On page load it only steps aside if something in the hero is really under it.
+    await expect(fab).toHaveClass((await fabCoversHero(page)) ? /is-away/ : /^(?!.*is-away)/);
     // A short screen (in-app browser with toolbars) so the buttons can reach the chat button.
     await page.evaluate(() => {
       document.querySelector<HTMLElement>('.hero__content')!.style.maxWidth = '';
@@ -273,8 +291,29 @@ test.describe('Home page', () => {
     if (overlapsAtFabHeight) await expect(fab).toHaveClass(/is-away/);
     else await expect(fab).not.toHaveClass(/is-away/);
     if (testInfo.project.name === 'mobile') expect(overlapsAtFabHeight).toBe(true); // centred buttons
-    await page.evaluate(() => window.scrollTo(0, 0));
+    // Scrolled past the hero, nothing is under it any more.
+    await page.evaluate(() =>
+      window.scrollTo(
+        0,
+        document.querySelector('.hero')!.getBoundingClientRect().bottom + window.scrollY,
+      ),
+    );
     await expect(fab).not.toHaveClass(/is-away/);
+  });
+
+  test('chat button never covers the award or the years of experience', async ({ page }) => {
+    await page.goto('/');
+    const fab = page.locator('.contact-fab');
+    for (const y of [0, 40, 80, 120]) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await expect
+        .poll(
+          async () =>
+            (await fabCoversHero(page)) ===
+            (await fab.evaluate((el) => el.classList.contains('is-away'))),
+        )
+        .toBe(true);
+    }
   });
 
   test('hero CTA scrolls to the booking form', async ({ page }) => {

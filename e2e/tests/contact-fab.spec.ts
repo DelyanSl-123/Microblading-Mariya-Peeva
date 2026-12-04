@@ -5,9 +5,17 @@ const fab = (page: import('@playwright/test').Page) => page.locator('[data-conta
 const toggle = (page: import('@playwright/test').Page) =>
   page.getByRole('button', { name: 'Бърза връзка' });
 
+/** Opens the home page with the chat button in view. On phones it starts hidden while it
+ * sits over the hero facts, so scroll a little, as a visitor would. */
+const openHome = async (page: import('@playwright/test').Page) => {
+  await page.goto('/');
+  await page.evaluate(() => window.scrollTo(0, 150));
+  await expect(fab(page)).not.toHaveClass(/is-away/);
+};
+
 test.describe('Quick contact button', () => {
   test('opens the four channels with working links', async ({ page }) => {
-    await page.goto('/');
+    await openHome(page);
     await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(fab(page).getByRole('link')).toHaveCount(0); // menu hidden
 
@@ -52,7 +60,7 @@ test.describe('Quick contact button', () => {
   });
 
   test('closes with Escape, a click outside or after choosing a channel', async ({ page }) => {
-    await page.goto('/');
+    await openHome(page);
     await toggle(page).click();
     await page.keyboard.press('Escape');
     await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
@@ -76,7 +84,7 @@ test.describe('Quick contact button', () => {
   });
 
   test('works with the keyboard and closes when focus leaves it', async ({ page }) => {
-    await page.goto('/');
+    await openHome(page);
     await toggle(page).focus();
     await page.keyboard.press('Enter');
     await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
@@ -87,17 +95,16 @@ test.describe('Quick contact button', () => {
   });
 
   test('steps aside over the booking section', async ({ page }) => {
-    await page.goto('/');
-    await expect(fab(page)).not.toHaveClass(/is-away/);
+    await openHome(page);
     await page.locator('#booking').scrollIntoViewIfNeeded();
     await expect(fab(page)).toHaveClass(/is-away/);
     await expect(toggle(page)).toBeHidden();
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => window.scrollTo(0, 150));
     await expect(toggle(page)).toBeVisible();
   });
 
   test('touch targets are at least 44px and nothing leaves the screen', async ({ page }) => {
-    await page.goto('/');
+    await openHome(page);
     await toggle(page).click();
     const vw = page.viewportSize()!.width;
     const boxes = await fab(page)
@@ -130,7 +137,7 @@ test.describe('Quick contact button', () => {
   for (const theme of ['light', 'dark'] as const) {
     test(`open menu has no WCAG 2.1 AA violations (${theme} theme)`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
-      await page.goto('/');
+      await openHome(page);
       await toggle(page).click();
       // The menu fades in (0.2s); check contrast once it is fully shown, not mid-fade.
       await fab(page).evaluate((el) =>
