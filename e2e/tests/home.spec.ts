@@ -134,10 +134,64 @@ test.describe('Home page', () => {
     await page.goto('/');
     // The old stats row stays removed; the hero now has the client's own facts row.
     await expect(page.locator('.hero__stats, .stat__value')).toHaveCount(0);
-    // Top menu: only three items, each on a single line.
-    await expect(page.locator('.site-nav__list a')).toHaveText(['Услуги', 'Цени', 'Преди/след']);
-    if ((page.viewportSize()?.width ?? 0) >= 1100) {
-      for (const link of await page.locator('.site-nav__list a').all()) {
+    // Menu = every section of the page, in page order; the desktop bar shows the main five
+    // (same as the footer), the hamburger menu shows all of them.
+    const all = [
+      'Реални резултати',
+      'Услуги',
+      'Цени',
+      'За мен',
+      'Как протича',
+      'Често задавани въпроси',
+      'Контакти',
+    ];
+    const main = ['Реални резултати', 'Услуги', 'Цени', 'За мен', 'Контакти'];
+    await expect(page.locator('.site-nav__list a')).toHaveText(all);
+    await expect(page.locator('.site-footer__nav a')).toHaveText(main);
+    const ids: string[] = [];
+    for (const link of await page.locator('.site-nav__list a').all()) {
+      const id = (await link.getAttribute('href'))!.slice(1);
+      await expect(page.locator(`#${id}`)).toHaveCount(1);
+      ids.push(id);
+    }
+    // links follow the order of the sections on the page
+    const tops = await page.evaluate(
+      (list) =>
+        list.map((id) => {
+          // the price list is collapsed on phones until opened; use its toggle button there
+          let el = document.getElementById(id)!;
+          if (!el.getClientRects().length) el = el.previousElementSibling as HTMLElement;
+          return el.getBoundingClientRect().top + scrollY;
+        }),
+      ids,
+    );
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+    const desktop = (page.viewportSize()?.width ?? 0) >= 1100;
+    if (desktop) {
+      await expect(page.locator('.site-nav__list a:visible')).toHaveText(main);
+    } else {
+      await page.locator('[aria-controls="site-nav"]').click();
+      await expect(page.locator('.site-nav__list a:visible')).toHaveText(all);
+      await page.locator('[aria-controls="site-nav"]').click();
+    }
+    // header never overflows; the menu button is fully on screen; on desktop the logo is one line
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    if (!desktop) {
+      const t = (await page.locator('[aria-controls="site-nav"]').boundingBox())!;
+      expect(t.x + t.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+    if (desktop) {
+      const logoLines = await page
+        .locator('.site-header .logo__name')
+        .evaluate((el) =>
+          Math.round(
+            el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+          ),
+        );
+      expect(logoLines).toBe(1);
+    }
+    if (desktop) {
+      for (const link of await page.locator('.site-nav__list a:visible').all()) {
         const lines = await link.evaluate((el) => {
           const range = document.createRange();
           range.selectNodeContents(el);

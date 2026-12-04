@@ -18,6 +18,16 @@
   display: flex;
   gap: clamp(20px, 2.6vw, 40px);
 }
+/* every section is in the hamburger menu; the desktop bar has room only for the main five */
+@media (min-width: 1100px) {
+  .site-nav__more {
+    display: none;
+  }
+  /* keep "Mariya Peeva" on one line next to the desktop menu */
+  .site-header .logo__name {
+    white-space: nowrap;
+  }
+}
 .site-nav__list a {
   display: inline-block;
   padding: 10px 0;
@@ -91,7 +101,8 @@
   transform: translateY(-6px) rotate(-45deg);
 }
 
-@media (max-width: 1279px) {
+/* the menu has five links, so the phone number only shows on wide screens */
+@media (max-width: 1365px) {
   .site-header__phone {
     display: none;
   }
