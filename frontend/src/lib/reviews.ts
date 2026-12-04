@@ -137,12 +137,10 @@ export function renderReviewsSection(cfg: ReviewsConfig = REVIEWS): string {
     : '';
 
   return (
-    `<section class="section section--tint" id="reviews" aria-labelledby="reviews-title">` +
+    `<section class="section" id="reviews" aria-labelledby="reviews-title">` +
     `<div class="container">` +
     `<div class="reviews__head">` +
-    `<div><p class="eyebrow">Мнения от Google</p>` +
     `<h2 class="section-title" id="reviews-title">Какво казват <em>хората</em></h2>` +
-    `<p class="section-lead">Резултатите говорят, но най-силно говорят клиентите.</p></div>` +
     `<div class="reviews__summary"><p class="reviews__score"><strong>${avgText}</strong> ` +
     `<span aria-hidden="true">★</span><span class="visually-hidden">от 5</span></p>` +
     `<p class="reviews__count">${count} в Google</p>${cta}</div>` +
