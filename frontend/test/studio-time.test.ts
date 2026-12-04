@@ -6,6 +6,7 @@ import {
   monthGrid,
   monthTitle,
   studioDateTime,
+  yearsSince,
 } from '../src/lib/studio-time.ts';
 
 describe('studioDateTime', () => {
@@ -42,5 +43,22 @@ describe('calendar helpers', () => {
   it('pluralises free slot counts', () => {
     expect(freeSlotsLabel(1)).toBe('1 свободен час');
     expect(freeSlotsLabel(3)).toBe('3 свободни часа');
+  });
+});
+
+describe('yearsSince', () => {
+  const start = '2022-12-04';
+  it('counts 4 years on the 2026 anniversary', () => {
+    expect(yearsSince(start, new Date('2026-12-04T10:00:00Z'))).toBe(4);
+  });
+  it('stays at 4 the day before the next anniversary', () => {
+    expect(yearsSince(start, new Date('2027-12-03T12:00:00Z'))).toBe(4);
+  });
+  it('turns 5 at Sofia midnight on 4 December 2027', () => {
+    expect(yearsSince(start, new Date('2027-12-03T21:59:00Z'))).toBe(4); // 23:59 Sofia
+    expect(yearsSince(start, new Date('2027-12-03T22:00:00Z'))).toBe(5); // 00:00 Sofia
+  });
+  it('was 3 before the 2026 anniversary', () => {
+    expect(yearsSince(start, new Date('2026-06-01T00:00:00Z'))).toBe(3);
   });
 });

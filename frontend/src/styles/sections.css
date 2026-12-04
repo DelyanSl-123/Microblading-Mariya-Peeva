@@ -261,9 +261,11 @@
   outline-offset: 3px;
 }
 .hero__facts {
+  /* Two equal halves as wide as the two buttons, so the divider lines up with the gap
+     between "Запиши час" and "Процедури" (client's request). */
   display: grid;
-  grid-template-columns: auto auto;
-  justify-content: start;
+  grid-template-columns: 1fr 1fr;
+  max-width: 498px;
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
@@ -271,40 +273,33 @@
 .hero__fact {
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding-inline: 0 36px;
+  gap: 2px;
+  padding-inline: 12px;
+  text-align: center;
 }
 .hero__fact + .hero__fact {
-  padding-inline: 36px 0;
   border-left: 1px solid rgba(255, 255, 255, 0.45);
 }
-/* "1-во място" with the HairStrokes Bulgaria award logo next to it (client's request). */
-.hero__fact--award {
-  flex-direction: row;
-  align-items: center;
-  gap: 14px;
-}
-.hero__fact-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
+/* 1st place: only the HairStrokes Bulgaria award logo (client's request). */
 .hero__award {
   display: block;
   width: auto;
   height: 80px;
   filter: drop-shadow(0 4px 10px rgba(40, 0, 25, 0.35));
 }
+/* "4" on the first line, "години опит" on the second. */
 .hero__fact strong {
   font-family: var(--font-hero);
   font-weight: 400;
-  font-size: 1.875rem;
-  line-height: 1.15;
+  font-size: 2.75rem;
+  line-height: 1;
 }
 .hero__fact span {
-  font-size: 1rem;
-  color: rgba(255, 255, 255, 0.88);
+  font-family: var(--font-hero);
+  font-size: 1.25rem;
+  line-height: 1.2;
 }
 .hero__media {
   position: absolute;
@@ -337,17 +332,11 @@
     font-size: 0.9375rem;
     letter-spacing: 0.06em;
   }
-  .hero__fact {
-    padding-inline: 0 20px;
-  }
-  .hero__fact + .hero__fact {
-    padding-inline: 20px 0;
-  }
   .hero__fact strong {
-    font-size: 1.5rem;
+    font-size: 2.25rem;
   }
   .hero__fact span {
-    font-size: 0.875rem;
+    font-size: 1.0625rem;
   }
   .hero__award {
     height: 64px;
@@ -403,7 +392,7 @@
   .hero__inner {
     min-height: 0;
     /* The plum starts 20% lower than before, as the client asked. */
-    padding-block: 122vw 32px;
+    padding-block: 112vw 32px;
     align-items: stretch;
   }
   .hero__content {
@@ -431,23 +420,20 @@
     font-size: 0.875rem;
     letter-spacing: 0.06em;
   }
+  .hero__facts {
+    /* Same width as the two centred buttons (2 × 190px + 12px gap). */
+    max-width: 392px;
+    width: 100%;
+    margin-inline: auto;
+  }
   .hero__fact strong {
-    font-size: 1.375rem;
+    font-size: 2.25rem;
   }
   .hero__fact span {
-    font-size: 0.8125rem;
-  }
-  .hero__fact--award {
-    gap: 10px;
+    font-size: 1rem;
   }
   .hero__award {
-    height: 56px;
-  }
-  .hero__fact {
-    padding-inline: 0 18px;
-  }
-  .hero__fact + .hero__fact {
-    padding-inline: 18px 0;
+    height: 64px;
   }
   .hero__media {
     top: 0;
