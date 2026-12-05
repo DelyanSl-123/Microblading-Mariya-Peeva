@@ -38,6 +38,18 @@ test.describe('no public accounts', () => {
     await expect(page.locator('a[href*="forgot-password"]')).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   });
+
+  test('the login page shows only the form, centred', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/login.html');
+    await expect(page.locator('main aside, .auth__aside')).toHaveCount(0);
+    await expect(page.getByText('Работните дни')).toHaveCount(0);
+    const card = (await page.locator('.auth__card').boundingBox())!;
+    const width = page.viewportSize()!.width;
+    const left = card.x;
+    const right = width - (card.x + card.width);
+    expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
+  });
 });
 
 test.describe('login', () => {
