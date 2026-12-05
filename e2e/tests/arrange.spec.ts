@@ -120,6 +120,74 @@ test.describe('arrange mode on the home page', () => {
     await expectNoHorizontalScroll(page);
   });
 
+  test('the block itself can be grabbed with the mouse and follows the pointer', async ({
+    page,
+  }) => {
+    test.skip(isMobile(page), 'a finger drags by the label, so the page still scrolls');
+    await openAsAdmin(page);
+    await startArranging(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const slogan = page.locator('.hero [data-block="slogan"]');
+    const box = (await slogan.boundingBox())!;
+    const actions = (await page.locator('.hero [data-block="actions"]').boundingBox())!;
+    // a click without movement moves nothing
+    await slogan.click({ position: { x: box.width / 2, y: box.height / 2 } });
+    expect(await blocks(page)).toEqual(['slogan', 'actions', 'facts']);
+
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 30, { steps: 5 });
+    // it is lifted and moves with the pointer, before it has changed places
+    await expect(slogan).toHaveClass(/is-dragging/);
+    const lifted = (await slogan.boundingBox())!;
+    expect(lifted.y - box.y).toBeGreaterThan(20);
+    expect(await blocks(page)).toEqual(['slogan', 'actions', 'facts']);
+    await page.mouse.move(x, actions.y + actions.height + 10, { steps: 10 });
+    await page.mouse.up();
+    expect(await blocks(page)).toEqual(['actions', 'slogan', 'facts']);
+    await expect(slogan).not.toHaveClass(/is-dragging/);
+    expect(await slogan.evaluate((el) => el.style.transform)).toBe('');
+    await expect(page.locator('[data-arrange-status]')).toHaveText('Слоган – място 2 от 3.');
+    await expect(page.locator('[data-arrange-save]')).toBeEnabled();
+
+    // the award inside the facts row moves on its own, not the whole row
+    const years = (await page.locator('.hero [data-fact="years"]').boundingBox())!;
+    const award = (await page.locator('.hero [data-fact="award"]').boundingBox())!;
+    await page.mouse.move(award.x + award.width / 2, award.y + award.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(years.x + years.width - 5, years.y + years.height / 2, { steps: 10 });
+    await page.mouse.up();
+    expect(await facts(page)).toEqual(['years', 'award']);
+    expect(await blocks(page)).toEqual(['actions', 'slogan', 'facts']);
+  });
+
+  test('a finger drags a block by its label', async ({ page, context }) => {
+    test.skip(!isMobile(page), 'touch only');
+    await openAsAdmin(page);
+    await startArranging(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const grip = (await handle(page, 'Бутони').boundingBox())!;
+    const slogan = (await page.locator('.hero [data-block="slogan"]').boundingBox())!;
+    const cdp = await context.newCDPSession(page);
+    const x = grip.x + grip.width / 2;
+    const y0 = grip.y + grip.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y: y0 }],
+    });
+    for (let i = 1; i <= 10; i++)
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y: y0 + ((slogan.y + 4 - y0) * i) / 10 }],
+      });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    expect(await blocks(page)).toEqual(['actions', 'slogan', 'facts']);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page.locator('[data-arrange-save]')).toBeEnabled();
+  });
+
   test('drag a section to a new place', async ({ page }) => {
     await openAsAdmin(page);
     await startArranging(page);

@@ -176,6 +176,7 @@ export function initArrangeMode(
           item,
           siblings: g.items,
           axis: g.axis,
+          wholeItem: true,
           onDrop: (from, to) => {
             if (from !== to) moved(label, to, g.items().length);
           },
@@ -223,7 +224,7 @@ export function initArrangeMode(
     bar.setAttribute('role', 'region');
     bar.setAttribute('aria-label', 'Режим „Подреди“');
     bar.innerHTML =
-      `<p class="arrange-bar__help" id="arrange-help">Хвани ⠿ и премести, или ползвай стрелките. ` +
+      `<p class="arrange-bar__help" id="arrange-help">Хвани блок и го премести (на телефон – за етикета му) или ползвай стрелките. ` +
       `Слоганът, бутоните и отличията се местят в първата секция, а секциите – по страницата.</p>` +
       `<p class="arrange-bar__status" role="status" aria-live="polite" data-arrange-status></p>` +
       `<div class="arrange-bar__actions">` +
