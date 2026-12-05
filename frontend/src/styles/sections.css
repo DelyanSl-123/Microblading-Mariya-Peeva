@@ -1236,29 +1236,20 @@
   line-height: 1.5;
   color: var(--muted);
 }
-/*
- * Phones: the photo sits after the first paragraph of the text (title, quote, first paragraph,
- * photo, the other paragraphs, points). The wrappers step aside so all of them share one column.
- */
+/* Phones: the photo sits right under the title, the text follows it. */
 @media (max-width: 767px) {
   .about {
     gap: 20px;
   }
-  .about__content,
-  .about__body,
-  .about__text {
+  .about__content {
     display: contents;
   }
   .about__portrait {
     order: 1;
-    margin-block: 8px;
+    margin-bottom: 8px;
   }
-  .about__text > p:not(:first-child),
-  .about .credentials {
+  .about__body {
     order: 2;
-  }
-  .about__text > p + p {
-    margin-top: -8px;
   }
 }
 @media (max-width: 899px) {
