@@ -33,16 +33,7 @@ const sections = (page: Page) => keys(page, 'main [data-section]', 'data-section
 const saves = (calls: SupabaseCall[]) =>
   calls.filter((c) => c.path.startsWith('/rest/v1/rpc/admin_save_layout'));
 
-const DEFAULT_SECTIONS = [
-  'results',
-  'reviews',
-  'marquee',
-  'services',
-  'about',
-  'process',
-  'faq',
-  'booking',
-];
+const DEFAULT_SECTIONS = ['results', 'reviews', 'marquee', 'services', 'about', 'faq', 'booking'];
 
 async function openAsAdmin(page: Page) {
   const calls = await mockSupabase(page, { user: ADMIN });
@@ -86,17 +77,7 @@ test.describe('arrange mode on the home page', () => {
 
     // a section moves up with the keyboard
     await handle(page, 'Често задавани въпроси').press('ArrowUp');
-    await handle(page, 'Често задавани въпроси').press('ArrowUp');
-    const order = [
-      'results',
-      'reviews',
-      'marquee',
-      'services',
-      'faq',
-      'about',
-      'process',
-      'booking',
-    ];
+    const order = ['results', 'reviews', 'marquee', 'services', 'faq', 'about', 'booking'];
     expect(await sections(page)).toEqual(order);
 
     // links do nothing while arranging

@@ -97,7 +97,6 @@ export const SECTIONS = [
   { key: 'marquee', label: 'Лента с процедурите' },
   { key: 'services', label: 'Услуги и ценоразпис' },
   { key: 'about', label: 'Коя съм аз' },
-  { key: 'process', label: 'Как протича (4 стъпки)' },
   { key: 'faq', label: 'Често задавани въпроси' },
   { key: 'booking', label: 'Кога работя и контакти' },
 ] as const;
@@ -121,7 +120,6 @@ export const DEFAULT_TITLES: Record<TitledSection, string> = {
   reviews: 'Какво казват хората',
   services: 'Процедури, създадени само за теб',
   about: 'Коя съм аз и защо да ми се довериш',
-  process: 'Четири стъпки до перфектните вежди',
   faq: 'Често задавани въпроси',
   booking: 'Готова ли си за новото си аз?',
 };
@@ -131,7 +129,6 @@ const DEFAULT_TITLE_HTML: Record<TitledSection, string> = {
   reviews: 'Какво казват <em>хората</em>',
   services: 'Процедури<span class="hide-sm">, създадени</span> <em>само за теб</em>',
   about: 'Коя съм аз и защо <em>да ми се довериш</em>',
-  process: 'Четири стъпки до <em>перфектните</em> вежди',
   faq: 'Често задавани <em>въпроси</em>',
   booking: 'Готова ли си за <em>новото си аз?</em>',
 };

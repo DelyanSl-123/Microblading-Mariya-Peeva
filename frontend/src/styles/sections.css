@@ -814,11 +814,9 @@
   }
 }
 @media (max-width: 639px) {
+  /* The cards start on the same left edge as every other section (client, 5 Dec). */
   .ba-carousel__track {
     gap: 12px;
-    margin-inline: calc(var(--gutter) * -1);
-    padding-inline: var(--gutter);
-    scroll-padding-inline: var(--gutter);
   }
   .ba-carousel__track > .ba-photo {
     flex-basis: 85%;
@@ -1175,7 +1173,7 @@
 .about__portrait {
   flex: 0 0 min(520px, 40%);
   aspect-ratio: 520 / 640;
-  border-radius: 260px 260px var(--r-lg) var(--r-lg);
+  border-radius: var(--r-lg);
   overflow: hidden;
   background: var(--bg-tint);
 }
@@ -1234,12 +1232,6 @@
   line-height: 1.5;
   color: var(--muted);
 }
-.signature {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 2.125rem;
-  color: var(--accent-text);
-}
 @media (max-width: 899px) {
   .about {
     flex-direction: column;
@@ -1250,7 +1242,6 @@
     width: 100%;
     max-width: 520px;
     aspect-ratio: 350 / 400;
-    border-radius: 175px 175px var(--r-lg) var(--r-lg);
   }
   .credentials {
     grid-template-columns: 1fr;
@@ -1273,56 +1264,6 @@
   }
   .about__text {
     font-size: 1rem;
-  }
-}
-
-/* ================= Process ================= */
-#process .section-title {
-  margin: 16px auto 0;
-  text-align: center;
-}
-.steps {
-  counter-reset: step;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 32px;
-  margin-top: var(--space-7);
-  padding-top: 40px;
-  border-top: 1px solid var(--line);
-}
-.steps li {
-  counter-increment: step;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.steps li::before {
-  content: counter(step, decimal-leading-zero);
-  font-family: var(--font-serif);
-  font-size: 3.375rem;
-  line-height: 1;
-  color: var(--pink);
-}
-.steps h3 {
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-.steps p {
-  color: var(--muted);
-  line-height: 1.65;
-}
-@media (max-width: 1023px) {
-  .steps {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-@media (max-width: 599px) {
-  .steps {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
-  .steps li::before {
-    font-size: 2.5rem;
   }
 }
 
