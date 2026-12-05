@@ -145,24 +145,6 @@
   font-weight: 600;
   text-underline-offset: 3px;
 }
-.auth__link--end {
-  justify-self: end;
-  margin-top: -6px;
-  padding-block: 10px;
-  font-size: 0.9375rem;
-}
-.auth__switch {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-  text-align: center;
-  color: var(--muted);
-}
-.auth__switch .auth__link {
-  display: inline-block;
-  padding-block: 10px;
-}
-
 .auth__panel {
   display: grid;
   gap: 14px;
@@ -178,22 +160,6 @@
   justify-items: center;
   padding-block: 40px;
 }
-.auth__icon {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: var(--bg-tint);
-  color: var(--accent-text);
-}
-.auth__icon svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-}
-
 /* status line: error (default), success, info */
 .auth .form-status[data-kind='success'] {
   background: #e3f4e8;
@@ -373,63 +339,6 @@
   .auth-back {
     min-width: 44px;
     justify-content: center;
-  }
-}
-
-/* live password checklist */
-.pw-rules {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 14px;
-  padding: 0;
-  list-style: none;
-  font-size: 0.875rem;
-  color: var(--muted);
-}
-.pw-rules li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: color 0.2s ease;
-}
-.pw-rules__icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border: 1.5px solid var(--line-2);
-  border-radius: 50%;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease;
-}
-.pw-rules li[data-ok='true'] {
-  color: var(--ink);
-}
-.pw-rules li[data-ok='true'] .pw-rules__icon {
-  border-color: #1d7a3e;
-  background: #1d7a3e;
-}
-.pw-rules li[data-ok='true'] .pw-rules__icon::after {
-  content: '';
-  width: 7px;
-  height: 4px;
-  margin-top: -2px;
-  border: solid #fff;
-  border-width: 0 0 1.5px 1.5px;
-  transform: rotate(-45deg);
-}
-:root[data-theme='dark'] .pw-rules li[data-ok='true'] .pw-rules__icon {
-  border-color: #7fd69b;
-  background: #7fd69b;
-}
-:root[data-theme='dark'] .pw-rules li[data-ok='true'] .pw-rules__icon::after {
-  border-color: #12060f;
-}
-@media (max-width: 420px) {
-  .pw-rules {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

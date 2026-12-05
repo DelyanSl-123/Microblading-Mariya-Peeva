@@ -190,7 +190,7 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    // E-mail links return to login.html / reset-password.html, so whole paths are allowed.
+    // E-mail links (e.g. admin invitations) return to login.html, so whole paths are allowed.
     "additional_redirect_urls": [
       "http://localhost:5173/**",
       "http://localhost:3000/**",

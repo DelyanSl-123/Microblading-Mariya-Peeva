@@ -78,7 +78,7 @@ E2E изисква билд (`npm run build`) – тестовете вдига�
 ## SEO
 
 - Заглавие, описание, canonical, Open Graph и Twitter карта за началната страница и политиката за поверителност.
-- Входът за администратора, „Работни дни“, забравена/нова парола и 404 са с `noindex` и не са в `sitemap.xml`.
+- Входът за администратора, „Работни дни“ и 404 са с `noindex` и не са в `sitemap.xml`.
 - Structured data (JSON-LD): `WebSite`, `BeautySalon`, `Person` в `frontend/index.html`; `FAQPage` се генерира при билд от
   секцията ЧЗВ (`frontend/src/lib/seo.ts`), така че въпросите в Google винаги съвпадат със сайта.
 - `robots.txt` и `sitemap.xml` (с `lastmod`) се генерират при билд от `VITE_SITE_URL`.

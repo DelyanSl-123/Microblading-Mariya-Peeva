@@ -1,22 +1,15 @@
 /**
- * Controllers for the admin pages (login, forgot/reset password, work days). There is no public
+ * Controllers for the admin pages (login and work days). There is no public
  * registration: accounts are created only for invited admins (see docs/supabase.md). All data access goes through Supabase with the public
  * (publishable) key; what a user may read or change is enforced by RLS in the database.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabase, isSupabaseEnabled } from '../lib/supabase.ts';
 import { authErrorMessage, errorFromUrlHash } from '../lib/auth-errors.ts';
-import {
-  normalizeEmail,
-  safeNextPath,
-  validateForgot,
-  validateLogin,
-  validateNewPassword,
-} from './auth-validate.ts';
+import { normalizeEmail, safeNextPath, validateLogin } from './auth-validate.ts';
 import {
   clearErrorOnInput,
   fieldValue,
-  initPasswordRules,
   initPasswordToggles,
   setBusy,
   setStatus,
@@ -24,7 +17,7 @@ import {
 } from './forms.ts';
 import { initAdminWorkDays } from './admin-work-days.ts';
 
-export type AuthPage = 'login' | 'forgot' | 'reset' | 'account';
+export type AuthPage = 'login' | 'account';
 
 const BASE = import.meta.env.BASE_URL;
 const pageUrl = (path: string) => `${BASE}${path}`;
@@ -60,7 +53,6 @@ function formOf(name: string): HTMLFormElement | null {
 
 export async function initAuthPage(page: AuthPage): Promise<void> {
   initPasswordToggles();
-  initPasswordRules();
   document.querySelectorAll<HTMLFormElement>('form[data-auth-form]').forEach(clearErrorOnInput);
 
   if (!isSupabaseEnabled) {
@@ -84,10 +76,6 @@ export async function initAuthPage(page: AuthPage): Promise<void> {
   switch (page) {
     case 'login':
       return initLogin(supabase);
-    case 'forgot':
-      return initForgot(supabase);
-    case 'reset':
-      return initReset(supabase);
     case 'account':
       return initAccount(supabase);
   }
@@ -103,8 +91,6 @@ function initLogin(supabase: SupabaseClient): void {
 
   const linkError = errorFromUrlHash(window.location.hash);
   if (linkError) setStatus(form, linkError);
-  else if (params.get('reset') === '1')
-    setStatus(form, 'Паролата е сменена. Влез с новата парола.', 'success');
 
   form.addEventListener('submit', async () => {
     setStatus(form, '');
@@ -122,66 +108,6 @@ function initLogin(supabase: SupabaseClient): void {
       return;
     }
     window.location.assign(pageUrl(next));
-  });
-}
-
-// ------------------------------------------------------------------------------------ forgot
-
-function initForgot(supabase: SupabaseClient): void {
-  const form = formOf('forgot');
-  if (!form) return;
-
-  form.addEventListener('submit', async () => {
-    setStatus(form, '');
-    const values = { email: fieldValue(form, 'email') };
-    if (!showFieldErrors(form, validateForgot(values))) return;
-
-    setBusy(form, true);
-    const email = normalizeEmail(values.email);
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: absoluteUrl('reset-password.html'),
-    });
-    setBusy(form, false);
-    if (error) {
-      setStatus(form, authErrorMessage(error));
-      return;
-    }
-    showPanel('[data-view="check-email"]', { email });
-  });
-}
-
-// ------------------------------------------------------------------------------------- reset
-
-async function initReset(supabase: SupabaseClient): Promise<void> {
-  const form = formOf('reset');
-  if (!form) return;
-
-  const linkError = errorFromUrlHash(window.location.hash);
-  // The SDK reads the recovery token from the link and signs the user in for this step.
-  const { data } = await supabase.auth.getSession();
-  if (linkError || !data.session) {
-    showPanel('[data-view="invalid-link"]', linkError ? { reason: linkError } : undefined);
-    return;
-  }
-  history.replaceState(null, '', window.location.pathname);
-
-  form.addEventListener('submit', async () => {
-    setStatus(form, '');
-    const values = {
-      password: fieldValue(form, 'password'),
-      passwordConfirm: fieldValue(form, 'passwordConfirm'),
-    };
-    if (!showFieldErrors(form, validateNewPassword(values))) return;
-
-    setBusy(form, true);
-    const { error } = await supabase.auth.updateUser({ password: values.password });
-    if (error) {
-      setBusy(form, false);
-      setStatus(form, authErrorMessage(error));
-      return;
-    }
-    await supabase.auth.signOut({ scope: 'local' });
-    window.location.assign(pageUrl('login.html?reset=1'));
   });
 }
 

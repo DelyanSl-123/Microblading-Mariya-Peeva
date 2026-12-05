@@ -80,11 +80,9 @@ test.describe('Admin pages on GitHub Pages (Supabase not configured in this buil
   test('the site has no login link; the login page is not active yet', async ({ page }) => {
     await page.goto('./');
     await expect(page.locator('a[href*="login.html"], [data-account-link]')).toHaveCount(0);
-    for (const path of ['login.html', 'forgot-password.html']) {
-      await page.goto(`./${path}`);
-      await expect(page.locator('[data-form-status]')).toHaveText(/не е активиран/);
-      await expect(page.locator('form [type="submit"]')).toBeDisabled();
-    }
+    await page.goto('./login.html');
+    await expect(page.locator('[data-form-status]')).toHaveText(/не е активиран/);
+    await expect(page.locator('form [type="submit"]')).toBeDisabled();
     await page.goto('./account.html');
     await expect(page.locator('[data-view="signed-out"]')).toBeVisible();
   });

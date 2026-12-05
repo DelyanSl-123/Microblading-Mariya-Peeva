@@ -81,13 +81,14 @@
    бъде забравено.)
 2. **Authentication → URL Configuration** (остава от преди): Site URL
    `https://delyansl-123.github.io/Microblading-Mariya-Peeva/`, Redirect URLs
-   `https://delyansl-123.github.io/Microblading-Mariya-Peeva/**` – нужни за „Забравена парола“.
+   `https://delyansl-123.github.io/Microblading-Mariya-Peeva/**` – нужни за линковете в имейлите (напр. покана за админ).
 3. **Нов админ:** _SQL Editor_ → `select public.invite_admin('имейл');` → после
    _Authentication → Users → Add user → Create new user_ със същия имейл и парола
    (или „Send invitation“). Съществуващ акаунт става админ веднага със същата функция.
    Админ → клиент: `select public.set_user_role('имейл', 'client');`.
-4. **Пароли:** _Minimum password length_ `8`, _Lowercase, uppercase letters, digits and symbols_ –
-   сайтът проверява същите правила на страницата за нова парола.
+4. **Забравена парола:** на сайта няма такава страница (по желание на клиента, 05.12.2026). Нова
+   парола за админа се задава от _Authentication → Users → (потребителят) → … → Reset password /
+   Update user_ в Supabase Dashboard.
 
 История: етапи 1–3а (регистрация, онлайн записване, грижа за клиентката – PR #8, #9, #12) бяха
 премахнати по желание на клиента; старите им миграции остават, защото миграциите не се редактират.
