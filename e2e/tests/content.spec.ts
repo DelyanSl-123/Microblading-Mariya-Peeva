@@ -176,6 +176,29 @@ test.describe('admin page: content', () => {
     });
   });
 
+  test('price list: an unexpected server error shows its code, the edits stay', async ({
+    page,
+  }) => {
+    await mockSupabase(page, {
+      user: ADMIN,
+      handler: ({ path }) =>
+        path.startsWith('/rest/v1/rpc/admin_save_prices')
+          ? dbError(400, 'DELETE requires a WHERE clause', '21000')
+          : undefined,
+    });
+    await page.goto('/account.html#prices');
+    const form = page.locator('form[data-content-editor="prices"]');
+    await form.getByRole('textbox', { name: 'Цена', exact: true }).first().fill('259 €');
+    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await expect(form.locator('[data-form-status]')).toContainText(
+      'Сървърът върна грешка (21000: DELETE requires a WHERE clause)',
+    );
+    await expect(form.locator('.save-bar__note')).toHaveText('Има незапазени промени.');
+    await expect(form.getByRole('textbox', { name: 'Цена', exact: true }).first()).toHaveValue(
+      '259 €',
+    );
+  });
+
   test('price list: "Отмени промените" brings back the saved list', async ({ page }) => {
     await mockSupabase(page, { user: ADMIN });
     await page.goto('/account.html#prices');
