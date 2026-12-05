@@ -10,6 +10,7 @@ import { normalizeEmail, safeNextPath, validateLogin } from './auth-validate.ts'
 import {
   clearErrorOnInput,
   fieldValue,
+  initPasswordRules,
   initPasswordToggles,
   setBusy,
   setStatus,
@@ -17,6 +18,7 @@ import {
 } from './forms.ts';
 import { initAdminWorkDays } from './admin-work-days.ts';
 import { initAdminTabs } from './admin-tabs.ts';
+import { initAdminPassword } from './admin-password.ts';
 import { initContentEditors } from './admin-content.ts';
 import { initAdminPhotos } from './admin-photos.ts';
 import { parseSiteContent } from '../lib/site-content.ts';
@@ -161,6 +163,8 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
   const email = document.querySelector('[data-admin] [data-slot="email"]');
   if (email) email.textContent = user.email ?? '';
   initAdminTabs();
+  initPasswordRules();
+  initAdminPassword(supabase, user.email ?? '');
   await Promise.all([initAdminWorkDays(supabase), initContentAdmin(supabase)]);
 }
 
