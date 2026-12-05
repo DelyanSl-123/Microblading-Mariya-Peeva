@@ -13,13 +13,14 @@ import {
   sectionLabel,
   type AboutContent,
   type FaqItem,
-  type HeroContent,
   type PriceGroup,
   type SectionKey,
   type SiteContent,
 } from '../lib/site-content.ts';
 import {
   contentErrorMessage,
+  formToHero,
+  heroToForm,
   move,
   moveTo,
   validateAbout,
@@ -30,7 +31,9 @@ import {
   validateReviews,
   validateSectionTitles,
   type ContentErrors,
+  type HeroForm,
 } from '../lib/content-admin.ts';
+import { dragToSort } from './drag-sort.ts';
 import { el, iconButton, richField, setStatusLine, showErrors, textField } from './admin-ui.ts';
 
 type Kind = 'hero' | 'sections' | 'reviews' | 'prices' | 'about' | 'faq';
@@ -222,32 +225,26 @@ const listError = (key: string) => el('p', { class: 'field__error', 'data-error-
 
 // ------------------------------------------------------------------------------ hero
 
-const heroSpec: EditorSpec<HeroContent> = {
-  from: (c) => clone(c.hero),
+const heroSpec: EditorSpec<HeroForm> = {
+  from: (c) => heroToForm(c.hero),
   saveLabel: 'Запази',
   savedText: 'Първата секция е запазена. Сайтът вече показва новия текст.',
   validate: validateHero,
-  save: (sb, hero) => sb.rpc('admin_save_hero', { p_hero: hero }),
+  save: (sb, form) => sb.rpc('admin_save_hero', { p_hero: formToHero(form) }),
   render(api) {
     const h = api.state;
     return [
       richField({
-        key: 'line1',
-        label: 'Първи ред на слогана',
-        value: h.line1,
-        max: LIMITS.heroLine,
+        key: 'slogan',
+        label: 'Слоган',
+        value: h.slogan,
+        max: LIMITS.heroLine * 2 + 1,
+        multiline: true,
+        rows: 2,
         required: true,
+        hint: 'Нов ред (Enter) = втори ред на сайта. Най-много 2 реда.',
         previewClass: 'rich-preview--hero',
-        onInput: (v) => api.edit((s) => (s.line1 = v)),
-      }),
-      richField({
-        key: 'line2',
-        label: 'Втори ред на слогана',
-        value: h.line2,
-        max: LIMITS.heroLine,
-        hint: 'По желание.',
-        previewClass: 'rich-preview--hero',
-        onInput: (v) => api.edit((s) => (s.line2 = v)),
+        onInput: (v) => api.edit((s) => (s.slogan = v)),
       }),
       el(
         'div',
@@ -338,44 +335,47 @@ const sectionsSpec: EditorSpec<SectionsState> = {
         const next = move(order, i, dir);
         if (next !== order) moved(next, key, `sections.${i + dir}.handle`);
       });
-      dragToSort(handle, list, (to) => {
-        if (to !== i) moved(moveTo(order, i, to), key, `sections.${to}.handle`);
+      const li = el('li', { class: 'sort-item', 'data-key': key });
+      dragToSort({
+        handle,
+        item: li,
+        siblings: () => [...list.children] as HTMLElement[],
+        onDrop: (_, to) => {
+          if (to !== i) moved(moveTo(order, i, to), key, `sections.${to}.handle`);
+        },
       });
-      list.append(
+      list.append(li);
+      li.append(
+        handle,
+        el('span', { class: 'sort-item__pos', 'aria-hidden': 'true', text: String(i + 1) }),
         el(
-          'li',
-          { class: 'sort-item', 'data-key': key },
-          handle,
-          el('span', { class: 'sort-item__pos', 'aria-hidden': 'true', text: String(i + 1) }),
-          el(
-            'div',
-            { class: 'sort-item__main' },
-            hasTitle(key)
-              ? textField({
-                  key: `titles.${key}`,
-                  label: `Заглавие: ${label}`,
-                  value: titles[key] ?? '',
-                  max: LIMITS.sectionTitle,
-                  placeholder: DEFAULT_TITLES[key],
-                  onInput: (v) => api.edit((s) => (s.titles[key] = v)),
-                })
-              : el('p', { class: 'sort-item__label', text: `${label} (без заглавие)` }),
+          'div',
+          { class: 'sort-item__main' },
+          hasTitle(key)
+            ? textField({
+                key: `titles.${key}`,
+                label: `Заглавие: ${label}`,
+                value: titles[key] ?? '',
+                max: LIMITS.sectionTitle,
+                placeholder: DEFAULT_TITLES[key],
+                onInput: (v) => api.edit((s) => (s.titles[key] = v)),
+              })
+            : el('p', { class: 'sort-item__label', text: `${label} (без заглавие)` }),
+        ),
+        el(
+          'div',
+          { class: 'row-tools' },
+          iconButton(
+            'up',
+            `Премести нагоре: ${label}`,
+            () => moved(move(order, i, -1), key, `sections.${i - 1}.up`),
+            { disabled: i === 0, focusKey: `sections.${i}.up` },
           ),
-          el(
-            'div',
-            { class: 'row-tools' },
-            iconButton(
-              'up',
-              `Премести нагоре: ${label}`,
-              () => moved(move(order, i, -1), key, `sections.${i - 1}.up`),
-              { disabled: i === 0, focusKey: `sections.${i}.up` },
-            ),
-            iconButton(
-              'down',
-              `Премести надолу: ${label}`,
-              () => moved(move(order, i, 1), key, `sections.${i + 1}.down`),
-              { disabled: i === order.length - 1, focusKey: `sections.${i}.down` },
-            ),
+          iconButton(
+            'down',
+            `Премести надолу: ${label}`,
+            () => moved(move(order, i, 1), key, `sections.${i + 1}.down`),
+            { disabled: i === order.length - 1, focusKey: `sections.${i}.down` },
           ),
         ),
       );
@@ -544,49 +544,6 @@ function dateField(
   input.removeAttribute('maxlength');
   input.addEventListener('change', () => onInput(input.value));
   return field;
-}
-
-/**
- * Drag and drop with the pointer (mouse, finger or pen): the row follows the pointer between
- * the others, and on release `onDrop` gets its new index. Pointer events instead of the HTML
- * drag API, which does not work with touch.
- */
-function dragToSort(handle: HTMLElement, list: HTMLElement, onDrop: (to: number) => void): void {
-  handle.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    const item = handle.closest<HTMLElement>('li');
-    if (!item) return;
-    e.preventDefault();
-    handle.focus();
-    item.classList.add('is-dragging');
-    list.classList.add('is-sorting');
-
-    const onMove = (ev: PointerEvent) => {
-      const others = [...list.children].filter((c): c is HTMLElement => c !== item);
-      const before = others.find((c) => {
-        const r = c.getBoundingClientRect();
-        return ev.clientY < r.top + r.height / 2;
-      });
-      if (before) {
-        if (item.nextElementSibling !== before) list.insertBefore(item, before);
-      } else if (list.lastElementChild !== item) list.append(item);
-      // Keep the row in view while dragging near the edge of the screen.
-      if (ev.clientY < 60) window.scrollBy(0, -12);
-      else if (ev.clientY > window.innerHeight - 60) window.scrollBy(0, 12);
-    };
-    // Listened to on the window: moving the row in the DOM would end a pointer capture.
-    const onEnd = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onEnd);
-      window.removeEventListener('pointercancel', onEnd);
-      item.classList.remove('is-dragging');
-      list.classList.remove('is-sorting');
-      onDrop([...list.children].indexOf(item));
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onEnd);
-    window.addEventListener('pointercancel', onEnd);
-  });
 }
 
 // ------------------------------------------------------------------------------ price list

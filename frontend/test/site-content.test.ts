@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   DEFAULT_CONTENT,
+  DEFAULT_HERO_LAYOUT,
+  parseHeroLayout,
   escapeHtml,
   fetchSiteContent,
   SECTION_KEYS,
@@ -311,5 +313,32 @@ describe('hero, sections, titles and reviews', () => {
     expect(renderFaq([{ question: '[b]В?', answer: '[b]О[/b]' }])).toContain(
       '<summary>[b]В?</summary><div class="faq-item__answer"><p><strong class="rt-b">О</strong></p></div>',
     );
+  });
+});
+
+describe('hero layout (arrange mode)', () => {
+  it('reads the layout, keeping every part once', () => {
+    expect(parseHeroLayout(undefined)).toEqual(DEFAULT_HERO_LAYOUT);
+    expect(parseHeroLayout({ blocks: ['facts', 'facts', 'x'], facts: ['years'] })).toEqual({
+      blocks: ['facts', 'slogan', 'actions'],
+      facts: ['years', 'award'],
+    });
+  });
+
+  it('renders the hero parts in the saved order', () => {
+    const html = renderHero(DEFAULT_CONTENT.hero, '/', new Date('2026-12-05T12:00:00Z'), {
+      blocks: ['facts', 'slogan', 'actions'],
+      facts: ['years', 'award'],
+    });
+    const order = [...html.matchAll(/data-(?:block|fact)="(\w+)"/g)].map((m) => m[1]);
+    expect(order).toEqual(['facts', 'years', 'award', 'slogan', 'actions']);
+  });
+
+  it('a new layout changes the hero signature, so the browser re-renders it', () => {
+    const moved = {
+      ...DEFAULT_CONTENT,
+      heroLayout: { blocks: ['actions', 'slogan', 'facts'], facts: ['award', 'years'] },
+    } as typeof DEFAULT_CONTENT;
+    expect(regionSignature('hero', moved)).not.toBe(regionSignature('hero', DEFAULT_CONTENT));
   });
 });

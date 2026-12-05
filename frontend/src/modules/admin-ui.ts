@@ -103,7 +103,16 @@ export function richField(o: RichFieldOptions): HTMLElement {
     'aria-hidden': 'true',
     'data-preview-for': o.key,
   });
+  // Multi-line fields grow with their text, so nothing is hidden behind a scroll bar.
+  let width = 0;
+  const fit = () => {
+    if (!o.multiline || !input.offsetParent) return; // hidden tab: sized when it is shown
+    input.style.height = 'auto';
+    input.style.height = `${input.scrollHeight + 2}px`;
+    width = input.clientWidth;
+  };
   const update = () => {
+    fit();
     const html = o.multiline ? richParagraphs(input.value) : renderRich(input.value.trim());
     preview.innerHTML = html;
     preview.hidden = !html;
@@ -145,6 +154,11 @@ export function richField(o: RichFieldOptions): HTMLElement {
   input.after(preview);
   input.addEventListener('input', update);
   update();
+  // Sized when the field appears (its tab is opened) and when its width changes.
+  if (o.multiline && 'ResizeObserver' in window)
+    new ResizeObserver(() => {
+      if (input.clientWidth !== width) fit();
+    }).observe(input);
   return field;
 }
 

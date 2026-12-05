@@ -65,6 +65,31 @@ export interface HeroContent {
   yearsLabel: string;
 }
 
+/** Parts of the first section the admin can rearrange (arrange mode on the home page). */
+export const HERO_BLOCKS = ['slogan', 'actions', 'facts'] as const;
+export const HERO_FACTS = ['award', 'years'] as const;
+export type HeroBlock = (typeof HERO_BLOCKS)[number];
+export type HeroFact = (typeof HERO_FACTS)[number];
+export interface HeroLayout {
+  blocks: HeroBlock[];
+  facts: HeroFact[];
+}
+export const DEFAULT_HERO_LAYOUT: HeroLayout = { blocks: [...HERO_BLOCKS], facts: [...HERO_FACTS] };
+
+/** Keeps the known keys once each, in the given order; the missing ones follow. */
+function permutation<T extends string>(raw: unknown, keys: readonly T[]): T[] {
+  const seen = new Set<T>();
+  if (Array.isArray(raw))
+    for (const k of raw) if ((keys as readonly unknown[]).includes(k)) seen.add(k as T);
+  for (const k of keys) seen.add(k);
+  return [...seen];
+}
+
+export function parseHeroLayout(raw: unknown): HeroLayout {
+  const o = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return { blocks: permutation(o.blocks, HERO_BLOCKS), facts: permutation(o.facts, HERO_FACTS) };
+}
+
 /** Home page sections the admin can put in any order; the hero always stays first. */
 export const SECTIONS = [
   { key: 'results', label: 'Реални резултати (снимки)' },
@@ -119,6 +144,7 @@ export function titleHtml(key: TitledSection, titles: SectionTitles): string {
 
 export interface SiteContent {
   hero: HeroContent;
+  heroLayout: HeroLayout;
   sections: SectionKey[];
   titles: SectionTitles;
   reviews: Review[];
@@ -178,6 +204,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     ctaAlt: 'Процедури',
     yearsLabel: 'години опит',
   },
+  heroLayout: DEFAULT_HERO_LAYOUT,
   sections: [...SECTION_KEYS],
   titles: {},
   reviews: REVIEWS.reviews,
@@ -357,6 +384,7 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
     : DEFAULT_CONTENT.reviews;
   return {
     hero: parseHero(r.hero),
+    heroLayout: parseHeroLayout(r.heroLayout),
     sections: normalizeSectionOrder(r.sections),
     titles,
     reviews,
@@ -486,29 +514,42 @@ export function renderPrices(groups: PriceGroup[]): string {
  * The text part of the hero: the two-line slogan, the two buttons and the facts (award and
  * years). The slogan may carry format tags; the buttons and the label are plain text.
  */
-export function renderHero(hero: HeroContent, assetBase: string, now: Date = new Date()): string {
+export function renderHero(
+  hero: HeroContent,
+  assetBase: string,
+  now: Date = new Date(),
+  layout: HeroLayout = DEFAULT_HERO_LAYOUT,
+): string {
   const img = `${assetBase}images/award-hairstrokes-flat`;
   const line2 = hero.line2.trim()
     ? `<em class="hero__line">${renderRich(hero.line2.trim())}</em>`
     : '';
-  return (
-    `<h1 class="hero__title" id="hero-title" data-hero-title>` +
-    `<span class="hero__line">${renderRich(hero.line1.trim())}</span>${line2}</h1>` +
-    `<div class="hero__actions" data-hero-actions>` +
-    `<a class="btn hero__btn hero__btn--main" href="#booking">${escapeHtml(hero.ctaMain)}</a>` +
-    `<a class="btn hero__btn hero__btn--glass" href="#services">${escapeHtml(hero.ctaAlt)}</a>` +
-    `</div>` +
-    `<ul class="hero__facts">` +
-    `<li class="hero__fact hero__fact--award"><picture>` +
-    `<source type="image/avif" srcset="${img}-80.avif 1x, ${img}-160.avif 2x" />` +
-    `<img class="hero__award" src="${img}-80.webp" srcset="${img}-80.webp 1x, ${img}-160.webp 2x" ` +
-    `width="71" height="80" alt="Отличие: 1-во място, HairStrokes Bulgaria 2026" decoding="async" />` +
-    `</picture></li>` +
-    `<li class="hero__fact hero__fact--years">` +
-    `<strong data-years-since="${CAREER_START}">${yearsSince(CAREER_START, now)}</strong> ` +
-    `<span>${escapeHtml(hero.yearsLabel)}</span></li>` +
-    `</ul>`
-  );
+  const facts: Record<HeroFact, string> = {
+    award:
+      `<li class="hero__fact hero__fact--award" data-fact="award"><picture>` +
+      `<source type="image/avif" srcset="${img}-80.avif 1x, ${img}-160.avif 2x" />` +
+      `<img class="hero__award" src="${img}-80.webp" srcset="${img}-80.webp 1x, ${img}-160.webp 2x" ` +
+      `width="71" height="80" alt="Отличие: 1-во място, HairStrokes Bulgaria 2026" decoding="async" />` +
+      `</picture></li>`,
+    years:
+      `<li class="hero__fact hero__fact--years" data-fact="years">` +
+      `<strong data-years-since="${CAREER_START}">${yearsSince(CAREER_START, now)}</strong> ` +
+      `<span>${escapeHtml(hero.yearsLabel)}</span></li>`,
+  };
+  const blocks: Record<HeroBlock, string> = {
+    slogan:
+      `<h1 class="hero__title" id="hero-title" data-hero-title data-block="slogan">` +
+      `<span class="hero__line">${renderRich(hero.line1.trim())}</span>${line2}</h1>`,
+    actions:
+      `<div class="hero__actions" data-hero-actions data-block="actions">` +
+      `<a class="btn hero__btn hero__btn--main" href="#booking">${escapeHtml(hero.ctaMain)}</a>` +
+      `<a class="btn hero__btn hero__btn--glass" href="#services">${escapeHtml(hero.ctaAlt)}</a>` +
+      `</div>`,
+    facts:
+      `<div class="hero__facts-wrap" data-block="facts">` +
+      `<ul class="hero__facts">${layout.facts.map((f) => facts[f]).join('')}</ul></div>`,
+  };
+  return layout.blocks.map((b) => blocks[b]).join('');
 }
 
 /** "Коя съм аз": quote, optional text and the short points. */
@@ -545,7 +586,7 @@ export function renderFaq(items: FaqItem[]): string {
 export function renderRegion(region: ContentRegion, c: SiteContent, urls: PhotoUrls): string {
   switch (region) {
     case 'hero':
-      return renderHero(c.hero, urls.assetBase);
+      return renderHero(c.hero, urls.assetBase, new Date(), c.heroLayout);
     case 'reviews':
       return renderReviewCards(validReviews(c.reviews));
     case 'photos':
@@ -580,7 +621,11 @@ export function isRegionEmpty(region: ContentRegion, c: SiteContent, urls: Photo
 /** Short, stable fingerprint of one region's data (FNV-1a), to skip needless re-rendering. */
 export function regionSignature(region: ContentRegion, c: SiteContent): string {
   const data =
-    region === 'photos' ? c.photos.map(({ path, alt }) => ({ path, alt })) : (c[region] as unknown);
+    region === 'photos'
+      ? c.photos.map(({ path, alt }) => ({ path, alt }))
+      : region === 'hero'
+        ? { ...c.hero, layout: c.heroLayout }
+        : (c[region] as unknown);
   const s = JSON.stringify(data);
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
