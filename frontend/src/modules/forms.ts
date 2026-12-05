@@ -1,5 +1,5 @@
 /** Small helpers shared by the account forms: field errors, status line and busy state. */
-import type { FieldErrors } from './auth-validate.ts';
+import { passwordChecks, type FieldErrors } from './auth-validate.ts';
 
 export function fieldValue(form: HTMLFormElement, name: string): string {
   const el = form.elements.namedItem(name);
@@ -70,5 +70,25 @@ export function initPasswordToggles(root: ParentNode = document): void {
       btn.setAttribute('aria-pressed', String(show));
       btn.setAttribute('aria-label', show ? 'Скрий паролата' : 'Покажи паролата');
     });
+  });
+}
+
+/** Live password checklist: <ul data-password-rules="input-id"><li data-rule="lower">…</li></ul>. */
+export function initPasswordRules(root: ParentNode = document): void {
+  root.querySelectorAll<HTMLElement>('[data-password-rules]').forEach((list) => {
+    const input = document.getElementById(list.dataset.passwordRules!) as HTMLInputElement | null;
+    if (!input) return;
+    const update = () => {
+      const checks = passwordChecks(input.value);
+      list.querySelectorAll<HTMLElement>('[data-rule]').forEach((item) => {
+        const ok = checks[item.dataset.rule as keyof typeof checks] ?? false;
+        item.dataset.ok = String(ok);
+        const state = item.querySelector('[data-rule-state]');
+        if (state) state.textContent = ok ? ': изпълнено' : ': липсва';
+      });
+    };
+    input.addEventListener('input', update);
+    input.addEventListener('reset-rules', update);
+    update();
   });
 }

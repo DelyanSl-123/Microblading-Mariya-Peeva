@@ -789,3 +789,75 @@
     padding: 0 14px;
   }
 }
+
+/* live password checklist */
+.pw-rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.pw-rules li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 0.2s ease;
+}
+.pw-rules__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 50%;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.pw-rules li[data-ok='true'] {
+  color: var(--ink);
+}
+.pw-rules li[data-ok='true'] .pw-rules__icon {
+  border-color: #1d7a3e;
+  background: #1d7a3e;
+}
+.pw-rules li[data-ok='true'] .pw-rules__icon::after {
+  content: '';
+  width: 7px;
+  height: 4px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 0 1.5px 1.5px;
+  transform: rotate(-45deg);
+}
+:root[data-theme='dark'] .pw-rules li[data-ok='true'] .pw-rules__icon {
+  border-color: #7fd69b;
+  background: #7fd69b;
+}
+:root[data-theme='dark'] .pw-rules li[data-ok='true'] .pw-rules__icon::after {
+  border-color: #12060f;
+}
+@media (max-width: 420px) {
+  .pw-rules {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- admin page: change password --- */
+.password-form {
+  display: grid;
+  gap: 18px;
+  max-width: 520px;
+}
+.password-form .btn {
+  justify-self: start;
+}
+@media (max-width: 599px) {
+  .password-form .btn {
+    justify-self: stretch;
+  }
+}
