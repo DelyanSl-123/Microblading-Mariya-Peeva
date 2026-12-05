@@ -217,8 +217,8 @@
   display: flex;
   flex-direction: column;
   /* Slogan and buttons read as one block (client's request, 5 Dec); the facts keep
-     their distance below. */
-  gap: 30px;
+     their distance below; buttons a touch lower (client, 5 Dec). */
+  gap: 42px;
   max-width: min(660px, 50%);
 }
 .hero__title {
@@ -458,7 +458,7 @@
   .hero__content {
     max-width: none;
     width: 100%;
-    gap: 20px;
+    gap: 28px;
   }
   .hero__title {
     font-size: 7.4vw;

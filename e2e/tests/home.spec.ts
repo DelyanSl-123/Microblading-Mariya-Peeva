@@ -312,7 +312,7 @@ test.describe('Home page', () => {
         r('.hero__facts').top - r('.hero__actions').bottom,
       ];
     });
-    expect(above).toBeLessThanOrEqual(32);
+    expect(above).toBeLessThanOrEqual(44);
     expect(below).toBeGreaterThan(above);
     // The slogan starts a little further in than the buttons.
     const [titleText, button] = await hero.evaluate((el) => {
