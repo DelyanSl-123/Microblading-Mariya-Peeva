@@ -416,6 +416,10 @@
   padding-block: 88px;
 }
 .hero__content {
+  /* The slogan, the buttons and the facts sit half a centimetre lower than the centred
+     flow puts them (client, 5 Dec). */
+  position: relative;
+  top: 19px;
   display: flex;
   flex-direction: column;
   /* Slogan and buttons read as one block (client's request, 5 Dec); the facts keep
