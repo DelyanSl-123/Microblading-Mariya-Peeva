@@ -538,6 +538,10 @@
 }
 .hero__facts-wrap {
   align-self: stretch;
+  /* Half a centimetre lower than the flow puts it (client, 5 Dec), without moving the
+     slogan or the buttons. */
+  position: relative;
+  top: 19px;
 }
 /* The facts keep their distance when they come last (the designed order). */
 .hero__facts-wrap:last-child {
