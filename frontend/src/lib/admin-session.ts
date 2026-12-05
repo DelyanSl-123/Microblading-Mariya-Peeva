@@ -5,6 +5,8 @@
  */
 export interface StoredSession {
   accessToken: string;
+  /** For a new access token when this one has expired ('' when missing). */
+  refreshToken: string;
   userId: string;
   /** Unix seconds. */
   expiresAt: number;
@@ -16,6 +18,7 @@ export function parseStoredSession(raw: string | null): StoredSession | null {
   try {
     const s = JSON.parse(raw) as {
       access_token?: unknown;
+      refresh_token?: unknown;
       expires_at?: unknown;
       user?: { id?: unknown };
     };
@@ -25,6 +28,7 @@ export function parseStoredSession(raw: string | null): StoredSession | null {
       return null;
     return {
       accessToken,
+      refreshToken: typeof s.refresh_token === 'string' ? s.refresh_token : '',
       userId,
       expiresAt: typeof s.expires_at === 'number' ? s.expires_at : 0,
     };
@@ -36,4 +40,44 @@ export function parseStoredSession(raw: string | null): StoredSession | null {
 /** True while the access token can still be used (with a minute of margin). */
 export function isFresh(session: StoredSession, nowMs: number = Date.now()): boolean {
   return session.expiresAt * 1000 - 60_000 > nowMs;
+}
+
+/**
+ * A usable access token for the admin's calls from the home page (no SDK): the stored one while
+ * it is fresh, otherwise a new one from Supabase Auth with the refresh token. The new session is
+ * written back in the same place and shape the SDK uses, so the admin page keeps working.
+ * Returns null when there is no session or it cannot be renewed (then the admin signs in again).
+ */
+export async function usableToken(
+  config: { url: string; key: string },
+  storageKey: string,
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  nowMs: number = Date.now(),
+): Promise<string | null> {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(storageKey);
+  } catch {
+    return null;
+  }
+  const session = parseStoredSession(raw);
+  if (!session) return null;
+  if (isFresh(session, nowMs)) return session.accessToken;
+  if (!session.refreshToken) return null;
+  try {
+    const res = await fetchImpl(`${config.url}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: { apikey: config.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: session.refreshToken }),
+    });
+    if (!res.ok) return null;
+    const next = (await res.json()) as Record<string, unknown>;
+    if (typeof next.access_token !== 'string') return null;
+    if (typeof next.expires_at !== 'number' && typeof next.expires_in === 'number')
+      next.expires_at = Math.floor(nowMs / 1000) + next.expires_in;
+    localStorage.setItem(storageKey, JSON.stringify(next));
+    return next.access_token;
+  } catch {
+    return null;
+  }
 }

@@ -94,6 +94,203 @@
     white-space: nowrap;
   }
 }
+/* ================= Arrange mode (admin only, modules/arrange-mode.ts) ================= */
+.arrange-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.arrange-toggle svg,
+.arrange-handle svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.arrange-toggle:hover {
+  background: var(--bg-tint);
+}
+.arrange-toggle[aria-pressed='true'] {
+  border-color: var(--plum);
+  background: var(--plum);
+  color: #fff;
+}
+.arrange-toggle:focus-visible,
+.arrange-handle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.arrange-toggle--menu {
+  display: none;
+}
+/* Phones: the header has no room left, so "Подреди" is in the menu. */
+@media (max-width: 599px) {
+  .arrange-toggle--header {
+    display: none;
+  }
+  .site-nav .arrange-toggle--menu {
+    display: inline-flex;
+    align-self: flex-start;
+  }
+}
+.is-arranging [data-arrange-item] {
+  position: relative;
+  outline: 2px dashed rgba(254, 158, 199, 0.95);
+  outline-offset: 4px;
+}
+.is-arranging [data-arrange-item='sections'] {
+  outline-offset: -6px;
+}
+.is-arranging [data-arrange-item].is-dragging {
+  z-index: 30;
+  outline: 3px solid var(--rose);
+  box-shadow: 0 18px 40px rgba(40, 0, 25, 0.3);
+}
+.is-arranging [data-arrange-item='sections'].is-dragging {
+  opacity: 0.92;
+}
+/* The grip sits on the top-left corner of its block, out of the layout flow. */
+.arrange-handle {
+  position: absolute;
+  top: -14px;
+  left: -10px;
+  z-index: 31;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 12px;
+  border: 2px solid #fff;
+  border-radius: var(--r-pill);
+  background: var(--plum);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+  text-shadow: none;
+  text-transform: none;
+  white-space: nowrap;
+  box-shadow: var(--shadow-handle);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.arrange-handle--sections {
+  top: 14px;
+  left: 14px;
+}
+/* Facts: grips below, so they never cover the grip of their row. */
+.arrange-handle--facts {
+  top: auto;
+  bottom: -14px;
+}
+.is-arranging .arrange-handle > span {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+.is-sorting,
+.is-sorting * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.is-arranging .sticky-cta {
+  display: none !important;
+}
+.arrange-bar {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 200;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  max-width: 980px;
+  margin-inline: auto;
+  padding: 14px 18px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-bar);
+}
+.arrange-bar__help {
+  flex: 1 1 320px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.arrange-bar__status {
+  flex: 1 1 100%;
+  order: 3;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.arrange-bar__status:empty {
+  display: none;
+}
+.arrange-bar__status[data-kind='error'] {
+  color: #b3261e;
+}
+:root[data-theme='dark'] .arrange-bar__status[data-kind='error'] {
+  color: #ffb4ab;
+}
+.arrange-bar__actions {
+  display: flex;
+  gap: 10px;
+}
+.is-arranging main {
+  padding-bottom: 160px;
+}
+.arrange-saved {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  z-index: 200;
+  padding: 12px 20px;
+  border-radius: var(--r-pill);
+  background: var(--plum);
+  color: #fff;
+  font-weight: 600;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-bar);
+}
+@media (max-width: 599px) {
+  .arrange-bar {
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    padding: 12px;
+  }
+  .arrange-bar__help {
+    font-size: 0.875rem;
+  }
+  .arrange-bar__actions {
+    flex: 1 1 100%;
+  }
+  .arrange-bar__actions .btn {
+    flex: 1;
+  }
+}
+
 .site-header__phone {
   color: var(--muted);
   font-size: 0.9375rem;
@@ -330,9 +527,16 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   max-width: 498px;
-  margin: calc(20px + 7svh) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+.hero__facts-wrap {
+  align-self: stretch;
+}
+/* The facts keep their distance when they come last (the designed order). */
+.hero__facts-wrap:last-child {
+  margin-top: calc(20px + 7svh);
 }
 .hero__fact {
   display: flex;
@@ -489,6 +693,8 @@
     max-width: 392px;
     width: 100%;
     margin-inline: auto;
+  }
+  .hero__facts-wrap:last-child {
     margin-top: 28px;
   }
   .hero__fact strong {
