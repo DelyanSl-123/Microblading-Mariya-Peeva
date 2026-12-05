@@ -9,6 +9,8 @@ import {
   validateFaq,
   validatePhotoAlt,
   validatePrices,
+  formToHero,
+  heroToForm,
   moveTo,
   todayInSofia,
   validateHero,
@@ -115,20 +117,31 @@ describe('errors and names', () => {
 });
 
 describe('home page editors', () => {
-  it('validates the hero', () => {
-    expect(
-      validateHero({
-        line1: ' ',
-        line2: 'x'.repeat(121),
-        ctaMain: '',
-        ctaAlt: 'Б',
-        yearsLabel: 'г',
-      }),
-    ).toEqual({
-      line1: 'Попълни полето.',
-      line2: 'Най-много 120 знака.',
+  it('validates the hero: one slogan field of at most two lines', () => {
+    const form = { slogan: 'А\nБ', ctaMain: 'В', ctaAlt: 'Г', yearsLabel: 'Д' };
+    expect(validateHero(form)).toEqual({});
+    expect(validateHero({ ...form, slogan: ' \n ', ctaMain: '' })).toEqual({
+      slogan: 'Попълни полето.',
       ctaMain: 'Попълни полето.',
     });
+    expect(validateHero({ ...form, slogan: 'а\nб\nв' })).toEqual({
+      slogan: 'Слоганът е най-много на 2 реда.',
+    });
+    expect(validateHero({ ...form, slogan: `а\n${'x'.repeat(121)}` })).toEqual({
+      slogan: 'Най-много 120 знака на ред.',
+    });
+  });
+
+  it('turns the slogan field into the two lines and back', () => {
+    const hero = { line1: 'Ред 1', line2: 'Ред 2', ctaMain: 'В', ctaAlt: 'Г', yearsLabel: 'Д' };
+    expect(heroToForm(hero).slogan).toBe('Ред 1\nРед 2');
+    expect(heroToForm({ ...hero, line2: '' }).slogan).toBe('Ред 1');
+    expect(formToHero({ ...heroToForm(hero), slogan: '  [b]А[/b] \n\n Б ' })).toEqual({
+      ...hero,
+      line1: '[b]А[/b]',
+      line2: 'Б',
+    });
+    expect(formToHero({ ...heroToForm(hero), slogan: 'Само един' }).line2).toBe('');
   });
 
   it('section titles may be empty but not too long', () => {

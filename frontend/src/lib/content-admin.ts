@@ -70,13 +70,42 @@ function check(
   else if (n > max) errors[key] = tooLong(max);
 }
 
-export function validateHero(hero: HeroContent): ContentErrors {
+/** The hero as the admin edits it: the slogan in one field, a new line = the second line. */
+export interface HeroForm {
+  slogan: string;
+  ctaMain: string;
+  ctaAlt: string;
+  yearsLabel: string;
+}
+
+/** Non-empty, trimmed lines of the slogan field. */
+const sloganLines = (slogan: string): string[] =>
+  slogan
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+export function heroToForm(hero: HeroContent): HeroForm {
+  const { line1, line2, ...rest } = hero;
+  return { slogan: line2.trim() ? `${line1}\n${line2}` : line1, ...rest };
+}
+
+export function formToHero(form: HeroForm): HeroContent {
+  const [line1 = '', line2 = ''] = sloganLines(form.slogan);
+  const { slogan: _slogan, ...rest } = form;
+  return { line1, line2, ...rest };
+}
+
+export function validateHero(form: HeroForm): ContentErrors {
   const e: ContentErrors = {};
-  check(e, 'line1', hero.line1, { min: 1, max: LIMITS.heroLine });
-  check(e, 'line2', hero.line2, { min: 0, max: LIMITS.heroLine });
-  check(e, 'ctaMain', hero.ctaMain, { min: 1, max: LIMITS.cta });
-  check(e, 'ctaAlt', hero.ctaAlt, { min: 1, max: LIMITS.cta });
-  check(e, 'yearsLabel', hero.yearsLabel, { min: 1, max: LIMITS.yearsLabel });
+  const lines = sloganLines(form.slogan);
+  if (!lines.length) e.slogan = 'Попълни полето.';
+  else if (lines.length > 2) e.slogan = 'Слоганът е най-много на 2 реда.';
+  else if (lines.some((l) => cleanLength(l) > LIMITS.heroLine))
+    e.slogan = `Най-много ${LIMITS.heroLine} знака на ред.`;
+  check(e, 'ctaMain', form.ctaMain, { min: 1, max: LIMITS.cta });
+  check(e, 'ctaAlt', form.ctaAlt, { min: 1, max: LIMITS.cta });
+  check(e, 'yearsLabel', form.yearsLabel, { min: 1, max: LIMITS.yearsLabel });
   return e;
 }
 
