@@ -1,4 +1,12 @@
-import { test, expect, expectNoHorizontalScroll } from './fixtures';
+import type { Page } from '@playwright/test';
+import {
+  test,
+  expect,
+  expectNoHorizontalScroll,
+  isMobile,
+  mockSupabase,
+  demoContent,
+} from './fixtures';
 
 test.describe('Home page', () => {
   test('has SEO essentials', async ({ page }) => {
@@ -136,7 +144,38 @@ test.describe('Home page', () => {
     await page.goto('/');
     const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
     expect(ids).toEqual(['top', 'results', 'reviews', 'services', 'about', 'faq', 'booking']);
-    await expect(page.locator('#about h2')).toHaveText('Коя съм аз и защо да ми се довериш');
+  });
+
+  test('"about": phones show their own title and the photo after the first paragraph', async ({
+    page,
+  }) => {
+    await mockSupabase(page, {
+      handler: ({ path }) => {
+        if (!path.startsWith('/rest/v1/rpc/site_content')) return undefined;
+        const c = demoContent();
+        c.about.intro = 'Първи абзац за сертификата.\n\nВтори абзац за подхода.';
+        return { status: 200, body: c };
+      },
+    });
+    await page.goto('/');
+    const title = page.locator('#about h2');
+    const phone = isMobile(page);
+    expect((await title.innerText()).replace(/\s+/g, ' ').trim()).toBe(
+      phone ? 'Експертът зад естествените вежди' : 'Коя съм аз и защо да ми се довериш',
+    );
+    const paragraphs = page.locator('.about__text > p');
+    await expect(paragraphs).toHaveCount(2);
+    const box = async (sel: string | ReturnType<Page['locator']>) =>
+      (await (typeof sel === 'string' ? page.locator(sel) : sel).boundingBox())!;
+    const photo = await box('.about__portrait');
+    const first = await box(paragraphs.first());
+    const second = await box(paragraphs.nth(1));
+    if (phone) {
+      expect(photo.y).toBeGreaterThanOrEqual(first.y + first.height);
+      expect(second.y).toBeGreaterThanOrEqual(photo.y + photo.height);
+    } else {
+      expect(photo.x + photo.width).toBeLessThanOrEqual(first.x);
+    }
   });
 
   test('footer credits Delio Technology with a safe external link', async ({ page }) => {

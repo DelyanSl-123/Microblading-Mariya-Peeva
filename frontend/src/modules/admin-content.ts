@@ -7,6 +7,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Review } from '../lib/reviews.ts';
 import {
+  DEFAULT_PHONE_TITLES,
   DEFAULT_TITLES,
   LIMITS,
   hasTitle,
@@ -358,6 +359,9 @@ const sectionsSpec: EditorSpec<SectionsState> = {
                 value: titles[key] ?? '',
                 max: LIMITS.sectionTitle,
                 placeholder: DEFAULT_TITLES[key],
+                hint: DEFAULT_PHONE_TITLES[key]
+                  ? `На телефон сайтът показва „${DEFAULT_PHONE_TITLES[key]}“. Ако смениш заглавието, новото ще се вижда навсякъде.`
+                  : undefined,
                 onInput: (v) => api.edit((s) => (s.titles[key] = v)),
               })
             : el('p', { class: 'sort-item__label', text: `${label} (без заглавие)` }),

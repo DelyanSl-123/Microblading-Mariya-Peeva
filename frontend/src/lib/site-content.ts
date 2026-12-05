@@ -123,12 +123,21 @@ export const DEFAULT_TITLES: Record<TitledSection, string> = {
   faq: 'Често задавани въпроси',
   booking: 'Готова ли си за новото си аз?',
 };
-/** … and as the page has them (", създадени" is hidden on phones to keep the title short). */
+/** Phones show another default title for these sections (only while the admin keeps the default). */
+export const DEFAULT_PHONE_TITLES: Partial<Record<TitledSection, string>> = {
+  about: 'Експертът зад естествените вежди',
+};
+/**
+ * … and as the page has them (", създадени" is hidden on phones to keep the title short; "about"
+ * has its own phone title).
+ */
 const DEFAULT_TITLE_HTML: Record<TitledSection, string> = {
   results: 'Реални <em>резултати</em>',
   reviews: 'Какво казват <em>хората</em>',
   services: 'Процедури<span class="hide-sm">, създадени</span> <em>само за теб</em>',
-  about: 'Коя съм аз и защо <em>да ми се довериш</em>',
+  about:
+    '<span class="hide-sm">Коя съм аз и защо <em>да ми се довериш</em></span>' +
+    '<span class="show-sm">Експертът зад <em>естествените вежди</em></span>',
   faq: 'Често задавани <em>въпроси</em>',
   booking: 'Готова ли си за <em>новото си аз?</em>',
 };

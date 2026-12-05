@@ -169,7 +169,8 @@ describe('POST /api/bookings', () => {
     const all = logs.join('\n');
     expect(all).toContain('booking.created');
     expect(all).not.toContain('Мария');
-    expect(all).not.toContain('888');
+    // The full number, not a fragment: a random id or timestamp in the log may contain "888".
+    for (const phone of ['0888 123 456', '888123456']) expect(all).not.toContain(phone);
   });
 
   it('stores special characters safely (no SQL/HTML injection)', async () => {
