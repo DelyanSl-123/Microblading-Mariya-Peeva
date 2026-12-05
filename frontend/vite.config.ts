@@ -11,6 +11,13 @@ import {
 } from './src/lib/seo.ts';
 import { fillContactMarkers } from './src/lib/contacts.ts';
 import { renderReviewsSection } from './src/lib/reviews.ts';
+import {
+  DEFAULT_CONTENT,
+  fetchSiteContent,
+  fillContentMarkers,
+  type SiteContent,
+} from './src/lib/site-content.ts';
+import type { SupabaseConfig } from './src/lib/supabase-config.ts';
 
 /** Generates robots.txt and sitemap.xml (indexable pages only) with the configured public URL. */
 function seoFiles(siteUrl: string): Plugin {
@@ -87,6 +94,39 @@ function reviewsHtml(): Plugin {
   };
 }
 
+/**
+ * Fills the photos, price list, "Коя съм аз" and FAQ from Supabase (what the admin saved), so
+ * search engines and the first paint see the real content. When the database cannot be reached
+ * (CI with a fake project, no Supabase yet) the built-in defaults are used; the browser then
+ * loads the latest content itself (modules/site-content.ts).
+ */
+function siteContentHtml(config: SupabaseConfig | null): Plugin {
+  let content: Promise<SiteContent> | undefined;
+  const load = () =>
+    (content ??= (async () => {
+      if (!config) return DEFAULT_CONTENT;
+      try {
+        return await fetchSiteContent(config, { signal: AbortSignal.timeout(8000) });
+      } catch (err) {
+        console.warn(`[site-content] using the built-in content: ${(err as Error).message}`);
+        return DEFAULT_CONTENT;
+      }
+    })());
+  return {
+    name: 'site-content-html',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: async (html) =>
+        html.includes('<!-- content:')
+          ? fillContentMarkers(html, await load(), {
+              assetBase: '/',
+              supabaseUrl: config?.url ?? null,
+            })
+          : html,
+    },
+  };
+}
+
 function contactHtml(): Plugin {
   return {
     name: 'contact-html',
@@ -130,7 +170,7 @@ export default defineConfig(({ mode }) => {
   const base = env.VITE_BASE || process.env.VITE_BASE || '/';
   const siteUrl = env.VITE_SITE_URL || process.env.VITE_SITE_URL || 'https://example.com';
   // Fail fast on a half-filled config or a secret (service_role) key before anything is bundled.
-  readSupabaseConfig({
+  const supabase = readSupabaseConfig({
     VITE_SUPABASE_URL: env.VITE_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL,
     VITE_SUPABASE_PUBLISHABLE_KEY:
       env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
@@ -140,6 +180,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       contactHtml(),
       reviewsHtml(),
+      siteContentHtml(supabase),
       seoFiles(siteUrl),
       seoHead(
         siteUrl,

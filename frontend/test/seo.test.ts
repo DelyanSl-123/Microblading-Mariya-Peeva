@@ -10,6 +10,7 @@ import {
   robotsTxt,
   sitemapXml,
 } from '../src/lib/seo';
+import { DEFAULT_CONTENT, fillContentMarkers } from '../src/lib/site-content';
 
 describe('htmlToText', () => {
   it('strips tags, decodes entities and collapses whitespace', () => {
@@ -38,8 +39,12 @@ describe('extractFaq', () => {
       <details class="faq-item"><summary>Празен</summary></details>`;
     expect(extractFaq(html)).toEqual([]);
   });
-  it('finds every question of the real home page', () => {
-    const html = readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf8');
+  it('finds every question of the real home page (built with the default content)', () => {
+    const html = fillContentMarkers(
+      readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf8'),
+      DEFAULT_CONTENT,
+      { assetBase: '/', supabaseUrl: null },
+    );
     const faq = extractFaq(html);
     const visible = html.match(/class="faq-item"/g)?.length ?? 0;
     expect(visible).toBeGreaterThan(0);

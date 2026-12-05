@@ -1,0 +1,167 @@
+/** Small DOM helpers for the admin editors (no innerHTML with typed text anywhere). */
+
+type Attrs = Record<string, string | number | boolean | undefined>;
+
+export function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Attrs = {},
+  ...children: (Node | string | null | undefined | false)[]
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === false) continue;
+    if (k === 'text') node.textContent = String(v);
+    else node.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of children) if (c) node.append(c);
+  return node;
+}
+
+let uid = 0;
+const nextId = (prefix: string) => `${prefix}-${++uid}`;
+
+export interface TextFieldOptions {
+  /** Path used for errors and focus, e.g. "faq.2.answer". */
+  key: string;
+  label: string;
+  value: string;
+  max: number;
+  multiline?: boolean;
+  rows?: number;
+  required?: boolean;
+  hint?: string;
+  placeholder?: string;
+  className?: string;
+  onInput: (value: string) => void;
+}
+
+/** Label + input/textarea + hint + error slot, wired for screen readers. */
+export function textField(o: TextFieldOptions): HTMLElement {
+  const id = nextId('f');
+  const errorId = `${id}-error`;
+  const hintId = o.hint ? `${id}-hint` : undefined;
+  const common = {
+    id,
+    class: o.multiline ? 'input input--area' : 'input',
+    'data-field': o.key,
+    'aria-describedby': [hintId, errorId].filter(Boolean).join(' '),
+    // A little over the limit, so the counter can explain instead of silently stopping typing.
+    maxlength: o.max + 50,
+    required: o.required,
+    placeholder: o.placeholder,
+    autocomplete: 'off',
+  };
+  const input = o.multiline
+    ? el('textarea', { ...common, rows: o.rows ?? 4 })
+    : el('input', { ...common, type: 'text' });
+  input.value = o.value;
+  input.addEventListener('input', () => o.onInput(input.value));
+  return el(
+    'div',
+    { class: `field${o.className ? ` ${o.className}` : ''}` },
+    el('label', { class: 'field__label', for: id, text: o.label }),
+    input,
+    o.hint ? el('p', { class: 'field__hint', id: hintId, text: o.hint }) : null,
+    el('p', { class: 'field__error', id: errorId, 'data-error-for': o.key }),
+  );
+}
+
+const ICONS = {
+  up: 'M12 19V5M6 11l6-6 6 6',
+  down: 'M12 5v14M6 13l6 6 6-6',
+  remove: 'M6 6l12 12M18 6L6 18',
+};
+
+/** Square icon button with an accessible name. */
+export function iconButton(
+  icon: keyof typeof ICONS,
+  label: string,
+  onClick: () => void,
+  { disabled = false, focusKey }: { disabled?: boolean; focusKey?: string } = {},
+): HTMLButtonElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '18');
+  svg.setAttribute('height', '18');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', ICONS[icon]);
+  svg.append(path);
+  const b = el('button', {
+    class: `icon-btn${icon === 'remove' ? ' icon-btn--danger' : ''}`,
+    type: 'button',
+    'aria-label': label,
+    title: label,
+    disabled,
+    'data-focus': focusKey,
+  });
+  b.append(svg);
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+/** Shows field errors (keys → text), marks inputs invalid and focuses the first one. */
+export function showErrors(root: HTMLElement, errors: Record<string, string>): boolean {
+  let first: HTMLElement | null = null;
+  root.querySelectorAll<HTMLElement>('[data-error-for]').forEach((slot) => {
+    const key = slot.dataset.errorFor!;
+    const msg = errors[key] ?? '';
+    slot.textContent = msg;
+    const input = root.querySelector<HTMLElement>(`[data-field="${CSS.escape(key)}"]`);
+    if (input) {
+      if (msg) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+      if (msg && !first) first = input;
+    }
+    if (msg && !input && !first) first = slot;
+  });
+  if (first) {
+    const f = first as HTMLElement;
+    if (!f.matches('input, textarea')) f.tabIndex = -1;
+    f.focus();
+  }
+  return Object.keys(errors).length === 0;
+}
+
+export type StatusKind = 'success' | 'error' | 'info';
+export function setStatusLine(node: HTMLElement, text: string, kind: StatusKind = 'success') {
+  node.dataset.kind = kind;
+  node.textContent = text;
+}
+
+/**
+ * A "delete" button that asks for a second click (no blocking confirm() dialog), like
+ * "Изчисти месеца" on the work-day page.
+ */
+export function armedButton(
+  label: string,
+  armedLabel: string,
+  onConfirm: () => void,
+  className = 'btn btn--outline-ink btn--sm',
+): HTMLButtonElement {
+  const b = el('button', { class: className, type: 'button', text: label });
+  let timer: number | undefined;
+  const disarm = () => {
+    window.clearTimeout(timer);
+    b.textContent = label;
+    b.classList.remove('is-armed');
+    delete b.dataset.armed;
+  };
+  b.addEventListener('click', () => {
+    if (!b.dataset.armed) {
+      b.dataset.armed = '1';
+      b.textContent = armedLabel;
+      b.classList.add('is-armed');
+      timer = window.setTimeout(disarm, 5000);
+      return;
+    }
+    disarm();
+    onConfirm();
+  });
+  b.addEventListener('blur', () => {
+    // Leaving the button cancels the question, so it can never be confirmed by accident later.
+    if (b.dataset.armed) disarm();
+  });
+  return b;
+}

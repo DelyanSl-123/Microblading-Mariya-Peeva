@@ -86,7 +86,7 @@ test.describe('login', () => {
     await expect(page).toHaveURL(/account\.html$/);
     await expect(page.getByRole('heading', { name: 'Работни дни' })).toBeVisible();
     await expect(page.getByText('maria@test.bg')).toBeVisible();
-    await page.locator('[data-admin-work-days]').getByRole('button', { name: 'Изход' }).click();
+    await page.locator('[data-admin]').getByRole('button', { name: 'Изход' }).click();
     await expect(page).toHaveURL(/\/$/);
     expect(await page.evaluate(() => localStorage.getItem('mp-auth'))).toBeNull();
   });

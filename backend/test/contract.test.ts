@@ -8,6 +8,11 @@ const html = readFileSync(
   fileURLToPath(new URL('../../frontend/index.html', import.meta.url)),
   'utf8',
 );
+// Since 05.12.2026 the price list is edited by the admin; these are its built-in defaults.
+const defaultContent = readFileSync(
+  fileURLToPath(new URL('../../frontend/src/lib/site-content.ts', import.meta.url)),
+  'utf8',
+);
 
 describe('frontend ↔ backend contract', () => {
   it('the site has no online booking form (booking is by phone only since 05.12.2026)', () => {
@@ -17,9 +22,10 @@ describe('frontend ↔ backend contract', () => {
     expect(SERVICE_IDS.length).toBeGreaterThan(0);
   });
 
-  it('the price list shows the same prices as the API', () => {
+  it('the default price list shows the same prices as the API', () => {
+    expect(html).toContain('<!-- content:prices -->');
     for (const s of SERVICES.filter((x) => x.priceFromEur > 0))
-      expect(html).toContain(`${s.priceFromEur} €`);
+      expect(defaultContent).toContain(`'${s.priceFromEur} €'`);
   });
 
   it('slot times are in ascending order', () => {

@@ -16,6 +16,12 @@ import {
   showFieldErrors,
 } from './forms.ts';
 import { initAdminWorkDays } from './admin-work-days.ts';
+import { initAdminTabs } from './admin-tabs.ts';
+import { initContentEditors } from './admin-content.ts';
+import { initAdminPhotos } from './admin-photos.ts';
+import { parseSiteContent } from '../lib/site-content.ts';
+import { contentErrorMessage } from '../lib/content-admin.ts';
+import { supabaseConfig } from '../lib/supabase.ts';
 
 export type AuthPage = 'login' | 'account';
 
@@ -150,7 +156,33 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
 
   const gate = document.querySelector<HTMLElement>('[data-auth-gate]');
   if (gate) gate.hidden = true;
-  const email = document.querySelector('[data-admin-work-days] [data-slot="email"]');
+  const admin = document.querySelector<HTMLElement>('[data-admin]');
+  if (admin) admin.hidden = false;
+  const email = document.querySelector('[data-admin] [data-slot="email"]');
   if (email) email.textContent = user.email ?? '';
-  await initAdminWorkDays(supabase);
+  initAdminTabs();
+  await Promise.all([initAdminWorkDays(supabase), initContentAdmin(supabase)]);
+}
+
+/** Photos, prices, "Коя съм аз" and FAQ: loaded once, then each part is edited on its own. */
+async function initContentAdmin(supabase: SupabaseClient): Promise<void> {
+  const { data, error } = await supabase.rpc('site_content');
+  const content = error ? null : parseSiteContent(data);
+  if (!content) {
+    const message = `Съдържанието не можа да се зареди. ${contentErrorMessage(error ?? undefined)}`;
+    document
+      .querySelectorAll<HTMLElement>(
+        '[data-admin-photos] [data-form-status], form[data-content-editor]',
+      )
+      .forEach((node) => {
+        const target = node.matches('form') ? node.appendChild(document.createElement('p')) : node;
+        target.className = 'form-status';
+        target.dataset.kind = 'error';
+        target.setAttribute('role', 'alert');
+        target.textContent = message;
+      });
+    return;
+  }
+  initContentEditors(supabase, content);
+  await initAdminPhotos(supabase, content.photos, supabaseConfig!.url);
 }

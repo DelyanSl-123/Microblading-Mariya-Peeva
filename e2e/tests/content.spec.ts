@@ -1,0 +1,379 @@
+import AxeBuilder from '@axe-core/playwright';
+import { resolve } from 'node:path';
+import type { Page } from '@playwright/test';
+import {
+  ADMIN,
+  DEMO_UPLOAD,
+  SUPABASE_URL,
+  dbError,
+  demoContent,
+  expect,
+  expectNoHorizontalScroll,
+  isMobile,
+  mockSupabase,
+  signInAs,
+  test,
+  type SupabaseCall,
+} from './fixtures';
+
+// Content the admin edits: photos, price list, "Коя съм аз", FAQ.
+// Database rules are covered by supabase/tests/site_content.test.sql.
+
+const routeContent = (page: Page, body: unknown) =>
+  page.route(`${SUPABASE_URL}/rest/v1/rpc/site_content`, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  );
+
+const rpc = (calls: SupabaseCall[], name: string) =>
+  calls.filter((c) => c.path.startsWith(`/rest/v1/rpc/${name}`));
+
+const faqSchema = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('script[type="application/ld+json"]')]
+      .map((s) => s.textContent ?? '')
+      .find((t) => t.includes('"FAQPage"')),
+  );
+
+test.describe('home page shows the admin content', () => {
+  test('without an answer from Supabase the built content stays', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#results .ba-photo')).toHaveCount(9);
+    await expect(page.locator('[data-carousel-count]').first()).toHaveText('1 / 9');
+    await expect(page.locator('#faq .faq-item')).toHaveCount(6);
+    await expect(page.locator('#prices tbody')).toHaveCount(3);
+    expect(await faqSchema(page)).toContain('Боли ли процедурата?');
+  });
+
+  test('the latest photos, prices, texts and questions replace the built ones', async ({
+    page,
+  }) => {
+    const c = demoContent();
+    c.about.intro = 'Първи абзац.\n\nВтори абзац <b>без HTML</b>.';
+    c.faq.push({ question: 'Нов въпрос от админа?', answer: 'Нов отговор.' });
+    c.prices[1]!.items[0]!.price = '65 €';
+    await routeContent(page, c);
+    await page.goto('/');
+
+    const photos = page.locator('#results .ba-photo');
+    await expect(photos).toHaveCount(3);
+    await expect(page.locator('#results [data-carousel-count]')).toHaveText('1 / 3');
+    await expect(photos.nth(2).locator('img')).toHaveAttribute(
+      'src',
+      `${SUPABASE_URL}/storage/v1/object/public/site-photos/${DEMO_UPLOAD}-800.jpg`,
+    );
+    await expect(photos.nth(2).locator('img')).toHaveAttribute('alt', 'Качена снимка');
+
+    await expect(page.locator('#prices tbody')).toHaveCount(2);
+    await expect(page.locator('#prices')).toContainText('65 €');
+
+    const about = page.locator('#about');
+    await expect(about.locator('.about__quote')).toHaveText(c.about.quote);
+    await expect(about.locator('.about__text p')).toHaveCount(2);
+    await expect(about.locator('.about__text')).toContainText('Втори абзац <b>без HTML</b>.');
+    await expect(about.locator('.credentials li')).toHaveCount(1);
+
+    await expect(page.locator('#faq .faq-item')).toHaveCount(3);
+    await expect(page.locator('#faq .faq-item').first()).toHaveAttribute('open', '');
+    await expect(page.getByText('Нов въпрос от админа?')).toBeVisible();
+    const schema = await faqSchema(page);
+    expect(schema).toContain('Нов въпрос от админа?');
+    expect(schema).not.toContain('Как да се подготвя');
+
+    // the carousel works with the new photos
+    // (on desktop all three photos fit side by side, so there is nothing to scroll)
+    if (isMobile(page)) {
+      await page.locator('#results [data-carousel-next]').click();
+      await expect(page.locator('#results [data-carousel-count]')).toHaveText(/2 \/ 3|3 \/ 3/);
+    }
+  });
+
+  test('sections without content are hidden', async ({ page }) => {
+    await routeContent(page, { ...demoContent(), photos: [], faq: [] });
+    await page.goto('/');
+    await expect(page.locator('#results')).toBeHidden();
+    await expect(page.locator('#faq')).toBeHidden();
+    expect(await faqSchema(page)).toBeUndefined();
+    await expect(page.locator('#about .credentials')).toBeVisible();
+  });
+});
+
+test.describe('admin page: content', () => {
+  test.beforeEach(async ({ page }) => {
+    await signInAs(page, ADMIN);
+  });
+
+  test('sections are switched with the tabs and remembered in the URL', async ({ page }) => {
+    await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html');
+    const tabs = page.getByRole('navigation', { name: 'Раздели' });
+    await expect(tabs.getByRole('link', { name: 'Работни дни' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(page.locator('#work-days')).toBeVisible();
+
+    await tabs.getByRole('link', { name: 'Цени' }).click();
+    await expect(page).toHaveURL(/#prices$/);
+    await expect(page.locator('#prices')).toBeVisible();
+    await expect(page.locator('#work-days')).toBeHidden();
+    await expect(tabs.getByRole('link', { name: 'Цени' })).toHaveAttribute('aria-current', 'page');
+
+    await page.reload();
+    await expect(page.locator('#prices')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ценоразпис' })).toBeVisible();
+  });
+
+  test('price list: change, add and remove rows, then save it as a whole', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#prices');
+    const form = page.locator('form[data-content-editor="prices"]');
+    await expect(form.getByRole('textbox', { name: 'Група 1', exact: true })).toHaveValue(
+      'Перманентен грим',
+    );
+    await expect(form.locator('.save-bar__note')).toHaveText('Всичко е запазено.');
+
+    await form.getByRole('textbox', { name: 'Цена', exact: true }).nth(1).fill('85 €');
+    await expect(form.locator('.save-bar__note')).toHaveText('Има незапазени промени.');
+    await form.getByRole('button', { name: 'Добави ред' }).first().click();
+    await expect(
+      form.getByRole('textbox', { name: 'Процедура', exact: true }).nth(2),
+    ).toBeFocused();
+
+    // empty new row: nothing is sent, the fields say why
+    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await expect(
+      form.getByRole('textbox', { name: 'Процедура', exact: true }).nth(2),
+    ).toBeFocused();
+    await expect(form.locator('.field__error').filter({ hasText: 'Попълни полето.' })).toHaveCount(
+      2,
+    );
+    expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
+
+    await form
+      .getByRole('textbox', { name: 'Процедура', exact: true })
+      .nth(2)
+      .fill('Оформяне на вежди');
+    await form.getByRole('textbox', { name: 'Цена', exact: true }).nth(2).fill('12 €');
+    await form.getByRole('button', { name: 'Изтрий: група 2' }).click();
+    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await expect(form.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
+    await expect(form.locator('.save-bar__note')).toHaveText('Всичко е запазено.');
+    expect(rpc(calls, 'admin_save_prices').at(-1)!.body).toEqual({
+      p_groups: [
+        {
+          title: 'Перманентен грим',
+          items: [
+            { name: 'PhiBrows микроблейдинг', price: '249 €' },
+            { name: 'Ретуш', price: '85 €' },
+            { name: 'Оформяне на вежди', price: '12 €' },
+          ],
+        },
+      ],
+    });
+  });
+
+  test('price list: "Отмени промените" brings back the saved list', async ({ page }) => {
+    await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#prices');
+    const form = page.locator('form[data-content-editor="prices"]');
+    await form.getByRole('textbox', { name: 'Група 2', exact: true }).fill('Мигли');
+    await form.getByRole('button', { name: 'Отмени промените' }).click();
+    await expect(form.getByRole('textbox', { name: 'Група 2', exact: true })).toHaveValue(
+      'Процедури за мигли',
+    );
+    await expect(form.getByRole('button', { name: 'Отмени промените' })).toBeDisabled();
+  });
+
+  test('"Коя съм аз": edit the texts and the points', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#about');
+    const form = page.locator('form[data-content-editor="about"]');
+    await form
+      .getByRole('textbox', { name: 'Текст за мен', exact: true })
+      .fill('Сертифициран PhiBrows артист.\n\nОпит от 2022 г.');
+    await form.getByRole('button', { name: 'Добави точка' }).click();
+    await form.getByRole('textbox', { name: 'Точка 2', exact: true }).fill('Стерилни инструменти');
+    await form.getByRole('button', { name: 'Премести нагоре: точка 2' }).click();
+    await expect(form.getByRole('textbox', { name: 'Точка 1', exact: true })).toHaveValue(
+      'Стерилни инструменти',
+    );
+    await form.getByRole('button', { name: 'Запази' }).click();
+    await expect(form.locator('[data-form-status]')).toHaveText(
+      'Секцията „Коя съм аз“ е запазена.',
+    );
+    expect(rpc(calls, 'admin_save_about').at(-1)!.body).toEqual({
+      p_about: {
+        quote: '„Естествената красота е най-хубава.“',
+        intro: 'Сертифициран PhiBrows артист.\n\nОпит от 2022 г.',
+        points: [
+          { title: 'Стерилни инструменти', text: '' },
+          { title: 'Индивидуален подход', text: 'Форма и нюанс според чертите ти' },
+        ],
+      },
+    });
+  });
+
+  test('FAQ: add, reorder and delete questions', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#faq');
+    const form = page.locator('form[data-content-editor="faq"]');
+    await form.getByRole('button', { name: 'Добави въпрос' }).click();
+    await expect(form.getByRole('textbox', { name: 'Въпрос 3', exact: true })).toBeFocused();
+    await form
+      .getByRole('textbox', { name: 'Въпрос 3', exact: true })
+      .fill('Мога ли да спортувам след процедурата?');
+    await form.getByRole('textbox', { name: 'Отговор', exact: true }).nth(2).fill('След 7 дни.');
+    await form
+      .getByRole('button', {
+        name: 'Премести нагоре: въпрос 3',
+      })
+      .click();
+    await form.getByRole('button', { name: 'Изтрий: въпрос 1' }).click();
+    await form.getByRole('button', { name: 'Запази въпросите' }).click();
+    await expect(form.locator('[data-form-status]')).toHaveText('Въпросите са запазени.');
+    expect(rpc(calls, 'admin_save_faq').at(-1)!.body).toEqual({
+      p_items: [
+        { question: 'Мога ли да спортувам след процедурата?', answer: 'След 7 дни.' },
+        { question: 'Колко трае ефектът?', answer: 'Между 12 и 24 месеца.' },
+      ],
+    });
+  });
+
+  test('FAQ: a refused save keeps the changes and explains why', async ({ page }) => {
+    await mockSupabase(page, {
+      user: ADMIN,
+      handler: (c) =>
+        c.path.startsWith('/rest/v1/rpc/admin_save_faq')
+          ? dbError(400, 'text_too_long', '22023')
+          : undefined,
+    });
+    await page.goto('/account.html#faq');
+    const form = page.locator('form[data-content-editor="faq"]');
+    await form.getByRole('textbox', { name: 'Въпрос 1', exact: true }).fill('Боли ли много?');
+    await form.getByRole('button', { name: 'Запази въпросите' }).click();
+    await expect(form.locator('[data-form-status]')).toHaveText(
+      'Някой от текстовете е твърде дълъг.',
+    );
+    await expect(form.locator('.save-bar__note')).toHaveText('Има незапазени промени.');
+    await expect(form.getByRole('textbox', { name: 'Въпрос 1', exact: true })).toHaveValue(
+      'Боли ли много?',
+    );
+  });
+
+  test('photos: upload, describe, reorder and delete', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#photos');
+    const panel = page.locator('[data-admin-photos]');
+    await expect(panel.locator('.photo-row')).toHaveCount(3);
+
+    // upload: two framed JPEGs go to Storage, then the photo is added at the end
+    await panel
+      .locator('[data-photo-input]')
+      .setInputFiles(resolve(__dirname, '../../frontend/public/icon-512.png'));
+    await expect(panel.locator('[data-form-status]')).toHaveText(
+      'Снимката е добавена най-отзад. Напиши кратко описание.',
+    );
+    await expect(panel.locator('.photo-row')).toHaveCount(4);
+    await expect(
+      panel.getByRole('textbox', { name: 'Снимка 4 – описание', exact: true }),
+    ).toBeFocused();
+    const uploads = calls.filter(
+      (c) => c.method === 'POST' && c.path.includes('/storage/v1/object/'),
+    );
+    expect(uploads.map((c) => c.path)).toEqual([
+      expect.stringMatching(/^\/storage\/v1\/object\/site-photos\/uploads\/[0-9a-f]{32}-800\.jpg$/),
+      expect.stringMatching(
+        /^\/storage\/v1\/object\/site-photos\/uploads\/[0-9a-f]{32}-1600\.jpg$/,
+      ),
+    ]);
+    const added = rpc(calls, 'admin_add_photo').at(-1)!.body!;
+    expect(uploads[0]!.path).toContain(`${added.p_path as string}-800.jpg`);
+
+    // describe
+    const alt = panel.getByRole('textbox', { name: 'Снимка 4 – описание', exact: true });
+    await alt.fill('Вежди след PhiBrows, клиентка 10');
+    await panel
+      .locator('.photo-row')
+      .nth(3)
+      .getByRole('button', { name: 'Запази описанието' })
+      .click();
+    await expect(panel.locator('[data-form-status]')).toHaveText('Описанието е запазено.');
+    expect(rpc(calls, 'admin_update_photo').at(-1)!.body).toEqual({
+      p_id: 101,
+      p_alt: 'Вежди след PhiBrows, клиентка 10',
+    });
+
+    // reorder
+    await panel.getByRole('button', { name: 'Премести снимка 2 напред' }).click();
+    await expect(panel.locator('[data-form-status]')).toHaveText('Редът на снимките е запазен.');
+    expect(rpc(calls, 'admin_order_photos').at(-1)!.body).toEqual({ p_ids: [2, 1, 3, 101] });
+
+    // delete an upload: asks once more, then removes the row and both files
+    const del = panel.locator('.photo-row').nth(2).getByRole('button', { name: 'Изтрий' });
+    await del.click();
+    await expect(
+      panel.locator('.photo-row').nth(2).getByRole('button', { name: 'Наистина ли?' }),
+    ).toBeVisible();
+    expect(rpc(calls, 'admin_delete_photo')).toHaveLength(0);
+    await panel.locator('.photo-row').nth(2).getByRole('button', { name: 'Наистина ли?' }).click();
+    await expect(panel.locator('[data-form-status]')).toHaveText('Снимката е изтрита.');
+    await expect(panel.locator('.photo-row')).toHaveCount(3);
+    expect(rpc(calls, 'admin_delete_photo').at(-1)!.body).toEqual({ p_id: 3 });
+    const removed = calls.filter((c) => c.method === 'DELETE' && c.path.includes('/storage/'));
+    expect(removed.at(-1)!.body).toEqual({
+      prefixes: [`${DEMO_UPLOAD}-800.jpg`, `${DEMO_UPLOAD}-1600.jpg`],
+    });
+  });
+
+  test('photos: a file that is not a photo is refused', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#photos');
+    const panel = page.locator('[data-admin-photos]');
+    await expect(panel.locator('.photo-row')).toHaveCount(3);
+    await panel.locator('[data-photo-input]').setInputFiles({
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('not a photo'),
+    });
+    await expect(panel.locator('[data-form-status]')).toHaveText('„notes.txt“ не е снимка.');
+    expect(rpc(calls, 'admin_add_photo')).toHaveLength(0);
+    await expect(panel.locator('.photo-row')).toHaveCount(3);
+  });
+
+  test('photos: an empty description is not saved', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#photos');
+    const alt = page.getByRole('textbox', { name: 'Снимка 1 – описание', exact: true });
+    await alt.fill(' ');
+    await alt.press('Enter');
+    await expect(page.locator('.photo-row').first().locator('.field__error')).toHaveText(
+      'Напиши кратко описание (поне 3 знака).',
+    );
+    await expect(alt).toHaveAttribute('aria-invalid', '');
+    expect(rpc(calls, 'admin_update_photo')).toHaveLength(0);
+  });
+
+  for (const theme of ['light', 'dark'] as const)
+    test(`every section fits the screen and has no WCAG 2.1 AA violations (${theme})`, async ({
+      page,
+    }) => {
+      await mockSupabase(page, { user: ADMIN });
+      await page.emulateMedia({ colorScheme: theme });
+      for (const id of ['photos', 'prices', 'about', 'faq']) {
+        await page.goto(`/account.html#${id}`);
+        await expect(page.locator(`#${id}`)).toBeVisible();
+        await expect(page.locator(`#${id} .photo-row, #${id} .edit-row`).first()).toBeVisible();
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .analyze();
+        expect(
+          results.violations.map((v) => `${id}: ${v.id} ${v.nodes.map((n) => n.target).join(' ')}`),
+        ).toEqual([]);
+        await expectNoHorizontalScroll(page);
+      }
+    });
+});

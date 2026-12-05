@@ -1,7 +1,28 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
 /** Fails the test on any console error or uncaught page error. */
-export const test = base.extend<{ consoleErrors: string[]; workDaysMock: void }>({
+export const test = base.extend<{
+  consoleErrors: string[];
+  workDaysMock: void;
+  siteContentMock: void;
+}>({
+  // The home page asks Supabase for the admin's latest content. By default the request fails,
+  // so the page keeps what the build rendered (the built-in content); tests route it themselves.
+  siteContentMock: [
+    async ({ page }, use) => {
+      await page.route(`${SUPABASE_URL}/rest/v1/rpc/site_content`, (route) =>
+        route.request().method() === 'OPTIONS'
+          ? route.fulfill({ status: 204, headers: CORS })
+          : route.fulfill({
+              status: 503,
+              headers: { ...CORS, 'content-type': 'application/json' },
+              body: '{"message":"unavailable"}',
+            }),
+      );
+      await use();
+    },
+    { auto: true },
+  ],
   // The home page reads the work days from Supabase; answer with demo days unless a test
   // routes it itself (routes added later take precedence).
   workDaysMock: [
@@ -180,6 +201,15 @@ export async function mockSupabase(
     const call = { method: req.method(), path: `${url.pathname}${url.search}`, body };
     calls.push(call);
 
+    // Public Storage files (uploaded photos): any small image will do.
+    if (url.pathname.startsWith('/storage/v1/object/public/'))
+      return route.fulfill({
+        status: 200,
+        headers: CORS,
+        contentType: 'image/png',
+        body: DEMO_PNG,
+      });
+
     const custom = handler?.(call);
     const answer = custom ?? defaultAnswer(call, user);
     return route.fulfill({
@@ -206,6 +236,19 @@ function defaultAnswer(call: SupabaseCall, user: MockUser): { status: number; bo
       body: { full_name: user.full_name, phone: user.phone, role: user.role },
     };
   if (path.startsWith('/rest/v1/rpc/list_work_days')) return { status: 200, body: demoWorkDays() };
+  if (path.startsWith('/rest/v1/rpc/site_content')) return { status: 200, body: demoContent() };
+  if (path.startsWith('/rest/v1/rpc/admin_save_')) return { status: 204 };
+  if (path.startsWith('/rest/v1/rpc/admin_update_photo')) return { status: 204 };
+  if (path.startsWith('/rest/v1/rpc/admin_order_photos')) return { status: 204 };
+  if (path.startsWith('/rest/v1/rpc/admin_add_photo')) return { status: 200, body: 101 };
+  if (path.startsWith('/rest/v1/rpc/admin_delete_photo')) {
+    const photo = demoContent().photos.find((p) => p.id === call.body?.p_id);
+    return { status: 200, body: photo?.path ?? 'uploads/00000000000000000000000000000000' };
+  }
+  if (path.startsWith('/storage/v1/object/site-photos/') && method === 'POST')
+    return { status: 200, body: { Key: path.slice('/storage/v1/object/'.length), Id: 'x' } };
+  if (path.startsWith('/storage/v1/object/site-photos') && method === 'DELETE')
+    return { status: 200, body: [] };
   if (path.startsWith('/rest/v1/rpc/admin_set_work_days')) {
     const days = (call.body?.p_days as string[] | undefined) ?? [];
     return { status: 200, body: days.length };
@@ -218,3 +261,43 @@ export const authError = (status: number, code: string) => ({
   status,
   body: { code: status, error_code: code, msg: code },
 });
+
+// ------------------------------------------------------------------------------ site content
+
+/** A 1×1 PNG served for uploaded photos. */
+export const DEMO_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+export const DEMO_UPLOAD = 'uploads/0123456789abcdef0123456789abcdef';
+
+/** What public.site_content() returns in the admin tests. */
+export function demoContent() {
+  return {
+    photos: [
+      { id: 1, path: 'builtin/ba-01', alt: 'Вежди преди и след – резултат 1' },
+      { id: 2, path: 'builtin/ba-02', alt: 'Вежди преди и след – резултат 2' },
+      { id: 3, path: DEMO_UPLOAD, alt: 'Качена снимка' },
+    ],
+    prices: [
+      {
+        title: 'Перманентен грим',
+        items: [
+          { name: 'PhiBrows микроблейдинг', price: '249 €' },
+          { name: 'Ретуш', price: '79 €' },
+        ],
+      },
+      { title: 'Процедури за мигли', items: [{ name: 'Ламиниране + боядисване', price: '59 €' }] },
+    ],
+    about: {
+      quote: '„Естествената красота е най-хубава.“',
+      intro: '',
+      points: [{ title: 'Индивидуален подход', text: 'Форма и нюанс според чертите ти' }],
+    },
+    faq: [
+      { question: 'Боли ли процедурата?', answer: 'Почти не – използвам локален анестетик.' },
+      { question: 'Колко трае ефектът?', answer: 'Между 12 и 24 месеца.' },
+    ],
+  };
+}

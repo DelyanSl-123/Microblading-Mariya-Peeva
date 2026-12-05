@@ -21,7 +21,6 @@ export async function initAdminWorkDays(supabase: SupabaseClient, root: Document
   const count = panel.querySelector<HTMLElement>('[data-work-count]')!;
   const markMonth = panel.querySelector<HTMLButtonElement>('[data-mark-month]')!;
   const clearMonth = panel.querySelector<HTMLButtonElement>('[data-clear-month]')!;
-  panel.hidden = false;
 
   const today = studioToday();
   let marked = new Set<string>();
