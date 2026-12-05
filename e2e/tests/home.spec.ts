@@ -1,4 +1,4 @@
-import { test, expect, expectNoHorizontalScroll, isMobile } from './fixtures';
+import { test, expect, expectNoHorizontalScroll } from './fixtures';
 
 test.describe('Home page', () => {
   test('has SEO essentials', async ({ page }) => {
@@ -107,21 +107,29 @@ test.describe('Home page', () => {
       expect(new Set(colours.map(([c]) => c)).size).toBe(1);
       expect(colours.every(([, style]) => style === 'normal')).toBe(true);
     }
-    // Headings over a full-width block: centred on phones; on computers they start on the
-    // section's left edge, together with the cards below them.
+    // Headings over a full-width block start on the section's left edge, with the cards below
+    // them, on every screen.
     for (const id of ['#results-title', '#reviews-title', '#services-title']) {
       const title = page.locator(id);
-      await expect(title).toHaveCSS('text-align', isMobile(page) ? 'center' : 'left');
-      if (!isMobile(page)) {
-        const card = title.locator('xpath=ancestor::section').locator('.container').first();
-        const [t, c] = [(await title.boundingBox())!, (await card.boundingBox())!];
-        expect(
-          Math.abs(
-            t.x - c.x - parseFloat(await card.evaluate((el) => getComputedStyle(el).paddingLeft)),
-          ),
-        ).toBeLessThan(2);
-      }
+      await expect(title).toHaveCSS('text-align', 'left');
+      const box = title.locator('xpath=ancestor::section').locator('.container').first();
+      const [t, c] = [(await title.boundingBox())!, (await box.boundingBox())!];
+      const pad = parseFloat(await box.evaluate((el) => getComputedStyle(el).paddingLeft));
+      expect(Math.abs(t.x - c.x - pad)).toBeLessThan(2);
     }
+  });
+
+  test('the moving strip only says "Безплатна консултация по снимка"', async ({ page }) => {
+    await page.goto('/');
+    const items = page.locator('.marquee__track > span');
+    await expect(items).toHaveCount(8);
+    for (const text of await items.allTextContents())
+      expect(text).toBe('Безплатна консултация по снимка');
+    // the strip is long enough to loop without a gap at this screen width
+    const [track, view] = await page
+      .locator('.marquee__track')
+      .evaluate((el) => [el.scrollWidth, window.innerWidth]);
+    expect(track / 2).toBeGreaterThanOrEqual(view);
   });
 
   test('sections follow the client-approved order', async ({ page }) => {
