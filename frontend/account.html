@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Работни дни | Mariya Peeva PMU Studio</title>
+    <title>Администрация | Mariya Peeva PMU Studio</title>
     <meta name="description" content="Администраторска страница на Mariya Peeva PMU Studio." />
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light dark" />
@@ -72,22 +72,32 @@
           </section>
         </div>
       </div>
-      <div class="container account-panels">
+      <div class="container account-panels" data-admin hidden>
+        <div class="admin-bar">
+          <div>
+            <p class="eyebrow">Администратор · <span data-slot="email"></span></p>
+            <h1 class="auth__title">Управление на <em>сайта</em></h1>
+          </div>
+          <button class="btn btn--outline-ink btn--sm" type="button" data-sign-out>Изход</button>
+        </div>
+        <nav class="admin-tabs" aria-label="Раздели" data-admin-tabs>
+          <a class="admin-tabs__link" href="#work-days">Работни дни</a>
+          <a class="admin-tabs__link" href="#photos">Снимки</a>
+          <a class="admin-tabs__link" href="#prices">Цени</a>
+          <a class="admin-tabs__link" href="#about">Коя съм аз</a>
+          <a class="admin-tabs__link" href="#faq">Въпроси</a>
+        </nav>
+
         <section
           class="panel"
           id="work-days"
           aria-labelledby="work-days-title"
           tabindex="-1"
           hidden
+          data-admin-panel
           data-admin-work-days
         >
-          <div class="panel__head">
-            <div>
-              <p class="eyebrow">Администратор · <span data-slot="email"></span></p>
-              <h1 class="auth__title" id="work-days-title">Работни <em>дни</em></h1>
-            </div>
-            <button class="btn btn--outline-ink btn--sm" type="button" data-sign-out>Изход</button>
-          </div>
+          <h2 class="panel__title" id="work-days-title">Работни <em>дни</em></h2>
           <p class="panel__lead">
             Натисни ден, за да го отбележиш като работен, и пак – за да го махнеш. Посетителите
             виждат отбелязаните дни на началната страница и си запазват час по телефона.
@@ -96,7 +106,7 @@
             <div data-admin-calendar role="group" aria-labelledby="work-days-title"></div>
             <div class="panel__side">
               <p class="work-count" role="status" data-work-count></p>
-              <h2 class="panel__subtitle">Бързо за показания месец</h2>
+              <h3 class="panel__subtitle">Бързо за показания месец</h3>
               <div class="panel__actions">
                 <button class="btn btn--primary btn--sm" type="button" data-mark-month>
                   Отбележи Пн – Сб
@@ -108,6 +118,90 @@
               <p class="form-status" role="status" aria-live="polite" data-form-status></p>
             </div>
           </div>
+        </section>
+
+        <section
+          class="panel"
+          id="photos"
+          aria-labelledby="photos-title"
+          tabindex="-1"
+          hidden
+          data-admin-panel
+          data-admin-photos
+        >
+          <div class="panel__head">
+            <h2 class="panel__title" id="photos-title">Снимки <em>преди и след</em></h2>
+            <label class="btn btn--primary btn--sm file-btn">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Добави снимки
+              <input
+                class="file-btn__input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+                multiple
+                data-photo-input
+              />
+            </label>
+          </div>
+          <p class="panel__lead">
+            Снимките се показват на началната страница в този ред. Всяка снимка се побира цялата в
+            рамка 4:5 – нищо не се изрязва и не се увеличава. Описанието е за незрящите посетители и
+            за Google.
+          </p>
+          <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+          <ol class="photo-list" data-photo-list aria-labelledby="photos-title"></ol>
+          <p class="panel__empty" data-photo-empty hidden>
+            Още няма снимки. Секцията „Реални резултати“ е скрита, докато не добавиш поне една.
+          </p>
+        </section>
+
+        <section
+          class="panel"
+          id="prices"
+          aria-labelledby="prices-title"
+          tabindex="-1"
+          hidden
+          data-admin-panel
+        >
+          <h2 class="panel__title" id="prices-title"><em>Ценоразпис</em></h2>
+          <p class="panel__lead">
+            Групи и редове в реда, в който се показват. Цената е свободен текст, например „249 €“,
+            „от 50 €“ или „89–139 €“.
+          </p>
+          <form class="content-form" novalidate data-content-editor="prices"></form>
+        </section>
+
+        <section
+          class="panel"
+          id="about"
+          aria-labelledby="about-title"
+          tabindex="-1"
+          hidden
+          data-admin-panel
+        >
+          <h2 class="panel__title" id="about-title">Коя съм <em>аз</em></h2>
+          <p class="panel__lead">
+            Заглавието и снимката остават същите. Тук се променят цитатът, текстът под него и
+            кратките точки.
+          </p>
+          <form class="content-form" novalidate data-content-editor="about"></form>
+        </section>
+
+        <section
+          class="panel"
+          id="faq"
+          aria-labelledby="faq-title"
+          tabindex="-1"
+          hidden
+          data-admin-panel
+        >
+          <h2 class="panel__title" id="faq-title">Често задавани <em>въпроси</em></h2>
+          <p class="panel__lead">
+            Първият въпрос е отворен на сайта. Празен ред в отговора започва нов абзац.
+          </p>
+          <form class="content-form" novalidate data-content-editor="faq"></form>
         </section>
       </div>
     </main>

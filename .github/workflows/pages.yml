@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Daily rebuild so the HTML search engines see carries the admin's latest photos, prices,
+  # "Коя съм аз" and FAQ (visitors already get them live from Supabase).
+  schedule:
+    - cron: '41 3 * * *'
 
 permissions:
   contents: read

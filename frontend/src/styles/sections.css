@@ -926,7 +926,15 @@
   gap: 20px;
   min-width: 0;
 }
+.about__body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
 .about__text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   font-size: 1.125rem;
   line-height: 1.75;
   color: var(--muted);

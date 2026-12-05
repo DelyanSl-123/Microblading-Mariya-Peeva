@@ -74,7 +74,13 @@ export function createApp({ config, db, logger, mailer, now = () => new Date() }
           defaultSrc: ["'self'"],
           scriptSrc: ["'self'"],
           styleSrc: ["'self'"],
-          imgSrc: ["'self'", 'data:'],
+          // Photos the admin uploads are served from Supabase Storage.
+          imgSrc: [
+            "'self'",
+            'data:',
+            'blob:',
+            ...(config.supabaseOrigin ? [config.supabaseOrigin] : []),
+          ],
           fontSrc: ["'self'"],
           // Supabase REST/Auth over https and Realtime over wss, only when configured.
           connectSrc: [

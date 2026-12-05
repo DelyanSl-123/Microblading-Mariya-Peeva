@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import {
+  cleanLength,
+  contentErrorMessage,
+  framePhoto,
+  move,
+  newUploadPath,
+  validateAbout,
+  validateFaq,
+  validatePhotoAlt,
+  validatePrices,
+} from '../src/lib/content-admin';
+import { DEFAULT_CONTENT, LIMITS, UPLOAD_PATH } from '../src/lib/site-content';
+
+describe('validation (mirrors the database)', () => {
+  it('the default content is valid', () => {
+    expect(validatePrices(DEFAULT_CONTENT.prices)).toEqual({});
+    expect(validateAbout(DEFAULT_CONTENT.about)).toEqual({});
+    expect(validateFaq(DEFAULT_CONTENT.faq)).toEqual({});
+  });
+  it('counts length like the database (spaces collapsed, trimmed)', () => {
+    expect(cleanLength('  а   б  ')).toBe(3);
+    expect(cleanLength('а\n\n\n\nб', true)).toBe(4);
+  });
+  it('prices: empty fields, empty groups and too long texts', () => {
+    const e = validatePrices([
+      { title: ' ', items: [{ name: '', price: 'x'.repeat(LIMITS.price + 1) }] },
+      { title: 'Празна', items: [] },
+    ]);
+    expect(e).toEqual({
+      'groups.0.title': 'Попълни полето.',
+      'groups.0.items.0.name': 'Попълни полето.',
+      'groups.0.items.0.price': `Най-много ${LIMITS.price} знака.`,
+      'groups.1.items': 'Добави поне един ред или изтрий групата.',
+    });
+  });
+  it('prices: the boundary length is allowed', () => {
+    expect(
+      validatePrices([{ title: 'Г', items: [{ name: 'Р', price: 'x'.repeat(LIMITS.price) }] }]),
+    ).toEqual({});
+  });
+  it('about: quote and text are optional, points need a title, at most 6', () => {
+    expect(validateAbout({ quote: '', intro: '', points: [] })).toEqual({});
+    const many = Array.from({ length: 7 }, () => ({ title: 'Т', text: '' }));
+    expect(validateAbout({ quote: '', intro: '', points: many }).list).toMatch(/6/);
+    expect(validateAbout({ quote: '', intro: '', points: [{ title: '', text: 'x' }] })).toEqual({
+      'points.0.title': 'Попълни полето.',
+    });
+  });
+  it('FAQ: question and answer need at least 3 characters, at most 30 entries', () => {
+    expect(validateFaq([{ question: 'В?', answer: 'Да' }])).toEqual({
+      'faq.0.question': 'Попълни полето.',
+      'faq.0.answer': 'Попълни полето.',
+    });
+    const many = Array.from({ length: 31 }, () => ({ question: 'Въпрос?', answer: 'Отговор' }));
+    expect(validateFaq(many).list).toMatch(/30/);
+  });
+  it('photo description', () => {
+    expect(validatePhotoAlt('  ')).toMatch(/описание/);
+    expect(validatePhotoAlt('x'.repeat(201))).toMatch(/200/);
+    expect(validatePhotoAlt('Вежди преди и след')).toBeNull();
+  });
+});
+
+describe('move', () => {
+  it('moves up and down and ignores moves past the ends', () => {
+    expect(move([1, 2, 3], 1, -1)).toEqual([2, 1, 3]);
+    expect(move([1, 2, 3], 1, 1)).toEqual([1, 3, 2]);
+    const list = [1, 2];
+    expect(move(list, 0, -1)).toBe(list);
+    expect(move(list, 1, 1)).toBe(list);
+  });
+});
+
+describe('framePhoto (whole photo in a 4:5 frame, never cropped)', () => {
+  it('a landscape photo fits the width and is centred vertically', () => {
+    const f = framePhoto(1600, 900, 800);
+    expect(f).toMatchObject({ width: 800, height: 1000 });
+    expect(f.contain).toEqual({ x: 0, y: 275, w: 800, h: 450 });
+    expect(f.cover.h).toBe(1000);
+  });
+  it('a tall photo fits the height', () => {
+    const f = framePhoto(900, 1600, 800);
+    expect(f.contain.h).toBe(1000);
+    expect(f.contain.w).toBeCloseTo(562.5);
+    expect(f.contain.y).toBe(0);
+  });
+  it('a 4:5 photo fills the frame exactly', () => {
+    expect(framePhoto(1200, 1500, 1600).contain).toEqual({ x: 0, y: 0, w: 1600, h: 2000 });
+  });
+});
+
+describe('errors and names', () => {
+  it('maps database errors to Bulgarian texts', () => {
+    expect(contentErrorMessage({ message: 'admin_only' })).toBe('Нямаш права за това действие.');
+    expect(contentErrorMessage({ message: 'text_too_long' })).toMatch(/твърде дълъг/);
+    expect(contentErrorMessage({ code: 'PGRST303', message: 'JWT expired' })).toMatch(/Влез/);
+    expect(contentErrorMessage({ name: 'TypeError', message: 'Failed to fetch' })).toMatch(
+      /връзка/,
+    );
+    expect(contentErrorMessage({ message: 'something else' })).toMatch(/Нещо се обърка/);
+    expect(contentErrorMessage(null)).toMatch(/Нещо се обърка/);
+  });
+  it('new upload names match the database rule', () => {
+    expect(newUploadPath()).toMatch(UPLOAD_PATH);
+    expect(newUploadPath(() => 'ABCDEF01-2345-6789-ABCD-EF0123456789')).toBe(
+      'uploads/abcdef0123456789abcdef0123456789',
+    );
+  });
+});

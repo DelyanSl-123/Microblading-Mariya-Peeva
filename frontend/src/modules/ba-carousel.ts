@@ -4,7 +4,10 @@
  * The buttons loop: "previous" on the first photo jumps to the last one and "next" on the last
  * jumps back to the first, so neither is ever disabled.
  * Without JavaScript the track still scrolls; the buttons simply do nothing.
+ * The slides are read live, so the admin's latest photos (modules/site-content.ts) just work.
  */
+import { CONTENT_CHANGE } from './site-content.ts';
+
 export function initBaCarousel(root: Document = document): void {
   root.querySelectorAll<HTMLElement>('[data-ba-carousel]').forEach((carousel) => {
     const track = carousel.querySelector<HTMLElement>('.ba-carousel__track');
@@ -12,10 +15,10 @@ export function initBaCarousel(root: Document = document): void {
     const next = carousel.querySelector<HTMLButtonElement>('[data-carousel-next]');
     const count = carousel.querySelector<HTMLElement>('[data-carousel-count]');
     if (!track || !prev || !next) return;
-    const slides = Array.from(track.children) as HTMLElement[];
-    if (!slides.length) return;
+    const slides = track.children as HTMLCollectionOf<HTMLElement>;
 
     const step = () => {
+      if (!slides.length) return 1;
       const first = slides[0]!.getBoundingClientRect();
       const second = slides[1]?.getBoundingClientRect();
       return second ? second.left - first.left : first.width;
@@ -23,7 +26,8 @@ export function initBaCarousel(root: Document = document): void {
     const index = () => Math.round(track.scrollLeft / (step() || 1));
 
     const update = () => {
-      if (count) count.textContent = `${Math.min(index() + 1, slides.length)} / ${slides.length}`;
+      if (count && slides.length)
+        count.textContent = `${Math.min(index() + 1, slides.length)} / ${slides.length}`;
     };
 
     const go = (dir: 1 | -1) => {
@@ -48,6 +52,10 @@ export function initBaCarousel(root: Document = document): void {
       { passive: true },
     );
     window.addEventListener('resize', update, { passive: true });
+    track.addEventListener(CONTENT_CHANGE, () => {
+      track.scrollLeft = 0;
+      update();
+    });
     update();
   });
 }
