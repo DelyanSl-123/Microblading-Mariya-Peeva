@@ -784,6 +784,21 @@
 .section-head--center .section-title {
   margin-inline: auto;
 }
+/* On computers every heading starts on the section's left edge, with its cards (client,
+   5 Dec); phones keep the centred headings. */
+@media (min-width: 900px) {
+  .section-head.section-head--center {
+    justify-content: flex-start;
+    align-items: flex-start;
+    text-align: left;
+  }
+  .section-head--center .section-title {
+    margin-inline: 0;
+  }
+  .section-head--center .reviews__summary {
+    justify-content: flex-start;
+  }
+}
 
 /* ================= Results (before/after) ================= */
 /* Real client photos (each one already shows "before" and "after"), each shown whole inside the

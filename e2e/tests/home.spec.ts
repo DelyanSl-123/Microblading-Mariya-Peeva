@@ -1,4 +1,4 @@
-import { test, expect, expectNoHorizontalScroll } from './fixtures';
+import { test, expect, expectNoHorizontalScroll, isMobile } from './fixtures';
 
 test.describe('Home page', () => {
   test('has SEO essentials', async ({ page }) => {
@@ -107,9 +107,21 @@ test.describe('Home page', () => {
       expect(new Set(colours.map(([c]) => c)).size).toBe(1);
       expect(colours.every(([, style]) => style === 'normal')).toBe(true);
     }
-    // Headings over a full-width block are centred.
-    for (const id of ['#results-title', '#reviews-title', '#services-title'])
-      await expect(page.locator(id)).toHaveCSS('text-align', 'center');
+    // Headings over a full-width block: centred on phones; on computers they start on the
+    // section's left edge, together with the cards below them.
+    for (const id of ['#results-title', '#reviews-title', '#services-title']) {
+      const title = page.locator(id);
+      await expect(title).toHaveCSS('text-align', isMobile(page) ? 'center' : 'left');
+      if (!isMobile(page)) {
+        const card = title.locator('xpath=ancestor::section').locator('.container').first();
+        const [t, c] = [(await title.boundingBox())!, (await card.boundingBox())!];
+        expect(
+          Math.abs(
+            t.x - c.x - parseFloat(await card.evaluate((el) => getComputedStyle(el).paddingLeft)),
+          ),
+        ).toBeLessThan(2);
+      }
+    }
   });
 
   test('sections follow the client-approved order', async ({ page }) => {
