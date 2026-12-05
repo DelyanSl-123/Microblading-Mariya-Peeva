@@ -10,12 +10,11 @@ const html = readFileSync(
 );
 
 describe('frontend ↔ backend contract', () => {
-  it('the booking form offers exactly the services the API accepts', () => {
-    const select = html.match(/<select[^>]*id="bf-service"[\s\S]*?<\/select>/)?.[0] ?? '';
-    // the empty placeholder option forces an explicit choice and is not a service
-    const values = [...select.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
-    expect(select).toMatch(/<option value="" disabled selected>/);
-    expect(values).toEqual(SERVICE_IDS);
+  it('the site has no online booking form (booking is by phone only since 05.12.2026)', () => {
+    // The Express booking API is from the first version and is no longer used by the site.
+    expect(html).not.toMatch(/id="bf-service"|data-booking-form/);
+    expect(html).toMatch(/data-work-calendar/);
+    expect(SERVICE_IDS.length).toBeGreaterThan(0);
   });
 
   it('the price list shows the same prices as the API', () => {
