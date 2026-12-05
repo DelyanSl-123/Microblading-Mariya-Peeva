@@ -1,4 +1,4 @@
-// Entry for the account pages: login, register, forgot/reset password and the account page.
+// Entry for the admin pages: login and the work-day page (account.html).
 // <body data-auth-page="…"> picks the controller. The Supabase SDK is loaded lazily.
 import '@fontsource/bona-nova/cyrillic-400.css';
 import '@fontsource/bona-nova/latin-400.css';

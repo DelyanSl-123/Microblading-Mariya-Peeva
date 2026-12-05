@@ -50,7 +50,7 @@ test.describe('Home page', () => {
   });
 
   test('private pages are kept out of search results', async ({ page }) => {
-    for (const path of ['/login.html', '/forgot-password.html', '/account.html']) {
+    for (const path of ['/login.html', '/account.html']) {
       await page.goto(path);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
       await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);

@@ -5,7 +5,6 @@ import {
   authError,
   expect,
   expectNoHorizontalScroll,
-  fakeJwt,
   mockSupabase,
   signInAs,
   test,
@@ -14,15 +13,12 @@ import {
 // Admin sign-in against a mocked Supabase (see fixtures.ts). Database rules (RLS, roles,
 // invite-only accounts) are covered by the pgTAP tests in supabase/tests.
 
-const recoveryHash = () => {
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  return `#access_token=${fakeJwt(ADMIN)}&expires_at=${exp}&expires_in=3600&refresh_token=r1&token_type=bearer&type=recovery`;
-};
-
 test.describe('no public accounts', () => {
-  test('the registration page is gone', async ({ page }) => {
-    const res = await page.goto('/register.html');
-    expect(res?.status()).toBe(404);
+  test('the registration and password-reset pages are gone', async ({ page }) => {
+    for (const path of ['/register.html', '/forgot-password.html', '/reset-password.html']) {
+      const res = await page.goto(path);
+      expect(res?.status(), path).toBe(404);
+    }
   });
 
   test('the site has no link to the login page and no account icon', async ({ page }) => {
@@ -38,6 +34,8 @@ test.describe('no public accounts', () => {
     await page.goto('/login.html');
     await expect(page.getByRole('heading', { name: 'Вход за администратора' })).toBeVisible();
     await expect(page.getByText(/Регистрирай|Нямаш профил|Нов профил/)).toHaveCount(0);
+    await expect(page.getByText(/Забравена парола/)).toHaveCount(0);
+    await expect(page.locator('a[href*="forgot-password"]')).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   });
 });
@@ -133,83 +131,16 @@ test.describe('admin page access', () => {
   });
 });
 
-test.describe('password reset', () => {
-  test('forgot password always shows the same confirmation', async ({ page }) => {
-    const calls = await mockSupabase(page);
-    await page.goto('/forgot-password.html');
-    await page.getByLabel('Имейл').fill('nobody@test.bg');
-    await page.getByRole('button', { name: 'Изпрати линк' }).click();
-    await expect(page.getByText(/Ако има профил с/)).toBeVisible();
-    const recover = calls.find((c) => c.path.startsWith('/auth/v1/recover'))!;
-    expect(recover.body).toMatchObject({ email: 'nobody@test.bg' });
-    expect(decodeURIComponent(recover.path)).toContain('reset-password.html');
-  });
-
-  test('the password checklist updates while typing', async ({ page }) => {
-    await mockSupabase(page, { user: ADMIN });
-    await page.goto(`/reset-password.html${recoveryHash()}`);
-    const input = page.getByLabel('Нова парола', { exact: true });
-    const rule = (id: string) =>
-      page.locator(`[data-password-rules="reset-password"] [data-rule="${id}"]`);
-    for (const id of ['length', 'lower', 'upper', 'digit', 'symbol'])
-      await expect(rule(id)).toHaveAttribute('data-ok', 'false');
-    await input.pressSequentially('parola');
-    await expect(rule('lower')).toHaveAttribute('data-ok', 'true');
-    await expect(rule('upper')).toHaveAttribute('data-ok', 'false');
-    await input.fill('Parola1!');
-    for (const id of ['length', 'lower', 'upper', 'digit', 'symbol'])
-      await expect(rule(id)).toHaveAttribute('data-ok', 'true');
-    // Cyrillic letters do not count for Supabase
-    await input.fill('Парола1!');
-    await expect(rule('lower')).toHaveAttribute('data-ok', 'false');
-  });
-
-  test('a weak or mismatched new password is rejected before calling the server', async ({
-    page,
-  }) => {
-    const calls = await mockSupabase(page, { user: ADMIN });
-    await page.goto(`/reset-password.html${recoveryHash()}`);
-    await page.getByLabel('Нова парола', { exact: true }).fill('parola1');
-    await page.getByLabel('Повтори паролата').fill('parola2');
-    await page.getByRole('button', { name: 'Запази паролата' }).click();
-    await expect(page.getByText('Паролите не съвпадат.')).toBeVisible();
-    expect(calls.some((c) => c.method === 'PUT')).toBe(false);
-  });
-
-  test('sets a new password from the e-mail link', async ({ page }) => {
-    const calls = await mockSupabase(page);
-    const exp = Math.floor(Date.now() / 1000) + 3600;
-    await page.goto(
-      `/reset-password.html#access_token=${fakeJwt(ADMIN)}&expires_at=${exp}&expires_in=3600&refresh_token=r1&token_type=bearer&type=recovery`,
-    );
-    await page.getByLabel('Нова парола', { exact: true }).fill('NovaParola1#');
-    await page.getByLabel('Повтори паролата').fill('NovaParola1#');
-    await page.getByRole('button', { name: 'Запази паролата' }).click();
-    await expect(page).toHaveURL(/login\.html\?reset=1$/);
-    await expect(page.getByText('Паролата е сменена. Влез с новата парола.')).toBeVisible();
-    expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ password: 'NovaParola1#' });
-  });
-
-  test('an expired link explains what to do', async ({ page }) => {
-    await mockSupabase(page);
-    await page.goto('/reset-password.html#error=access_denied&error_code=otp_expired');
-    await expect(page.getByRole('heading', { name: 'Линкът не е валиден' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Поискай нов линк' })).toBeVisible();
-  });
-});
-
 test.describe('admin pages – layout and accessibility', () => {
-  test('every e-mail field uses the placeholder "email"', async ({ page }) => {
+  test('the e-mail field uses the placeholder "email"', async ({ page }) => {
     await mockSupabase(page);
-    for (const path of ['/login.html', '/forgot-password.html']) {
-      await page.goto(path);
-      const email = page.locator('input[type="email"]');
-      await expect(email).toHaveCount(1);
-      await expect(email).toHaveAttribute('placeholder', 'email');
-    }
+    await page.goto('/login.html');
+    const email = page.locator('input[type="email"]');
+    await expect(email).toHaveCount(1);
+    await expect(email).toHaveAttribute('placeholder', 'email');
   });
 
-  for (const path of ['/login.html', '/forgot-password.html']) {
+  for (const path of ['/login.html']) {
     for (const theme of ['light', 'dark'] as const) {
       test(`${path} has no WCAG 2.1 AA violations (${theme})`, async ({ page }) => {
         await mockSupabase(page);
