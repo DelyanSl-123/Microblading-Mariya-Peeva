@@ -9,6 +9,11 @@ import {
   validateFaq,
   validatePhotoAlt,
   validatePrices,
+  moveTo,
+  todayInSofia,
+  validateHero,
+  validateReviews,
+  validateSectionTitles,
 } from '../src/lib/content-admin';
 import { DEFAULT_CONTENT, LIMITS, UPLOAD_PATH } from '../src/lib/site-content';
 
@@ -106,5 +111,62 @@ describe('errors and names', () => {
     expect(newUploadPath(() => 'ABCDEF01-2345-6789-ABCD-EF0123456789')).toBe(
       'uploads/abcdef0123456789abcdef0123456789',
     );
+  });
+});
+
+describe('home page editors', () => {
+  it('validates the hero', () => {
+    expect(
+      validateHero({
+        line1: ' ',
+        line2: 'x'.repeat(121),
+        ctaMain: '',
+        ctaAlt: 'Б',
+        yearsLabel: 'г',
+      }),
+    ).toEqual({
+      line1: 'Попълни полето.',
+      line2: 'Най-много 120 знака.',
+      ctaMain: 'Попълни полето.',
+    });
+  });
+
+  it('section titles may be empty but not too long', () => {
+    expect(validateSectionTitles({ faq: '', about: 'x'.repeat(121) })).toEqual({
+      'titles.about': 'Най-много 120 знака.',
+    });
+  });
+
+  it('moves an item to any position (drag and drop)', () => {
+    expect(moveTo(['a', 'b', 'c', 'd'], 3, 0)).toEqual(['d', 'a', 'b', 'c']);
+    expect(moveTo(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a']);
+    const same = ['a'];
+    expect(moveTo(same, 0, 5)).toBe(same);
+  });
+
+  it('validates reviews: name, text, 1–5 stars and a real date not in the future', () => {
+    const ok = { author: 'А', rating: 5, date: '2026-12-01', text: 'т' };
+    expect(validateReviews([ok], '2026-12-05')).toEqual({});
+    expect(
+      validateReviews(
+        [
+          { ...ok, author: ' ', text: '' },
+          { ...ok, rating: 0 },
+          { ...ok, date: '2026-02-30' },
+          { ...ok, date: '2026-12-06' },
+        ],
+        '2026-12-05',
+      ),
+    ).toEqual({
+      'reviews.0.author': 'Попълни полето.',
+      'reviews.0.text': 'Попълни полето.',
+      'reviews.1.rating': 'Избери от 1 до 5 звезди.',
+      'reviews.2.date': 'Избери дата.',
+      'reviews.3.date': 'Датата не може да е в бъдещето.',
+    });
+  });
+
+  it('knows today in Sofia', () => {
+    expect(todayInSofia(new Date('2026-12-05T22:30:00Z'))).toBe('2026-12-06');
   });
 });

@@ -1,0 +1,310 @@
+import type { Page } from '@playwright/test';
+import {
+  ADMIN,
+  SUPABASE_URL,
+  demoContent,
+  expect,
+  expectNoHorizontalScroll,
+  mockSupabase,
+  signInAs,
+  test,
+  type SupabaseCall,
+} from './fixtures';
+
+// Hero text, section order and titles, Google reviews and text formatting (Delyan, 2026-12-05).
+// Database rules are covered by supabase/tests/home_content.test.sql.
+
+const routeContent = (page: Page, body: unknown) =>
+  page.route(`${SUPABASE_URL}/rest/v1/rpc/site_content`, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  );
+
+const rpc = (calls: SupabaseCall[], name: string) =>
+  calls.filter((c) => c.path.startsWith(`/rest/v1/rpc/${name}`));
+
+const sectionOrder = (page: Page) =>
+  page
+    .locator('main [data-section]')
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.section));
+
+const DEFAULT_ORDER = [
+  'results',
+  'reviews',
+  'marquee',
+  'services',
+  'about',
+  'process',
+  'faq',
+  'booking',
+];
+
+test.describe('home page shows the admin settings', () => {
+  test('the built page has the default hero, order and titles', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      /Не за да бъдеш различна,\s*а за да бъдеш себе си!/,
+    );
+    expect(await sectionOrder(page)).toEqual(DEFAULT_ORDER);
+    await expect(page.locator('#services-title')).toHaveText(/Процедури.*само за теб/);
+    await expect(page.locator('#reviews .review')).toHaveCount(10);
+  });
+
+  test('hero text, section order, titles and reviews from the admin', async ({ page }) => {
+    const c = demoContent();
+    c.hero = {
+      line1: 'Красотата е в [b]детайлите[/b]',
+      line2: '',
+      ctaMain: 'Обади се',
+      ctaAlt: 'Услуги',
+      yearsLabel: 'години с вас',
+    };
+    c.sections = [
+      'about',
+      'faq',
+      'results',
+      'reviews',
+      'marquee',
+      'services',
+      'process',
+      'booking',
+    ];
+    c.titles = { faq: 'Въпроси [i]и отговори[/i]', reviews: 'Мнения' };
+    c.faq[0]!.answer = 'Почти [b]не[/b] боли.';
+    await routeContent(page, c);
+    await page.goto('/');
+
+    const h1 = page.getByRole('heading', { level: 1 });
+    await expect(h1).toHaveText('Красотата е в детайлите');
+    await expect(h1.locator('strong')).toHaveText('детайлите');
+    await expect(page.locator('.hero').getByRole('link')).toHaveText(['Обади се', 'Услуги']);
+    await expect(page.locator('.hero__fact--years')).toHaveText(/^\s*\d+\s+години с вас\s*$/);
+
+    await expect.poll(() => sectionOrder(page)).toEqual(c.sections);
+    // the page still reads in this order (headings follow the sections)
+    await expect(page.locator('#faq-title')).toHaveText('Въпроси и отговори');
+    await expect(page.locator('#faq-title em')).toHaveCSS('font-style', 'italic');
+    await expect(page.locator('#reviews-title')).toHaveText('Мнения');
+    await expect(page.locator('#about-title')).toHaveText(/Коя съм аз/);
+
+    await expect(page.locator('#reviews .review')).toHaveCount(2);
+    await expect(page.locator('#reviews .review').first()).toContainText('Ана Петрова');
+    await expect(page.locator('#reviews .reviews__count')).toHaveText('2 мнения в Google');
+    await expect(page.locator('#reviews [data-carousel-count]')).toHaveText('1 / 2');
+    await expect(page.locator('#reviews .review time').first()).toHaveText(/^преди /);
+
+    await expect(page.locator('#faq .faq-item').first().locator('strong')).toHaveText('не');
+    const schema = await page.evaluate(() =>
+      [...document.querySelectorAll('script[type="application/ld+json"]')]
+        .map((s) => s.textContent ?? '')
+        .find((t) => t.includes('"FAQPage"')),
+    );
+    expect(schema).toContain('Почти не боли.');
+    expect(schema).not.toContain('[b]');
+    await expectNoHorizontalScroll(page);
+  });
+
+  test('typed HTML is shown as text, never run', async ({ page }) => {
+    const c = demoContent();
+    c.hero.line1 = '<img src=x onerror="window.__xss=1">[b]Смело[/b]';
+    c.titles = { about: '<script>window.__xss=1</script>За мен' };
+    c.reviews = [{ author: '<b>Ина</b>', rating: 5, date: '2026-11-01', text: '<i>Супер</i>' }];
+    await routeContent(page, c);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('<img src=x');
+    await expect(page.locator('#about-title')).toHaveText('<script>window.__xss=1</script>За мен');
+    await expect(page.locator('#reviews .review__author')).toHaveText('<b>Ина</b>');
+    expect(await page.evaluate(() => (window as { __xss?: number }).__xss)).toBeUndefined();
+  });
+
+  test('without reviews the section is hidden', async ({ page }) => {
+    await routeContent(page, { ...demoContent(), reviews: [] });
+    await page.goto('/');
+    await expect(page.locator('#reviews')).toBeHidden();
+  });
+});
+
+test.describe('admin page: home page, sections and reviews', () => {
+  test.beforeEach(async ({ page }) => {
+    await signInAs(page, ADMIN);
+  });
+
+  test('hero: edit the slogan with formatting and the buttons', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#home');
+    const form = page.locator('form[data-content-editor="hero"]');
+    const line1 = form.getByRole('textbox', { name: 'Първи ред на слогана', exact: true });
+    await line1.fill('Красотата е в детайлите');
+    // select "детайлите" and make it bold with the toolbar
+    await line1.evaluate((el: HTMLInputElement) => el.setSelectionRange(14, 23));
+    await form.getByRole('button', { name: 'Б – удебелен, Първи ред на слогана' }).click();
+    await expect(line1).toHaveValue('Красотата е в [b]детайлите[/b]');
+    await expect(form.locator('[data-preview-for="line1"] strong')).toHaveText('детайлите');
+    // no selection: an empty pair with the cursor inside
+    const line2 = form.getByRole('textbox', { name: 'Втори ред на слогана', exact: true });
+    await line2.fill('');
+    await form
+      .getByRole('button', { name: 'Акцент – акцентен цвят, Втори ред на слогана' })
+      .click();
+    await page.keyboard.type('и в теб');
+    await expect(line2).toHaveValue('[accent]и в теб[/accent]');
+    await form
+      .getByRole('button', { name: 'Изчисти – махни форматирането, Втори ред на слогана' })
+      .click();
+    await expect(line2).toHaveValue('и в теб');
+
+    await form.getByRole('textbox', { name: 'Главен бутон', exact: true }).fill('Обади се');
+    await form.getByRole('button', { name: 'Запази' }).click();
+    await expect(form.locator('[data-form-status]')).toHaveText(
+      'Първата секция е запазена. Сайтът вече показва новия текст.',
+    );
+    expect(rpc(calls, 'admin_save_hero').at(-1)!.body).toEqual({
+      p_hero: {
+        line1: 'Красотата е в [b]детайлите[/b]',
+        line2: 'и в теб',
+        ctaMain: 'Обади се',
+        ctaAlt: 'Процедури',
+        yearsLabel: 'години опит',
+      },
+    });
+  });
+
+  test('hero: the first line and the buttons are required', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#home');
+    const form = page.locator('form[data-content-editor="hero"]');
+    await form.getByRole('textbox', { name: 'Първи ред на слогана', exact: true }).fill(' ');
+    await form.getByRole('textbox', { name: 'Втори бутон', exact: true }).fill('');
+    await form.getByRole('button', { name: 'Запази' }).click();
+    await expect(form.locator('[data-error-for="line1"]')).toHaveText('Попълни полето.');
+    await expect(form.locator('[data-error-for="ctaAlt"]')).toHaveText('Попълни полето.');
+    expect(rpc(calls, 'admin_save_hero')).toHaveLength(0);
+  });
+
+  test('sections: drag and drop, arrows, keyboard and own titles', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#home');
+    const form = page.locator('form[data-content-editor="sections"]');
+    const items = form.locator('.sort-item');
+    await expect(items).toHaveCount(8);
+
+    // drag "Отзиви от Google" (2nd) above the first one with the pointer
+    const handle = form.getByRole('button', { name: 'Плъзни, за да преместиш: Отзиви от Google' });
+    await items.first().scrollIntoViewIfNeeded();
+    const from = (await handle.boundingBox())!;
+    const first = (await items.first().boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2, first.y + 4, { steps: 12 });
+    await page.mouse.up();
+    await expect(items.first()).toHaveAttribute('data-key', 'reviews');
+    await expect(
+      form.getByRole('button', { name: 'Плъзни, за да преместиш: Отзиви от Google' }),
+    ).toBeFocused();
+    await expect(page.locator('[data-sort-announce]')).toHaveText(
+      'Отзиви от Google – място 1 от 8.',
+    );
+
+    // arrow buttons and the keyboard on the handle
+    await form.getByRole('button', { name: 'Премести нагоре: Често задавани въпроси' }).click();
+    await form
+      .getByRole('button', { name: 'Плъзни, за да преместиш: Лента с процедурите' })
+      .press('ArrowDown');
+    expect(
+      await items.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key)),
+    ).toEqual(['reviews', 'results', 'services', 'marquee', 'about', 'faq', 'process', 'booking']);
+
+    await form
+      .getByRole('textbox', { name: 'Заглавие: Често задавани въпроси', exact: true })
+      .fill('Въпроси и отговори');
+    await form.getByRole('textbox', { name: 'Заглавие: Отзиви от Google', exact: true }).fill('');
+    await form.getByRole('button', { name: 'Запази' }).click();
+    await expect(form.locator('[data-form-status]')).toHaveText(
+      'Секциите са запазени. Сайтът вече ги показва в новия ред и с новите заглавия.',
+    );
+    const body = rpc(calls, 'admin_save_sections').at(-1)!.body!;
+    expect(body.p_sections).toEqual([
+      'reviews',
+      'results',
+      'services',
+      'marquee',
+      'about',
+      'faq',
+      'process',
+      'booking',
+    ]);
+    // unchanged titles are not stored, so the page keeps its own
+    expect(body.p_titles).toEqual({
+      about: '',
+      results: '',
+      reviews: '',
+      services: '',
+      faq: 'Въпроси и отговори',
+      process: '',
+      booking: '',
+    });
+  });
+
+  test('reviews: add one with stars and a date, edit and delete', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#reviews');
+    const form = page.locator('form[data-content-editor="reviews"]');
+    await expect(form.locator('.edit-row')).toHaveCount(2);
+
+    await form.getByRole('button', { name: 'Добави отзив' }).click();
+    await expect(form.getByRole('textbox', { name: 'Име (отзив 1)', exact: true })).toBeFocused();
+    await form.getByRole('textbox', { name: 'Име (отзив 1)', exact: true }).fill('Мира');
+    await form.locator('[data-field="reviews.0.date"]').fill('2026-12-01');
+    await form.locator('[data-field="reviews.0.rating"]').getByText('★').nth(3).click();
+    await expect(form.locator('[data-field="reviews.0.rating"] .is-on')).toHaveCount(4);
+    await form.getByRole('textbox', { name: 'Текст', exact: true }).first().fill('Чудесно!');
+    await form.getByRole('button', { name: 'Изтрий: отзив 3' }).click();
+    await form.getByRole('button', { name: 'Запази отзивите' }).click();
+    await expect(form.locator('[data-form-status]')).toHaveText(
+      'Отзивите са запазени. На сайта се показват от най-новия към най-стария.',
+    );
+    expect(rpc(calls, 'admin_save_reviews').at(-1)!.body).toEqual({
+      p_reviews: [
+        { author: 'Мира', rating: 4, date: '2026-12-01', text: 'Чудесно!' },
+        { author: 'Ана Петрова', rating: 5, date: '2026-11-20', text: 'Прекрасни вежди!' },
+      ],
+    });
+  });
+
+  test('reviews: a future date and an empty text are not saved', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#reviews');
+    const form = page.locator('form[data-content-editor="reviews"]');
+    await form.locator('[data-field="reviews.0.date"]').evaluate((el: HTMLInputElement) => {
+      el.removeAttribute('max');
+    });
+    await form.locator('[data-field="reviews.0.date"]').fill('2099-01-01');
+    await form.getByRole('textbox', { name: 'Текст', exact: true }).nth(1).fill('');
+    await form.getByRole('button', { name: 'Запази отзивите' }).click();
+    await expect(form.locator('[data-error-for="reviews.0.date"]')).toHaveText(
+      'Датата не може да е в бъдещето.',
+    );
+    await expect(form.locator('[data-error-for="reviews.1.text"]')).toHaveText('Попълни полето.');
+    expect(rpc(calls, 'admin_save_reviews')).toHaveLength(0);
+  });
+
+  test('"Коя съм аз" and FAQ texts can be formatted too', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#faq');
+    const form = page.locator('form[data-content-editor="faq"]');
+    const answer = form.getByRole('textbox', { name: 'Отговор', exact: true }).first();
+    await answer.fill('Почти не боли.');
+    await answer.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(6, 8));
+    await form.getByRole('button', { name: 'К – курсив, Отговор' }).first().click();
+    await expect(answer).toHaveValue('Почти [i]не[/i] боли.');
+    await expect(form.locator('[data-preview-for="faq.0.answer"] em')).toHaveText('не');
+    await form.getByRole('button', { name: 'Запази въпросите' }).click();
+    await expect(form.locator('[data-form-status]')).toHaveText('Въпросите са запазени.');
+    expect(
+      (rpc(calls, 'admin_save_faq').at(-1)!.body!.p_items as { answer: string }[])[0]!.answer,
+    ).toBe('Почти [i]не[/i] боли.');
+  });
+});

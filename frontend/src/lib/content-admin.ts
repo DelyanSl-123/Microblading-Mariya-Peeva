@@ -3,7 +3,15 @@
  * (supabase/migrations/*_site_content.sql), friendly error texts and photo framing maths.
  * Pure functions only, unit-tested in test/content-admin.test.ts.
  */
-import { LIMITS, type AboutContent, type FaqItem, type PriceGroup } from './site-content.ts';
+import {
+  LIMITS,
+  type AboutContent,
+  type FaqItem,
+  type HeroContent,
+  type PriceGroup,
+  type SectionKey,
+} from './site-content.ts';
+import type { Review } from './reviews.ts';
 
 const NETWORK = 'Няма връзка със сървъра. Провери интернета и опитай отново.';
 const GENERIC = 'Нещо се обърка. Опитай отново след малко.';
@@ -60,6 +68,56 @@ function check(
   const n = cleanLength(value, multiline);
   if (n < min) errors[key] = REQUIRED;
   else if (n > max) errors[key] = tooLong(max);
+}
+
+export function validateHero(hero: HeroContent): ContentErrors {
+  const e: ContentErrors = {};
+  check(e, 'line1', hero.line1, { min: 1, max: LIMITS.heroLine });
+  check(e, 'line2', hero.line2, { min: 0, max: LIMITS.heroLine });
+  check(e, 'ctaMain', hero.ctaMain, { min: 1, max: LIMITS.cta });
+  check(e, 'ctaAlt', hero.ctaAlt, { min: 1, max: LIMITS.cta });
+  check(e, 'yearsLabel', hero.yearsLabel, { min: 1, max: LIMITS.yearsLabel });
+  return e;
+}
+
+export function validateSectionTitles(titles: Partial<Record<SectionKey, string>>): ContentErrors {
+  const e: ContentErrors = {};
+  for (const [key, title] of Object.entries(titles))
+    check(e, `titles.${key}`, title ?? '', { min: 0, max: LIMITS.sectionTitle });
+  return e;
+}
+
+/** Today in Sofia as YYYY-MM-DD (the latest date a review can have). */
+export function todayInSofia(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Sofia' }).format(now);
+}
+
+export function validateReviews(reviews: Review[], today: string = todayInSofia()): ContentErrors {
+  const e: ContentErrors = {};
+  if (reviews.length > LIMITS.reviews) e.list = `Най-много ${LIMITS.reviews} отзива.`;
+  reviews.forEach((r, i) => {
+    check(e, `reviews.${i}.author`, r.author, { min: 1, max: LIMITS.reviewAuthor });
+    check(e, `reviews.${i}.text`, r.text, { min: 1, max: LIMITS.reviewText, multiline: true });
+    if (!Number.isInteger(r.rating) || r.rating < 1 || r.rating > 5)
+      e[`reviews.${i}.rating`] = 'Избери от 1 до 5 звезди.';
+    const valid =
+      /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
+      !Number.isNaN(Date.parse(`${r.date}T12:00:00Z`)) &&
+      new Date(`${r.date}T12:00:00Z`).toISOString().slice(0, 10) === r.date;
+    if (!valid) e[`reviews.${i}.date`] = 'Избери дата.';
+    else if (r.date > today) e[`reviews.${i}.date`] = 'Датата не може да е в бъдещето.';
+    else if (r.date < '2000-01-01') e[`reviews.${i}.date`] = 'Провери годината.';
+  });
+  return e;
+}
+
+/** Moves item `from` to position `to` (drag and drop); returns a new array. */
+export function moveTo<T>(list: T[], from: number, to: number): T[] {
+  if (from < 0 || from >= list.length || to < 0 || to >= list.length || from === to) return list;
+  const copy = list.slice();
+  const [item] = copy.splice(from, 1);
+  copy.splice(to, 0, item!);
+  return copy;
 }
 
 export function validatePrices(groups: PriceGroup[]): ContentErrors {

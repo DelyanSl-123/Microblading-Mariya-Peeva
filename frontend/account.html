@@ -82,7 +82,9 @@
         </div>
         <nav class="admin-tabs" aria-label="Раздели" data-admin-tabs>
           <a class="admin-tabs__link" href="#work-days">Работни дни</a>
+          <a class="admin-tabs__link" href="#home">Начална страница</a>
           <a class="admin-tabs__link" href="#photos">Снимки</a>
+          <a class="admin-tabs__link" href="#reviews">Отзиви</a>
           <a class="admin-tabs__link" href="#prices">Цени</a>
           <a class="admin-tabs__link" href="#about">Коя съм аз</a>
           <a class="admin-tabs__link" href="#faq">Въпроси</a>
@@ -156,6 +158,42 @@
           <p class="panel__empty" data-photo-empty hidden>
             Още няма снимки. Секцията „Реални резултати“ е скрита, докато не добавиш поне една.
           </p>
+        </section>
+
+        <section
+          class="panel"
+          id="home"
+          aria-labelledby="home-title"
+          tabindex="-1"
+          hidden
+          data-admin-panel
+        >
+          <h2 class="panel__title" id="home-title">Начална <em>страница</em></h2>
+          <p class="panel__lead">
+            Текстът в първата секция (върху снимката) и редът на секциите под нея. Снимката остава
+            същата.
+          </p>
+          <h3 class="panel__subtitle">Първа секция</h3>
+          <form class="content-form" novalidate data-content-editor="hero"></form>
+          <h3 class="panel__subtitle">Секции: ред и заглавия</h3>
+          <form class="content-form" novalidate data-content-editor="sections"></form>
+          <p class="visually-hidden" aria-live="polite" data-sort-announce></p>
+        </section>
+
+        <section
+          class="panel"
+          id="reviews"
+          aria-labelledby="reviews-title"
+          tabindex="-1"
+          hidden
+          data-admin-panel
+        >
+          <h2 class="panel__title" id="reviews-title">Отзиви от <em>Google</em></h2>
+          <p class="panel__lead">
+            Секцията „Какво казват хората“. Подреждат се сами по дата – най-новите са първи, а на
+            сайта датата се показва като „преди 2 месеца“ и се обновява сама.
+          </p>
+          <form class="content-form" novalidate data-content-editor="reviews"></form>
         </section>
 
         <section

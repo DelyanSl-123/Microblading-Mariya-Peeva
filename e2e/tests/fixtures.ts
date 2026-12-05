@@ -275,6 +275,19 @@ export const DEMO_UPLOAD = 'uploads/0123456789abcdef0123456789abcdef';
 /** What public.site_content() returns in the admin tests. */
 export function demoContent() {
   return {
+    hero: {
+      line1: 'Не за да бъдеш различна,',
+      line2: 'а за да бъдеш себе си!',
+      ctaMain: 'Запиши час',
+      ctaAlt: 'Процедури',
+      yearsLabel: 'години опит',
+    },
+    sections: ['results', 'reviews', 'marquee', 'services', 'about', 'process', 'faq', 'booking'],
+    titles: {} as Record<string, string>,
+    reviews: [
+      { author: 'Ана Петрова', rating: 5, date: '2026-11-20', text: 'Прекрасни вежди!' },
+      { author: 'Бети', rating: 4, date: '2026-10-01', text: 'Много съм доволна.' },
+    ],
     photos: [
       { id: 1, path: 'builtin/ba-01', alt: 'Вежди преди и след – резултат 1' },
       { id: 2, path: 'builtin/ba-02', alt: 'Вежди преди и след – резултат 2' },

@@ -1,4 +1,16 @@
-/** Small DOM helpers for the admin editors (no innerHTML with typed text anywhere). */
+/**
+ * Small DOM helpers for the admin editors. Typed text never goes through innerHTML, except the
+ * format preview, which shows renderRich() output: that escapes everything first.
+ */
+import {
+  FORMAT_TAGS,
+  clearFormatting,
+  renderRich,
+  richParagraphs,
+  wrapSelection,
+  type Edit,
+  type FormatTag,
+} from '../lib/rich-text.ts';
 
 type Attrs = Record<string, string | number | boolean | undefined>;
 
@@ -66,7 +78,78 @@ export function textField(o: TextFieldOptions): HTMLElement {
   );
 }
 
+export interface RichFieldOptions extends TextFieldOptions {
+  /** Extra class of the preview, e.g. 'rich-preview--hero' to look like the hero. */
+  previewClass?: string;
+}
+
+const TOOLBAR: FormatTag[] = ['b', 'i', 'accent', 'serif', 'sans', 'big', 'small'];
+
+/**
+ * A text field with simple formatting: the toolbar wraps the selected text in a format tag
+ * (lib/rich-text.ts) and a preview under the field shows how the site will show it.
+ */
+export function richField(o: RichFieldOptions): HTMLElement {
+  const field = textField({
+    ...o,
+    hint: [o.hint, 'Маркирай текст и избери стил – отдолу виждаш как ще изглежда.']
+      .filter(Boolean)
+      .join(' '),
+  });
+  field.classList.add('field--rich');
+  const input = field.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')!;
+  const preview = el('div', {
+    class: `rich-preview${o.previewClass ? ` ${o.previewClass}` : ''}`,
+    'aria-hidden': 'true',
+    'data-preview-for': o.key,
+  });
+  const update = () => {
+    const html = o.multiline ? richParagraphs(input.value) : renderRich(input.value.trim());
+    preview.innerHTML = html;
+    preview.hidden = !html;
+  };
+
+  const apply = (edit: (value: string, start: number, end: number) => Edit) => {
+    const r = edit(input.value, input.selectionStart ?? 0, input.selectionEnd ?? 0);
+    input.value = r.value;
+    input.focus();
+    input.setSelectionRange(r.start, r.end);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const tool = (label: string, title: string, className: string, onClick: () => void) => {
+    const b = el('button', {
+      class: `rich-tool ${className}`,
+      type: 'button',
+      title,
+      // The accessible name starts with the visible text (WCAG 2.5.3).
+      'aria-label': `${label} – ${title.toLowerCase()}, ${o.label}`,
+      'data-format': className.replace('rich-tool--', ''),
+      text: label,
+    });
+    // Keep the selection in the field while the button is pressed.
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', onClick);
+    return b;
+  };
+  const toolbar = el(
+    'div',
+    { class: 'rich-toolbar', role: 'group', 'aria-label': `Форматиране: ${o.label}` },
+    ...TOOLBAR.map((tag) =>
+      tool(FORMAT_TAGS[tag].label, FORMAT_TAGS[tag].title, `rich-tool--${tag}`, () =>
+        apply((v, s, e) => wrapSelection(v, s, e, tag)),
+      ),
+    ),
+    tool('Изчисти', 'Махни форматирането', 'rich-tool--clear', () => apply(clearFormatting)),
+  );
+  input.before(toolbar);
+  input.after(preview);
+  input.addEventListener('input', update);
+  update();
+  return field;
+}
+
 const ICONS = {
+  drag: 'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
   remove: 'M6 6l12 12M18 6L6 18',

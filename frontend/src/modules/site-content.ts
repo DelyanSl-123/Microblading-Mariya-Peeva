@@ -1,19 +1,25 @@
 /**
- * Home page: loads the latest photos, price list, "Коя съм аз" and FAQ that the admin saved
- * (plain fetch, no SDK) and replaces a region only when it differs from what the build put in
- * the HTML. If the request fails, the built content simply stays.
+ * Home page: loads the latest hero text, section order, photos, price list, "Коя съм аз" and
+ * FAQ that the admin saved (plain fetch, no SDK) and replaces a region only when it differs from
+ * what the build put in the HTML. If the request fails, the built content simply stays.
  */
 import { supabaseConfig } from '../lib/supabase.ts';
 import type { SupabaseConfig } from '../lib/supabase-config.ts';
 import { faqJsonLd, jsonLdScript } from '../lib/seo.ts';
+import { plainText } from '../lib/rich-text.ts';
+import { renderReviewsSummary, validReviews } from '../lib/reviews.ts';
 import {
   CONTENT_REGIONS,
   fetchSiteContent,
   isRegionEmpty,
   regionSignature,
   renderRegion,
+  titleHtml,
+  TITLED_SECTIONS,
+  type SectionTitles,
   type FaqItem,
   type PhotoUrls,
+  type SectionKey,
   type SiteContent,
 } from '../lib/site-content.ts';
 
@@ -38,6 +44,8 @@ export async function initSiteContent(
 /** Replaces the regions whose data changed; returns the regions that were updated. */
 export function applySiteContent(root: Document, content: SiteContent, urls: PhotoUrls): string[] {
   const changed: string[] = [];
+  if (applySectionOrder(root, content.sections)) changed.push('sections');
+  if (applyTitles(root, content.titles)) changed.push('titles');
   for (const region of CONTENT_REGIONS) {
     const el = root.querySelector<HTMLElement>(`[data-content="${region}"]`);
     if (!el) continue;
@@ -48,10 +56,47 @@ export function applySiteContent(root: Document, content: SiteContent, urls: Pho
     const section = root.querySelector<HTMLElement>(`[data-content-section="${region}"]`);
     if (section) section.hidden = isRegionEmpty(region, content, urls);
     if (region === 'faq') updateFaqSchema(root, content.faq);
+    if (region === 'reviews') {
+      const summary = root.querySelector<HTMLElement>('.reviews__summary');
+      if (summary) summary.innerHTML = renderReviewsSummary(validReviews(content.reviews));
+    }
     el.dispatchEvent(new CustomEvent(CONTENT_CHANGE, { bubbles: true }));
     changed.push(region);
   }
   return changed;
+}
+
+/** Section titles: the admin's own (data-title holds it) or the site's. */
+export function applyTitles(root: Document, titles: SectionTitles): boolean {
+  let changed = false;
+  for (const key of TITLED_SECTIONS) {
+    const h2 = root.querySelector<HTMLElement>(`[data-section-title="${key}"]`);
+    if (!h2) continue;
+    const own = titles[key]?.trim() ?? '';
+    if ((h2.dataset.title ?? '') === own && h2.hasChildNodes()) continue;
+    h2.innerHTML = titleHtml(key, titles);
+    if (own) h2.dataset.title = own;
+    else delete h2.dataset.title;
+    changed = true;
+  }
+  return changed;
+}
+
+/**
+ * Puts the home page sections in the admin's order, right after the hero. Returns false when
+ * they already are (the build put them in that order), so nothing moves in the usual case.
+ */
+export function applySectionOrder(root: Document, order: SectionKey[]): boolean {
+  const anchor = root.querySelector<HTMLElement>('[data-section-anchor]');
+  if (!anchor) return false;
+  const current = [...root.querySelectorAll<HTMLElement>('[data-section]')];
+  const wanted = [
+    ...order.flatMap((k) => current.filter((el) => el.dataset.section === k)),
+    ...current.filter((el) => !(order as string[]).includes(el.dataset.section ?? '')),
+  ];
+  if (wanted.every((el, i) => el === current[i])) return false;
+  anchor.after(...wanted);
+  return true;
 }
 
 /** Keeps the FAQPage structured data in step with the visible questions. */
@@ -69,7 +114,10 @@ function updateFaqSchema(root: Document, items: FaqItem[]): void {
       /* rebuilt below */
     }
   }
-  const data = faqJsonLd(items, pageUrl);
+  const data = faqJsonLd(
+    items.map((i) => ({ question: plainText(i.question), answer: plainText(i.answer) })),
+    pageUrl,
+  );
   if (!data) {
     script?.remove();
     return;

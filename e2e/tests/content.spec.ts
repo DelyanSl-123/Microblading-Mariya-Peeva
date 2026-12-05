@@ -363,10 +363,12 @@ test.describe('admin page: content', () => {
     }) => {
       await mockSupabase(page, { user: ADMIN });
       await page.emulateMedia({ colorScheme: theme });
-      for (const id of ['photos', 'prices', 'about', 'faq']) {
+      for (const id of ['home', 'photos', 'reviews', 'prices', 'about', 'faq']) {
         await page.goto(`/account.html#${id}`);
         await expect(page.locator(`#${id}`)).toBeVisible();
-        await expect(page.locator(`#${id} .photo-row, #${id} .edit-row`).first()).toBeVisible();
+        await expect(
+          page.locator(`#${id} .photo-row, #${id} .edit-row, #${id} .sort-item`).first(),
+        ).toBeVisible();
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
           .analyze();

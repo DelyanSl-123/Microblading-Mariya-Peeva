@@ -4,8 +4,13 @@ import '@fontsource/bona-nova/cyrillic-400.css';
 import '@fontsource/bona-nova/latin-400.css';
 import '@fontsource/bona-nova/cyrillic-400-italic.css';
 import '@fontsource/bona-nova/latin-400-italic.css';
+import '@fontsource/bona-nova/cyrillic-700.css';
+import '@fontsource/bona-nova/latin-700.css';
 import '@fontsource/ysabeau-office/cyrillic-400.css';
 import '@fontsource/ysabeau-office/latin-400.css';
+// Format preview in the admin editors (bold / italic text).
+import '@fontsource/ysabeau-office/cyrillic-400-italic.css';
+import '@fontsource/ysabeau-office/latin-400-italic.css';
 import '@fontsource/ysabeau-office/cyrillic-600.css';
 import '@fontsource/ysabeau-office/latin-600.css';
 import '@fontsource/ysabeau-office/cyrillic-700.css';

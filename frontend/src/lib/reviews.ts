@@ -1,8 +1,8 @@
 /*
- * Client reviews from Мария's Google Business Profile – the ONE place to edit them.
- * Copy each review VERBATIM from Google (name as shown there, stars, text). Never edit, shorten
- * or invent a review. index.html receives the section at build time (see reviewsHtml() in
- * vite.config.ts); with no reviews the section is left out of the page.
+ * Client reviews from Мария's Google Business Profile. Since 2026-12-05 the admin edits them
+ * (admin page "Отзиви", table site_reviews); the list below is the built-in fallback and the
+ * database seed. Copy each review VERBATIM from Google (name as shown there, stars, text).
+ * Never edit, shorten or invent a review. With no reviews the section is hidden.
  *
  * Google only shows a relative time ("преди месец"), so `date` is the approximate publish date
  * worked out from it on the day the review was copied. The page turns it back into a relative
@@ -168,20 +168,9 @@ function arrowButton(dir: 'prev' | 'next'): string {
   );
 }
 
-/**
- * The "Какво казват хората" section as a horizontal carousel (one review per card), or '' when
- * there is nothing real to show. `now` gives the relative dates in the static HTML; the browser
- * refreshes them on load.
- */
-export function renderReviewsSection(cfg: ReviewsConfig = REVIEWS, now: Date = new Date()): string {
-  const list = validReviews(cfg.reviews);
-  if (list.length === 0) return '';
-  const url = safeProfileUrl(cfg.profileUrl);
-  const avg = list.reduce((s, r) => s + r.rating, 0) / list.length;
-  const avgText = avg.toFixed(1).replace('.', ',');
-  const count = list.length === 1 ? '1 мнение' : `${list.length} мнения`;
-
-  const cards = list
+/** The review cards (`list` already checked with validReviews, newest first). */
+export function renderReviewCards(list: Review[], now: Date = new Date()): string {
+  return list
     .map(
       (r, i) =>
         `<li class="review" aria-label="${i + 1} от ${list.length}"><figure>` +
@@ -192,23 +181,45 @@ export function renderReviewsSection(cfg: ReviewsConfig = REVIEWS, now: Date = n
         `</figure></li>`,
     )
     .join('');
+}
 
+/** "4,9 ★ от 5, 10 мнения в Google" (the inside of .reviews__summary). */
+export function renderReviewsSummary(list: Review[]): string {
+  if (!list.length) return '';
+  const avg = list.reduce((s, r) => s + r.rating, 0) / list.length;
+  const avgText = avg.toFixed(1).replace('.', ',');
+  const count = list.length === 1 ? '1 мнение' : `${list.length} мнения`;
+  return (
+    `<span class="reviews__score">${avgText}</span>` +
+    `<span class="reviews__star" aria-hidden="true">★</span>` +
+    `<span class="visually-hidden">от 5,</span> <span class="reviews__count">${count} в Google</span>`
+  );
+}
+
+/**
+ * The "Какво казват хората" section as a horizontal carousel (one review per card), or '' when
+ * there is nothing real to show. `now` gives the relative dates in the static HTML; the browser
+ * refreshes them on load. index.html has the same markup with content markers, so the admin's
+ * reviews fill it (lib/site-content.ts).
+ */
+export function renderReviewsSection(cfg: ReviewsConfig = REVIEWS, now: Date = new Date()): string {
+  const list = validReviews(cfg.reviews);
+  if (list.length === 0) return '';
+  const url = safeProfileUrl(cfg.profileUrl);
   const cta = url
     ? `<a class="btn btn--outline-ink reviews__cta" href="${esc(url)}" target="_blank" rel="noopener noreferrer">` +
       `Виж всички в Google <span class="visually-hidden">(отваря се в нов раздел)</span><span aria-hidden="true">↗</span></a>`
     : '';
 
   return (
-    `<section class="section" id="reviews" aria-labelledby="reviews-title">` +
+    `<section class="section" id="reviews" aria-labelledby="reviews-title" data-section="reviews">` +
     `<div class="container">` +
     `<div class="section-head section-head--center reviews__head">` +
-    `<h2 class="section-title" id="reviews-title">Какво казват <em>хората</em></h2>` +
-    `<p class="reviews__summary"><span class="reviews__score">${avgText}</span>` +
-    `<span class="reviews__star" aria-hidden="true">★</span>` +
-    `<span class="visually-hidden">от 5,</span> <span class="reviews__count">${count} в Google</span></p>` +
+    `<h2 class="section-title" id="reviews-title" data-section-title="reviews">Какво казват <em>хората</em></h2>` +
+    `<p class="reviews__summary">${renderReviewsSummary(list)}</p>` +
     `</div>` +
     `<div class="ba-carousel reviews-carousel" data-ba-carousel>` +
-    `<ul class="ba-carousel__track reviews" id="reviews-list" role="list" tabindex="0" aria-label="Мнения на клиенти от Google">${cards}</ul>` +
+    `<ul class="ba-carousel__track reviews" id="reviews-list" role="list" tabindex="0" aria-label="Мнения на клиенти от Google">${renderReviewCards(list, now)}</ul>` +
     `<div class="ba-carousel__controls">${arrowButton('prev')}` +
     `<p class="ba-carousel__count" aria-live="polite" data-carousel-count>1 / ${list.length}</p>` +
     `${arrowButton('next')}</div>` +

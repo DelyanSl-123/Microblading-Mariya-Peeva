@@ -5,8 +5,14 @@ import {
   DEFAULT_CONTENT,
   escapeHtml,
   fetchSiteContent,
+  SECTION_KEYS,
   fillContentMarkers,
+  fillTitles,
   isRegionEmpty,
+  normalizeSectionOrder,
+  orderSections,
+  renderHero,
+  titleHtml,
   paragraphs,
   parseSiteContent,
   regionSignature,
@@ -189,5 +195,121 @@ describe('defaults match the database seed', () => {
     for (const p of DEFAULT_CONTENT.about.points)
       expect(migration).toContain(`'${p.title}', '${p.text}'`);
     expect(migration).toContain(`'${DEFAULT_CONTENT.about.quote}'`);
+  });
+});
+
+describe('hero, sections, titles and reviews', () => {
+  const urls = { assetBase: '/', supabaseUrl: null };
+
+  it('older databases without the new parts keep the built-in ones', () => {
+    const c = parseSiteContent({ photos: [], prices: [], faq: [], about: {} })!;
+    expect(c.hero).toEqual(DEFAULT_CONTENT.hero);
+    expect(c.sections).toEqual(SECTION_KEYS);
+    expect(c.titles).toEqual({});
+    expect(c.reviews).toEqual(DEFAULT_CONTENT.reviews);
+  });
+
+  it('reads the admin settings and drops bad entries', () => {
+    const c = parseSiteContent({
+      photos: [],
+      prices: [],
+      faq: [],
+      hero: { line1: 'Ред', line2: '', ctaMain: ' ', ctaAlt: 'Б', yearsLabel: 'г' },
+      sections: ['faq', 'faq', 'nope', 'about'],
+      titles: { faq: ' Въпроси ', marquee: 'x', about: '' },
+      reviews: [
+        { author: 'А', rating: 5, date: '2026-11-01', text: 'т' },
+        { author: 'Б', rating: 7, date: '2026-11-01', text: 'т' },
+        { author: 'В', rating: 4, date: 'вчера', text: 'т' },
+      ],
+    })!;
+    expect(c.hero).toEqual({
+      line1: 'Ред',
+      line2: '',
+      ctaMain: 'Запиши час',
+      ctaAlt: 'Б',
+      yearsLabel: 'г',
+    });
+    expect(c.sections.slice(0, 3)).toEqual(['faq', 'about', 'results']);
+    expect(c.sections).toHaveLength(SECTION_KEYS.length);
+    expect(c.titles).toEqual({ faq: 'Въпроси' });
+    expect(c.reviews.map((r) => r.author)).toEqual(['А']);
+  });
+
+  it('normalizes any section order to all keys once', () => {
+    expect(normalizeSectionOrder(null)).toEqual(SECTION_KEYS);
+    expect(normalizeSectionOrder(['booking'])[0]).toBe('booking');
+  });
+
+  it('renders the hero with formatting, escaped buttons and the years', () => {
+    const html = renderHero(
+      { line1: '[b]А[/b]<x>', line2: '', ctaMain: '<b>', ctaAlt: 'Б', yearsLabel: 'години' },
+      '/base/',
+      new Date('2026-12-05T12:00:00Z'),
+    );
+    expect(html).toContain(
+      '<span class="hero__line"><strong class="rt-b">А</strong>&lt;x&gt;</span></h1>',
+    );
+    expect(html).not.toContain('<em class="hero__line">');
+    expect(html).toContain('href="#booking">&lt;b&gt;</a>');
+    expect(html).toContain('src="/base/images/award-hairstrokes-flat-80.webp"');
+    expect(html).toMatch(/data-years-since="2022-12-04">4<\/strong> <span>години<\/span>/);
+  });
+
+  it('puts the section blocks in the admin order', () => {
+    const html =
+      'top\n  <!-- section:a -->A<!-- /section:a -->\n  <!-- section:b -->B<!-- /section:b -->\n  <!-- section:c -->C<!-- /section:c -->\nend';
+    expect(orderSections(html, ['c', 'a'] as never)).toBe(
+      'top\n  <!-- section:c -->C<!-- /section:c -->\n  <!-- section:a -->A<!-- /section:a -->\n  <!-- section:b -->B<!-- /section:b -->\nend',
+    );
+    // something between the blocks: left as it is
+    const broken = html.replace('\n  <!-- section:b', '<p>x</p><!-- section:b');
+    expect(orderSections(broken, ['c'] as never)).toBe(broken);
+  });
+
+  it('fills the titles: own ones formatted and marked, the rest the site default', () => {
+    const html =
+      '<h2 class="t" id="faq-title" data-section-title="faq">old</h2>' +
+      '<h2 class="t"\n id="services-title" data-section-title="services">\nold\n</h2>';
+    const out = fillTitles(html, { faq: 'Въпроси [i]и[/i] "отговори"' });
+    expect(out).toContain(
+      '<h2 class="t" id="faq-title" data-section-title="faq" data-title="Въпроси [i]и[/i] &quot;отговори&quot;">Въпроси <em class="rt-i">и</em> &quot;отговори&quot;</h2>',
+    );
+    expect(out).toContain(
+      'Процедури<span class="hide-sm">, създадени</span> <em>само за теб</em></h2>',
+    );
+    expect(titleHtml('faq', {})).toBe('Често задавани <em>въпроси</em>');
+  });
+
+  it('builds the page parts from the default content', () => {
+    const html =
+      '<div data-content="hero"><!-- content:hero --><!-- /content:hero --></div>' +
+      '<section data-content-section="reviews"><p class="reviews__summary"><!-- content:reviews-summary --></p>' +
+      '<ul data-content="reviews"><!-- content:reviews --><!-- /content:reviews --></ul>' +
+      '<p><!-- content:review-count --></p></section>';
+    const out = fillContentMarkers(html, DEFAULT_CONTENT, urls);
+    expect(out).toContain('Не за да бъдеш различна,');
+    expect(out).toContain('10 мнения в Google');
+    expect(out).toContain('1 / 10');
+    expect((out.match(/class="review"/g) ?? []).length).toBe(10);
+    const empty = fillContentMarkers(html, { ...DEFAULT_CONTENT, reviews: [] }, urls);
+    expect(empty).toContain('data-content-section="reviews" hidden');
+  });
+
+  it('formats "Коя съм аз" and FAQ answers but not the questions', () => {
+    expect(
+      renderAbout({
+        quote: '[i]Ц[/i]',
+        intro: '[b]А[/b]',
+        points: [{ title: '[b]Т', text: '[b]П[/b]' }],
+      }),
+    ).toBe(
+      '<blockquote class="about__quote"><p><em class="rt-i">Ц</em></p></blockquote>' +
+        '<div class="about__text"><p><strong class="rt-b">А</strong></p></div>' +
+        '<ul class="credentials"><li><strong>[b]Т</strong><span><strong class="rt-b">П</strong></span></li></ul>',
+    );
+    expect(renderFaq([{ question: '[b]В?', answer: '[b]О[/b]' }])).toContain(
+      '<summary>[b]В?</summary><div class="faq-item__answer"><p><strong class="rt-b">О</strong></p></div>',
+    );
   });
 });
