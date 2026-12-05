@@ -19,10 +19,13 @@ export function initFitTitle(root: Document = document): void {
   const fit = (): void => {
     title.style.fontSize = '';
     title.classList.add('is-fit');
-    const available = title.clientWidth;
+    const style = getComputedStyle(title);
+    // The slogan is indented a little (padding), so measure the content box only.
+    const available =
+      title.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const widest = Math.max(...lines.map(lineWidth));
     if (available > 0 && widest > available) {
-      const current = parseFloat(getComputedStyle(title).fontSize);
+      const current = parseFloat(style.fontSize);
       title.style.fontSize = `${Math.floor(current * (available / widest) * 0.98 * 10) / 10}px`;
     }
   };
