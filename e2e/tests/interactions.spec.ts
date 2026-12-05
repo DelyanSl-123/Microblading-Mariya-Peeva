@@ -28,17 +28,11 @@ test.describe('Results gallery', () => {
     expect(next).toBe('results');
     const title = page.locator('#results-title');
     await expect(title).toHaveText('Реални резултати');
-    // phones: the heading sits in the middle; computers: on the left edge with the photos
+    // the heading starts on the left edge, with the photos
+    expect(await title.evaluate((el) => getComputedStyle(el).textAlign)).toBe('left');
     const tb = (await title.boundingBox())!;
-    const sb = (await page.locator('#results .container').boundingBox())!;
     const first = (await page.locator('#results-list > li').first().boundingBox())!;
-    if (isMobile(page)) {
-      expect(await title.evaluate((el) => getComputedStyle(el).textAlign)).toBe('center');
-      expect(Math.abs(tb.x + tb.width / 2 - (sb.x + sb.width / 2))).toBeLessThan(2);
-    } else {
-      expect(await title.evaluate((el) => getComputedStyle(el).textAlign)).toBe('left');
-      expect(Math.abs(tb.x - first.x)).toBeLessThan(2);
-    }
+    expect(Math.abs(tb.x - first.x)).toBeLessThan(2);
     await expect(page.locator('#results .section-lead')).toHaveCount(0);
     await expect(page.locator('.site-nav__list a[href="#results"]')).toHaveText('Реални резултати');
 

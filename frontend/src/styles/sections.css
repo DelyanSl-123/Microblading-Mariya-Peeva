@@ -775,29 +775,18 @@
     margin-bottom: 28px;
   }
 }
-/* a heading on its own, centred over the section */
+/* A heading on its own over the section: it starts on the section's left edge, with its
+   cards, on every screen (client, 5 Dec). */
 .section-head.section-head--center {
-  justify-content: center;
-  align-items: center;
-  text-align: center;
+  justify-content: flex-start;
+  align-items: flex-start;
+  text-align: left;
 }
 .section-head--center .section-title {
-  margin-inline: auto;
+  margin-inline: 0;
 }
-/* On computers every heading starts on the section's left edge, with its cards (client,
-   5 Dec); phones keep the centred headings. */
-@media (min-width: 900px) {
-  .section-head.section-head--center {
-    justify-content: flex-start;
-    align-items: flex-start;
-    text-align: left;
-  }
-  .section-head--center .section-title {
-    margin-inline: 0;
-  }
-  .section-head--center .reviews__summary {
-    justify-content: flex-start;
-  }
+.section-head--center .reviews__summary {
+  justify-content: flex-start;
 }
 
 /* ================= Results (before/after) ================= */
