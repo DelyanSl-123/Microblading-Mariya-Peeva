@@ -216,11 +216,9 @@
 .hero__content {
   display: flex;
   flex-direction: column;
-  /* The buttons sit exactly halfway between the slogan and the facts (client's request):
-     one gap for both. The facts are ~5% of the hero's height lower than in the first
-     layout; the top padding keeps the vertically centred slogan where it was. */
-  gap: calc(50px + 2.5svh);
-  padding-top: 5svh;
+  /* Slogan and buttons read as one block (client's request, 5 Dec); the facts keep
+     their distance below. */
+  gap: 30px;
   max-width: min(660px, 50%);
 }
 .hero__title {
@@ -228,8 +226,11 @@
   font-weight: 400;
   font-size: clamp(1.5rem, 3.6vw, 3.4rem);
   /* Sized to the hero width so each of the two lines always fits. */
-  font-size: clamp(1.5rem, 5cqi, 3.9rem);
+  /* A touch smaller (client's request, 5 Dec). */
+  font-size: clamp(1.4rem, 4.6cqi, 3.6rem);
   line-height: 1.14;
+  /* Starts a little further in than the buttons' edge (client's request). */
+  padding-inline-start: 0.35em;
   color: #fff;
   text-wrap: balance;
   text-shadow: 0 2px 18px rgba(40, 0, 25, 0.25);
@@ -325,7 +326,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   max-width: 498px;
-  margin: 0;
+  margin: calc(20px + 7svh) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -451,19 +452,17 @@
   .hero__inner {
     min-height: 0;
     /* The plum starts 20% lower than before, as the client asked. */
-    padding-block: 112vw 32px;
+    padding-block: 106vw 32px;
     align-items: stretch;
   }
   .hero__content {
     max-width: none;
     width: 100%;
-    /* Same rule as desktop; ~5% of the phone hero is ~9vw, as the photo scales with width. */
-    gap: calc(30px + 4.5vw);
-    padding-top: 0;
+    gap: 20px;
   }
   .hero__title {
-    font-size: 8vw;
-    font-size: 9cqi;
+    font-size: 7.4vw;
+    font-size: 8.3cqi;
   }
   .hero__actions {
     flex-wrap: wrap;
@@ -486,6 +485,7 @@
     max-width: 392px;
     width: 100%;
     margin-inline: auto;
+    margin-top: 28px;
   }
   .hero__fact strong {
     font-size: 2.25rem;
@@ -1057,7 +1057,8 @@
 
 /* ================= Process ================= */
 #process .section-title {
-  margin-top: 16px;
+  margin: 16px auto 0;
+  text-align: center;
 }
 .steps {
   counter-reset: step;

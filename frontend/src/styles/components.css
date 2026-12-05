@@ -15,21 +15,24 @@
 }
 
 .section-title {
-  font-family: var(--font-serif);
+  /* Same font as the hero slogan, one colour, no italic accent word (client's request). */
+  font-family: var(--font-hero);
   font-weight: 400;
   font-size: var(--fs-h2);
-  line-height: 1.04;
+  line-height: 1.12;
+  text-wrap: balance;
   color: var(--ink);
   max-width: 700px;
 }
 .section-title--narrow {
   max-width: 660px;
 }
+.section-title em {
+  font-style: normal;
+  color: inherit;
+}
 .section-title--light {
   color: var(--on-dark);
-}
-.section-title--light em {
-  color: var(--pink);
 }
 
 .section-subtitle {

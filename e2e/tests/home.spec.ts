@@ -87,6 +87,31 @@ test.describe('Home page', () => {
     await expect(years).toHaveText('5');
   });
 
+  test('section headings use the slogan font in one colour, without an italic accent word', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const heroFont = await page
+      .locator('.hero__title')
+      .evaluate((el) => getComputedStyle(el).fontFamily);
+    const titles = page.locator('h2.section-title');
+    expect(await titles.count()).toBeGreaterThan(4);
+    for (const t of await titles.all()) {
+      await expect(t).toHaveCSS('font-family', heroFont);
+      const colours = await t.evaluate((el) => {
+        const own = getComputedStyle(el).color;
+        return [...el.querySelectorAll('*')]
+          .map((c) => [getComputedStyle(c).color, getComputedStyle(c).fontStyle])
+          .concat([[own, 'normal']]);
+      });
+      expect(new Set(colours.map(([c]) => c)).size).toBe(1);
+      expect(colours.every(([, style]) => style === 'normal')).toBe(true);
+    }
+    // Headings over a full-width block are centred.
+    for (const id of ['#results-title', '#reviews-title', '#services-title', '#process-title'])
+      await expect(page.locator(id)).toHaveCSS('text-align', 'center');
+  });
+
   test('sections follow the client-approved order', async ({ page }) => {
     await page.goto('/');
     const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
@@ -279,7 +304,7 @@ test.describe('Home page', () => {
       return [(a.right + b.left) / 2, second.left];
     });
     expect(Math.abs(gapCentre - divider)).toBeLessThan(2);
-    // The buttons sit halfway between the slogan and the facts (client's request).
+    // Slogan and buttons form one block; the facts sit clearly further down (client, 5 Dec).
     const [above, below] = await hero.evaluate((el) => {
       const r = (s: string) => el.querySelector(s)!.getBoundingClientRect();
       return [
@@ -287,7 +312,18 @@ test.describe('Home page', () => {
         r('.hero__facts').top - r('.hero__actions').bottom,
       ];
     });
-    expect(Math.abs(above - below)).toBeLessThan(2);
+    expect(above).toBeLessThanOrEqual(32);
+    expect(below).toBeGreaterThan(above);
+    // The slogan starts a little further in than the buttons.
+    const [titleText, button] = await hero.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el.querySelector('.hero__line')!);
+      return [
+        range.getBoundingClientRect().left,
+        el.querySelector('.hero__btn')!.getBoundingClientRect().left,
+      ];
+    });
+    expect(titleText - button).toBeGreaterThan(4);
     // Only the award logo stands for 1st place (no text next to it), and it loads.
     const award = hero.locator('.hero__fact--award img.hero__award');
     await expect(award).toHaveAttribute('alt', /HairStrokes Bulgaria/);
