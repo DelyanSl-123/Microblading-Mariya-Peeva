@@ -108,23 +108,14 @@ test.describe('Home page', () => {
       expect(colours.every(([, style]) => style === 'normal')).toBe(true);
     }
     // Headings over a full-width block are centred.
-    for (const id of ['#results-title', '#reviews-title', '#services-title', '#process-title'])
+    for (const id of ['#results-title', '#reviews-title', '#services-title'])
       await expect(page.locator(id)).toHaveCSS('text-align', 'center');
   });
 
   test('sections follow the client-approved order', async ({ page }) => {
     await page.goto('/');
     const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
-    expect(ids).toEqual([
-      'top',
-      'results',
-      'reviews',
-      'services',
-      'about',
-      'process',
-      'faq',
-      'booking',
-    ]);
+    expect(ids).toEqual(['top', 'results', 'reviews', 'services', 'about', 'faq', 'booking']);
     await expect(page.locator('#about h2')).toHaveText('Коя съм аз и защо да ми се довериш');
   });
 
@@ -172,7 +163,6 @@ test.describe('Home page', () => {
       'Услуги',
       'Цени',
       'За мен',
-      'Как протича',
       'Често задавани въпроси',
       'Контакти',
     ];
@@ -236,7 +226,7 @@ test.describe('Home page', () => {
     await expect(
       page.locator('main .section-lead, .booking__lead, .about__text, .pricelist__text'),
     ).toHaveCount(0);
-    for (const id of ['results', 'reviews', 'services', 'about', 'process', 'faq', 'booking']) {
+    for (const id of ['results', 'reviews', 'services', 'about', 'faq', 'booking']) {
       await expect(page.locator(`#${id} h2`)).toHaveCount(1);
     }
     await expect(page.locator('#about .credentials strong')).toHaveText([

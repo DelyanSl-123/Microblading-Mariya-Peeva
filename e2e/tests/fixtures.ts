@@ -282,7 +282,7 @@ export function demoContent() {
       ctaAlt: 'Процедури',
       yearsLabel: 'години опит',
     },
-    sections: ['results', 'reviews', 'marquee', 'services', 'about', 'process', 'faq', 'booking'],
+    sections: ['results', 'reviews', 'marquee', 'services', 'about', 'faq', 'booking'],
     titles: {} as Record<string, string>,
     reviews: [
       { author: 'Ана Петрова', rating: 5, date: '2026-11-20', text: 'Прекрасни вежди!' },
