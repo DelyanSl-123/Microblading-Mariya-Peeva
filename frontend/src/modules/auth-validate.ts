@@ -1,9 +1,7 @@
 /**
- * Client-side validation for the account forms (fast feedback in Bulgarian).
+ * Client-side validation for the admin login and password forms (fast feedback in Bulgarian).
  * Supabase Auth and the database (constraints + RLS) stay the source of truth.
  */
-import { NAME_RE, isValidBgPhone } from './validate.ts';
-
 export type FieldErrors = Record<string, string>;
 
 export const PASSWORD_MIN = 8;
@@ -13,18 +11,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function normalizeEmail(raw: string): string {
   return raw.trim().toLowerCase();
-}
-
-/** "0888-123 456" → "0888123456", "+359 88 …" → "+35988…"; matches the DB phone format. */
-export function normalizePhone(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return '';
-  const digits = trimmed.replace(/\D/g, '');
-  return trimmed.startsWith('+') ? `+${digits}` : digits;
-}
-
-export function normalizeName(raw: string): string {
-  return raw.replace(/\s+/g, ' ').trim();
 }
 
 export function emailError(raw: string): string | null {
@@ -77,21 +63,6 @@ export function passwordError(password: string): string | null {
   return `Паролата трябва да съдържа: ${missing.map((r) => r.label.charAt(0).toLowerCase() + r.label.slice(1)).join(', ')}.`;
 }
 
-export function nameError(raw: string): string | null {
-  const name = normalizeName(raw);
-  if (!name) return 'Моля, въведи име.';
-  if (name.length < 2) return 'Името трябва да е поне 2 символа.';
-  if (name.length > 80) return 'Името трябва да е до 80 символа.';
-  if (!NAME_RE.test(name)) return 'Името може да съдържа само букви, интервал, тире и апостроф.';
-  return null;
-}
-
-/** Phone is optional for an account; when given it must be a valid Bulgarian number. */
-export function optionalPhoneError(raw: string): string | null {
-  if (!raw.trim()) return null;
-  return isValidBgPhone(raw) ? null : 'Въведи валиден български номер, напр. 0888 123 456.';
-}
-
 function collect(entries: [string, string | null][]): FieldErrors {
   const errors: FieldErrors = {};
   for (const [field, error] of entries) if (error) errors[field] = error;
@@ -110,36 +81,6 @@ export function validateLogin(v: LoginValues): FieldErrors {
   ]);
 }
 
-export interface RegisterValues {
-  fullName: string;
-  email: string;
-  phone: string;
-  password: string;
-  passwordConfirm: string;
-  consent: boolean;
-}
-
-export function validateRegister(v: RegisterValues): FieldErrors {
-  return collect([
-    ['fullName', nameError(v.fullName)],
-    ['email', emailError(v.email)],
-    ['phone', optionalPhoneError(v.phone)],
-    ['password', passwordError(v.password)],
-    [
-      'passwordConfirm',
-      !v.passwordConfirm
-        ? 'Моля, повтори паролата.'
-        : v.passwordConfirm !== v.password
-          ? 'Паролите не съвпадат.'
-          : null,
-    ],
-    [
-      'consent',
-      v.consent ? null : 'Нужно е да приемеш Общите условия и Политиката за поверителност.',
-    ],
-  ]);
-}
-
 export function validateForgot(v: { email: string }): FieldErrors {
   return collect([['email', emailError(v.email)]]);
 }
@@ -155,13 +96,6 @@ export function validateNewPassword(v: { password: string; passwordConfirm: stri
           ? 'Паролите не съвпадат.'
           : null,
     ],
-  ]);
-}
-
-export function validateProfile(v: { fullName: string; phone: string }): FieldErrors {
-  return collect([
-    ['fullName', nameError(v.fullName)],
-    ['phone', optionalPhoneError(v.phone)],
   ]);
 }
 

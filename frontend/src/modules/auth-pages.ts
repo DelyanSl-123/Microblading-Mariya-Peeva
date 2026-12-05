@@ -1,24 +1,20 @@
 /**
- * Controllers for the account pages. All data access goes through Supabase with the public
+ * Controllers for the admin pages (login, forgot/reset password, work days). There is no public
+ * registration: accounts are created only for invited admins (see docs/supabase.md). All data access goes through Supabase with the public
  * (publishable) key; what a user may read or change is enforced by RLS in the database.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabase, isSupabaseEnabled } from '../lib/supabase.ts';
-import { authErrorMessage, errorFromUrlHash, GENERIC_ERROR } from '../lib/auth-errors.ts';
+import { authErrorMessage, errorFromUrlHash } from '../lib/auth-errors.ts';
 import {
   normalizeEmail,
-  normalizeName,
-  normalizePhone,
   safeNextPath,
   validateForgot,
   validateLogin,
   validateNewPassword,
-  validateProfile,
-  validateRegister,
 } from './auth-validate.ts';
 import {
   clearErrorOnInput,
-  fieldChecked,
   fieldValue,
   initPasswordRules,
   initPasswordToggles,
@@ -26,20 +22,14 @@ import {
   setStatus,
   showFieldErrors,
 } from './forms.ts';
-import { initAdminSchedule } from './account-bookings.ts';
-import { initAdminProcedures } from './account-procedures.ts';
-import { initClientCare } from './account-care.ts';
+import { initAdminWorkDays } from './admin-work-days.ts';
 
-export type AuthPage = 'login' | 'register' | 'forgot' | 'reset' | 'account';
+export type AuthPage = 'login' | 'forgot' | 'reset' | 'account';
 
 const BASE = import.meta.env.BASE_URL;
 const pageUrl = (path: string) => `${BASE}${path}`;
 /** Absolute URL for links in Supabase e-mails (must be in the project's Redirect URLs list). */
 const absoluteUrl = (path: string) => new URL(pageUrl(path), window.location.origin).href;
-
-function show(el: Element | null, visible: boolean): void {
-  if (el instanceof HTMLElement) el.hidden = !visible;
-}
 
 /** Swaps the form for a success panel and moves focus to it for screen readers. */
 function showPanel(selector: string, text?: Record<string, string>): void {
@@ -74,7 +64,7 @@ export async function initAuthPage(page: AuthPage): Promise<void> {
   document.querySelectorAll<HTMLFormElement>('form[data-auth-form]').forEach(clearErrorOnInput);
 
   if (!isSupabaseEnabled) {
-    disableForms('Профилите все още не са активирани. Дотогава можеш да запазиш час по телефона.');
+    disableForms('Входът все още не е активиран.');
     if (page === 'account') showPanel('[data-view="signed-out"]');
     return;
   }
@@ -94,8 +84,6 @@ export async function initAuthPage(page: AuthPage): Promise<void> {
   switch (page) {
     case 'login':
       return initLogin(supabase);
-    case 'register':
-      return initRegister(supabase);
     case 'forgot':
       return initForgot(supabase);
     case 'reset':
@@ -115,16 +103,11 @@ function initLogin(supabase: SupabaseClient): void {
 
   const linkError = errorFromUrlHash(window.location.hash);
   if (linkError) setStatus(form, linkError);
-  else if (params.get('registered') === '1')
-    setStatus(form, 'Профилът е потвърден. Можеш да влезеш.', 'success');
   else if (params.get('reset') === '1')
     setStatus(form, 'Паролата е сменена. Влез с новата парола.', 'success');
 
-  const resend = document.querySelector<HTMLButtonElement>('[data-resend-confirmation]');
-
   form.addEventListener('submit', async () => {
     setStatus(form, '');
-    show(resend, false);
     const values = { email: fieldValue(form, 'email'), password: fieldValue(form, 'password') };
     if (!showFieldErrors(form, validateLogin(values))) return;
 
@@ -136,69 +119,9 @@ function initLogin(supabase: SupabaseClient): void {
     setBusy(form, false);
     if (error) {
       setStatus(form, authErrorMessage(error));
-      if (error.code === 'email_not_confirmed') show(resend, true);
       return;
     }
     window.location.assign(pageUrl(next));
-  });
-
-  resend?.addEventListener('click', async () => {
-    resend.disabled = true;
-    const { error } = await supabase.auth.resend({
-      type: 'signup',
-      email: normalizeEmail(fieldValue(form, 'email')),
-      options: { emailRedirectTo: absoluteUrl('login.html?registered=1') },
-    });
-    resend.disabled = false;
-    if (error) setStatus(form, authErrorMessage(error));
-    else {
-      show(resend, false);
-      setStatus(form, 'Изпратихме ти нов линк за потвърждение. Провери пощата си.', 'success');
-    }
-  });
-}
-
-// ---------------------------------------------------------------------------------- register
-
-function initRegister(supabase: SupabaseClient): void {
-  const form = formOf('register');
-  if (!form) return;
-
-  form.addEventListener('submit', async () => {
-    setStatus(form, '');
-    const values = {
-      fullName: fieldValue(form, 'fullName'),
-      email: fieldValue(form, 'email'),
-      phone: fieldValue(form, 'phone'),
-      password: fieldValue(form, 'password'),
-      passwordConfirm: fieldValue(form, 'passwordConfirm'),
-      consent: fieldChecked(form, 'consent'),
-    };
-    if (!showFieldErrors(form, validateRegister(values))) return;
-
-    setBusy(form, true);
-    const email = normalizeEmail(values.email);
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password: values.password,
-      options: {
-        // Only name and phone are read by the database trigger; the role is always "client".
-        data: { full_name: normalizeName(values.fullName), phone: normalizePhone(values.phone) },
-        emailRedirectTo: absoluteUrl('login.html?registered=1'),
-      },
-    });
-    setBusy(form, false);
-    if (error) {
-      setStatus(form, authErrorMessage(error));
-      return;
-    }
-    if (data.session) {
-      // E-mail confirmation is switched off in the project: the user is signed in already.
-      window.location.assign(pageUrl('account.html'));
-      return;
-    }
-    // Same message whether or not the e-mail was already registered (no account enumeration).
-    showPanel('[data-view="check-email"]', { email });
   });
 }
 
@@ -264,18 +187,19 @@ async function initReset(supabase: SupabaseClient): Promise<void> {
 
 // ----------------------------------------------------------------------------------- account
 
-interface Profile {
-  full_name: string;
-  phone: string | null;
-  role: 'client' | 'admin';
-}
-
 async function initAccount(supabase: SupabaseClient): Promise<void> {
   const hash = window.location.hash;
   if (errorFromUrlHash(hash)) {
     window.location.replace(`${pageUrl('login.html')}${hash}`);
     return;
   }
+
+  document.querySelectorAll('[data-sign-out]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      await supabase.auth.signOut({ scope: 'local' });
+      window.location.assign(BASE);
+    }),
+  );
 
   // getUser() asks the Auth server, so a revoked or expired session is not trusted.
   const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -288,65 +212,19 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
 
   const { data: profile, error } = await supabase
     .from('profiles')
-    .select('full_name, phone, role')
+    .select('role')
     .eq('id', user.id)
-    .single<Profile>();
+    .maybeSingle<{ role: 'client' | 'admin' }>();
 
-  const view = document.querySelector<HTMLElement>('[data-view="profile"]');
-  const form = formOf('profile');
-  if (!view || !form) return;
+  if (error || profile?.role !== 'admin') {
+    // Old client accounts (from before phone-only booking) can sign in but see nothing.
+    showPanel('[data-view="no-access"]');
+    return;
+  }
 
-  const setText = (slot: string, value: string) => {
-    const el = view.querySelector(`[data-slot="${slot}"]`);
-    if (el) el.textContent = value;
-  };
-  setText('email', user.email ?? '');
-  setText(
-    'greeting',
-    profile?.full_name ? `Здравей, ${profile.full_name.split(' ')[0]}!` : 'Здравей!',
-  );
-  const isAdmin = profile?.role === 'admin';
-  setText('role', isAdmin ? 'Администратор' : 'Клиент');
-  view.dataset.role = isAdmin ? 'admin' : 'client';
-  show(view.querySelector('[data-admin-only]'), isAdmin);
-
-  const fullName = form.elements.namedItem('fullName') as HTMLInputElement;
-  const phone = form.elements.namedItem('phone') as HTMLInputElement;
-  fullName.value = profile?.full_name ?? '';
-  phone.value = profile?.phone ?? '';
-
-  document.querySelectorAll<HTMLElement>('[data-auth-view]').forEach((v) => (v.hidden = true));
-  view.hidden = false;
-  if (error) setStatus(form, GENERIC_ERROR);
-  // The admin manages the schedule and the carried-out procedures; a client sees her bookings,
-  // history, correction reminder and preferences.
-  void (isAdmin
-    ? Promise.all([initAdminSchedule(supabase), initAdminProcedures(supabase)])
-    : initClientCare(supabase, user.id));
-
-  form.addEventListener('submit', async () => {
-    setStatus(form, '');
-    const values = { fullName: fullName.value, phone: phone.value };
-    if (!showFieldErrors(form, validateProfile(values))) return;
-    setBusy(form, true);
-    const { error: saveError } = await supabase
-      .from('profiles')
-      .update({
-        full_name: normalizeName(values.fullName),
-        phone: normalizePhone(values.phone) || null,
-      })
-      .eq('id', user.id);
-    setBusy(form, false);
-    if (saveError) {
-      setStatus(form, authErrorMessage(saveError));
-      return;
-    }
-    setText('greeting', `Здравей, ${normalizeName(values.fullName).split(' ')[0]}!`);
-    setStatus(form, 'Промените са запазени.', 'success');
-  });
-
-  document.querySelector('[data-sign-out]')?.addEventListener('click', async () => {
-    await supabase.auth.signOut({ scope: 'local' });
-    window.location.assign(BASE);
-  });
+  const gate = document.querySelector<HTMLElement>('[data-auth-gate]');
+  if (gate) gate.hidden = true;
+  const email = document.querySelector('[data-admin-work-days] [data-slot="email"]');
+  if (email) email.textContent = user.email ?? '';
+  await initAdminWorkDays(supabase);
 }

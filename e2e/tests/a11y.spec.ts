@@ -6,11 +6,8 @@ for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    // Open a day of the calendar so the dynamic content is included in the scan.
-    await page.locator('.cal__day.is-free').first().click();
-    await expect(page.locator('[data-slots] .slot').first()).toBeAttached();
-    await page.locator('[data-slots] .slot').first().click();
-    await expect(page.locator('[data-booking-signin]')).toBeVisible(); // guest note
+    // Wait for the work days so the dynamic calendar is included in the scan.
+    await expect(page.locator('.cal__day.is-work').first()).toBeAttached();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       // The marquee is decorative (aria-hidden) and continuously animated.

@@ -51,11 +51,12 @@ test.describe('GitHub Pages build', () => {
     await expectNoHorizontalScroll(page);
   });
 
-  test('booking shows the call-us card instead of the form', async ({ page }) => {
+  test('booking: no calendar without Supabase, only the call button', async ({ page }) => {
     await page.goto('./#booking');
-    await expect(page.locator('[data-booking-form]')).toBeHidden();
-    const card = page.locator('[data-booking-offline]');
+    const card = page.locator('.work-days');
     await expect(card).toBeVisible();
+    await expect(page.locator('[data-work-calendar]')).toBeHidden();
+    await expect(card).toContainText('Обади се, за да разбереш кои дни са свободни.');
     await expect(card.getByRole('link', { name: /Обади се/ })).toHaveAttribute(
       'href',
       /^tel:\+359/,
@@ -75,22 +76,13 @@ test.describe('GitHub Pages build', () => {
   });
 });
 
-test.describe('Account pages on GitHub Pages (Supabase not configured in this build)', () => {
-  test('header links to the login page inside the sub-path', async ({ page }) => {
+test.describe('Admin pages on GitHub Pages (Supabase not configured in this build)', () => {
+  test('the site has no login link; the login page is not active yet', async ({ page }) => {
     await page.goto('./');
-    const link = page.locator('[data-account-link]');
-    await expect(link).toHaveAttribute('href', '/Microblading-Mariya-Peeva/login.html');
-    await link.click();
-    await expect(page).toHaveURL(/\/Microblading-Mariya-Peeva\/login\.html$/);
-    await expect(page.locator('h1')).toContainText('Добре дошла');
-  });
-
-  test('forms explain that accounts are not active yet and cannot be submitted', async ({
-    page,
-  }) => {
-    for (const path of ['login.html', 'register.html', 'forgot-password.html']) {
+    await expect(page.locator('a[href*="login.html"], [data-account-link]')).toHaveCount(0);
+    for (const path of ['login.html', 'forgot-password.html']) {
       await page.goto(`./${path}`);
-      await expect(page.locator('[data-form-status]')).toHaveText(/все още не са активирани/);
+      await expect(page.locator('[data-form-status]')).toHaveText(/не е активиран/);
       await expect(page.locator('form [type="submit"]')).toBeDisabled();
     }
     await page.goto('./account.html');

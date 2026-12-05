@@ -50,7 +50,7 @@ test.describe('Home page', () => {
   });
 
   test('private pages are kept out of search results', async ({ page }) => {
-    for (const path of ['/login.html', '/register.html', '/account.html']) {
+    for (const path of ['/login.html', '/forgot-password.html', '/account.html']) {
       await page.goto(path);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
       await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
@@ -234,14 +234,8 @@ test.describe('Home page', () => {
     await expect(soon).toHaveCount(1);
     await expect(soon).toContainText('Очаквай скоро');
     await expect(soon.locator('.service-card__price')).toHaveCount(0);
-    // removed services are gone from the page, brow lamination cannot be booked yet
+    // removed services are gone from the page
     await expect(page.locator('main')).not.toContainText(/Акварелни устни|Очна линия|Пудрови/);
-    await expect(page.locator('#bf-service option:not([value=""])')).toHaveText([
-      'Вежди – микроблейдинг',
-      'Ламиниране на мигли',
-      'Ретуш на вежди (до 8 седмици след процедура)',
-      'Годишно освежаване на вежди',
-    ]);
     // the retouch (correction) is paid – 79 € – so nothing promises it for free
     expect(await page.content()).not.toMatch(
       /[Кк]орекция[^<]{0,20}включена в цената|включена корекция/,
@@ -332,11 +326,11 @@ test.describe('Home page', () => {
       .toBe(true);
   });
 
-  test('hero CTA scrolls to the booking form', async ({ page }) => {
+  test('hero CTA scrolls to the work-day calendar', async ({ page }) => {
     await page.goto('/');
     await page.locator('.hero').getByRole('link', { name: 'Запиши час' }).click();
     await expect(page).toHaveURL(/#booking$/);
-    await expect(page.getByRole('heading', { name: 'Онлайн записване' })).toBeInViewport();
+    await expect(page.getByRole('heading', { name: 'Кога работя' })).toBeInViewport();
   });
 
   test('robots.txt, sitemap.xml, privacy and 404 pages are served', async ({ page, request }) => {

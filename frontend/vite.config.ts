@@ -166,7 +166,6 @@ export default defineConfig(({ mode }) => {
           procedures: resolve(import.meta.dirname, 'procedures.html'),
           notFound: resolve(import.meta.dirname, '404.html'),
           login: resolve(import.meta.dirname, 'login.html'),
-          register: resolve(import.meta.dirname, 'register.html'),
           forgotPassword: resolve(import.meta.dirname, 'forgot-password.html'),
           resetPassword: resolve(import.meta.dirname, 'reset-password.html'),
           account: resolve(import.meta.dirname, 'account.html'),

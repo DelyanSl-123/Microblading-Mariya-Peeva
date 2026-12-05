@@ -1,36 +1,13 @@
-import { BOOKING_ENABLED, type BookingController } from './booking.ts';
-import { contactLinks } from '../lib/contacts.ts';
-import { slotLabel, studioToday } from './format.ts';
-
-/** Mobile sticky bar showing the next free slot; hidden while the booking section is visible. */
-export function initStickyCta(
-  booking: BookingController | null,
-  root: Document = document,
-  enabled = BOOKING_ENABLED,
-): void {
+/**
+ * Mobile sticky bar "Запази час по телефона · Обади се"; hidden while the hero or the
+ * "Кога работя" section is on screen (they have their own call buttons).
+ */
+export function initStickyCta(root: Document = document): void {
   const bar = root.querySelector<HTMLElement>('[data-sticky-cta]');
-  const text = root.querySelector<HTMLElement>('[data-next-slot]');
-  const link = root.querySelector<HTMLAnchorElement>('[data-next-slot-link]');
   const section = root.getElementById('booking');
   const hero = root.getElementById('top');
-  if (!bar || !text || !link || !section) return;
-
-  if (!enabled || !booking) {
-    // No online booking: invite to call instead of showing a free slot.
-    const label = bar.querySelector<HTMLElement>('.sticky-cta__text');
-    if (label) label.textContent = 'Запази час по телефона';
-    link.textContent = 'Обади се';
-    link.href = contactLinks().tel;
-    bar.hidden = false;
-  } else
-    void booking.firstFree.then((slot) => {
-      if (slot) {
-        text.textContent = slotLabel(slot.date, slot.time, studioToday());
-        link.setAttribute('aria-label', `Запази свободния час ${text.textContent}`);
-        link.addEventListener('click', () => booking.preselect(slot.id));
-      } else text.textContent = 'запази онлайн';
-      bar.hidden = false;
-    });
+  if (!bar || !section) return;
+  bar.hidden = false;
 
   if ('IntersectionObserver' in window) {
     const visible = new Set<Element>();

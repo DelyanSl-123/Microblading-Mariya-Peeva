@@ -55,11 +55,6 @@ export function monthGrid(month: string): (string | null)[] {
   return cells;
 }
 
-/** "1 свободен час" / "4 свободни часа" */
-export function freeSlotsLabel(n: number): string {
-  return n === 1 ? '1 свободен час' : `${n} свободни часа`;
-}
-
 /** The day Maria started practising; each anniversary adds one year of experience. */
 export const CAREER_START = '2022-12-04';
 
