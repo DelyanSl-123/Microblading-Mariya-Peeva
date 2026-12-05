@@ -6,12 +6,6 @@ export function fieldValue(form: HTMLFormElement, name: string): string {
   return el instanceof HTMLInputElement ? el.value : '';
 }
 
-export function fieldChecked(form: HTMLFormElement, name: string): boolean {
-  const el = form.elements.namedItem(name);
-  return el instanceof HTMLInputElement && el.checked;
-}
-
-/** Shows errors next to fields, marks them aria-invalid and focuses the first invalid one. */
 export function showFieldErrors(form: HTMLFormElement, errors: FieldErrors): boolean {
   let first: HTMLElement | null = null;
   form.querySelectorAll<HTMLElement>('[data-error-for]').forEach((slot) => {

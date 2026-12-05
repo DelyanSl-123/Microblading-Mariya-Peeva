@@ -3,11 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Вход | Mariya Peeva PMU Studio</title>
-    <meta
-      name="description"
-      content="Влез в профила си в Mariya Peeva PMU Studio, за да запазваш и следиш часовете си."
-    />
+    <title>Вход за администратора | Mariya Peeva PMU Studio</title>
+    <meta name="description" content="Вход за администратора на Mariya Peeva PMU Studio." />
     <meta name="robots" content="noindex, follow" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -56,20 +53,20 @@
     </header>
     <main id="main" class="auth">
       <div class="container auth__grid">
-        <aside class="auth__aside" aria-label="Защо профил">
-          <p class="eyebrow eyebrow--pink">Твоят профил</p>
-          <p class="auth__aside-title">Твоят час, <em>винаги под ръка</em></p>
+        <aside class="auth__aside" aria-label="За администратора">
+          <p class="eyebrow eyebrow--pink">Администратор</p>
+          <p class="auth__aside-title">Работните дни, <em>винаги актуални</em></p>
           <ul class="auth__perks">
-            <li>Запазваш час онлайн за минута</li>
-            <li>Следиш статуса на записванията си</li>
-            <li>Получаваш потвърждение по имейл</li>
+            <li>Отбелязваш кои дни работиш</li>
+            <li>Посетителите ги виждат на сайта веднага</li>
+            <li>Часовете се запазват по телефона</li>
           </ul>
           <span class="auth__arch" aria-hidden="true"></span>
         </aside>
         <div class="auth__card">
           <div data-auth-view data-view="form">
-            <h1 class="auth__title">Добре дошла <em>отново</em></h1>
-            <p class="auth__lead">Влез в профила си, за да запазваш и следиш часовете си.</p>
+            <h1 class="auth__title">Вход за <em>администратора</em></h1>
+            <p class="auth__lead">Само за администратора на сайта. Час се запазва по телефона.</p>
             <form class="auth__form" method="post" novalidate data-auth-form="login">
               <div class="field">
                 <label class="field__label" for="login-email">Имейл</label>
@@ -133,18 +130,7 @@
               >
                 <span data-label>Вход</span>
               </button>
-              <button
-                class="btn btn--outline btn--block"
-                type="button"
-                data-resend-confirmation
-                hidden
-              >
-                Изпрати отново линка за потвърждение
-              </button>
             </form>
-            <p class="auth__switch">
-              Нямаш профил? <a class="auth__link" href="%BASE_URL%register.html">Регистрирай се</a>
-            </p>
           </div>
         </div>
       </div>

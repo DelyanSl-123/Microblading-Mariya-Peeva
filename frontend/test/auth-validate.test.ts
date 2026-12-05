@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   emailError,
   normalizeEmail,
-  normalizeName,
-  normalizePhone,
   passwordChecks,
   PASSWORD_SYMBOLS,
   passwordError,
@@ -11,18 +9,7 @@ import {
   validateForgot,
   validateLogin,
   validateNewPassword,
-  validateProfile,
-  validateRegister,
 } from '../src/modules/auth-validate.ts';
-
-const okRegister = {
-  fullName: 'Мария Пеева',
-  email: 'maria@abv.bg',
-  phone: '',
-  password: 'Parola123!',
-  passwordConfirm: 'Parola123!',
-  consent: true,
-};
 
 describe('emailError', () => {
   it.each(['ana@abv.bg', '  Ana.Ivanova+pmu@Gmail.com ', 'a@b.co'])('accepts %s', (e) => {
@@ -102,53 +89,6 @@ describe('validateLogin', () => {
   });
 });
 
-describe('validateRegister', () => {
-  it('passes a valid form; phone is optional', () => {
-    expect(validateRegister(okRegister)).toEqual({});
-    expect(validateRegister({ ...okRegister, phone: '0888 123 456' })).toEqual({});
-  });
-  it('rejects an invalid phone when given', () => {
-    expect(validateRegister({ ...okRegister, phone: '12345' }).phone).toMatch(/български номер/);
-  });
-  it('requires matching passwords', () => {
-    expect(validateRegister({ ...okRegister, passwordConfirm: 'Parola124!' }).passwordConfirm).toBe(
-      'Паролите не съвпадат.',
-    );
-    expect(validateRegister({ ...okRegister, passwordConfirm: '' }).passwordConfirm).toMatch(
-      /повтори/,
-    );
-  });
-  it('requires consent', () => {
-    expect(validateRegister({ ...okRegister, consent: false }).consent).toMatch(/Общите условия/);
-  });
-  it.each([
-    ['', /въведи име/],
-    ['А', /поне 2/],
-    ['А'.repeat(81), /до 80/],
-    ['<script>', /само букви/],
-    ['Ана 123', /само букви/],
-  ])('rejects name "%s"', (fullName, msg) => {
-    expect(validateRegister({ ...okRegister, fullName }).fullName).toMatch(msg);
-  });
-  it('accepts names with hyphen and apostrophe', () => {
-    expect(validateRegister({ ...okRegister, fullName: "Анна-Мария O'Нийл" })).toEqual({});
-  });
-  it('reports every invalid field of an empty form', () => {
-    expect(
-      Object.keys(
-        validateRegister({
-          fullName: '',
-          email: '',
-          phone: '',
-          password: '',
-          passwordConfirm: '',
-          consent: false,
-        }),
-      ),
-    ).toEqual(['fullName', 'email', 'password', 'passwordConfirm', 'consent']);
-  });
-});
-
 describe('other forms', () => {
   it('forgot password needs a valid email', () => {
     expect(validateForgot({ email: 'x' }).email).toBeTruthy();
@@ -161,29 +101,6 @@ describe('other forms', () => {
     expect(validateNewPassword({ password: 'Parola123!', passwordConfirm: 'Parola123!' })).toEqual(
       {},
     );
-  });
-  it('profile: name required, phone optional', () => {
-    expect(validateProfile({ fullName: 'Ана', phone: '' })).toEqual({});
-    expect(Object.keys(validateProfile({ fullName: '', phone: 'abc' }))).toEqual([
-      'fullName',
-      'phone',
-    ]);
-  });
-});
-
-describe('normalizers', () => {
-  it.each([
-    ['0888 123 456', '0888123456'],
-    ['+359 (888) 123-456', '+359888123456'],
-    ['  ', ''],
-  ])('normalizePhone(%s) = %s', (raw, out) => {
-    expect(normalizePhone(raw)).toBe(out);
-  });
-  it('normalized phones match the database format', () => {
-    expect(normalizePhone('+359 888-123-456')).toMatch(/^\+?[0-9 ]{6,20}$/);
-  });
-  it('collapses whitespace in names', () => {
-    expect(normalizeName('  Ана   Иванова ')).toBe('Ана Иванова');
   });
 });
 

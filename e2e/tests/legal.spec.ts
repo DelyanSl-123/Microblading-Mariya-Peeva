@@ -65,21 +65,31 @@ test('legal pages show clear placeholders for the missing company details', asyn
   );
 });
 
-test('terms state the online booking rules', async ({ page }) => {
+test('terms say booking is by phone only, with no accounts', async ({ page }) => {
   await page.goto('/terms.html');
   const main = page.locator('main');
-  await expect(main).toContainText('заявка, а не потвърден час');
-  await expect(main).toContainText('най-малко 2 часа');
-  await expect(main).toContainText('до 120 дни напред');
-  await expect(main).toContainText('до 3 активни заявки');
+  await expect(main).toContainText('Час се запазва само по телефона');
+  await expect(main.getByRole('link', { name: '+359 894 434 053' }).first()).toHaveAttribute(
+    'href',
+    'tel:+359894434053',
+  );
+  await expect(main).not.toContainText(/онлайн заявк|активни заявки|създаваш профил/i);
   // Vouchers and online payments were dropped: the terms must not promise them.
   await expect(main).not.toContainText(/ваучер/i);
   await expect(main).toContainText('На сайта не се извършват плащания');
 });
 
+test('privacy policy no longer describes accounts or online booking', async ({ page }) => {
+  await page.goto('/privacy.html');
+  const main = page.locator('main');
+  await expect(main).toContainText('На сайта няма регистрация');
+  await expect(main).not.toContainText(/онлайн заявк|Предпочитания в профила|Resend/);
+});
+
 test('cookie policy lists every key the site stores in the browser', async ({ page }) => {
   await page.goto('/cookies.html');
-  for (const key of ['mp-auth', 'mp-booking-draft', 'theme']) {
+  await expect(page.locator('main')).not.toContainText('mp-booking-draft');
+  for (const key of ['mp-auth', 'theme']) {
     await expect(
       page.locator('.legal-table code', { hasText: new RegExp(`^${key}$`) }),
     ).toHaveCount(1);
@@ -100,29 +110,4 @@ test('home footer links to every legal page, also on phones', async ({ page }) =
   await legal.getByRole('link', { name: 'Общи условия' }).click();
   await expect(page).toHaveURL(/\/terms\.html$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Общи условия');
-});
-
-test('registration asks to accept the terms and the privacy policy', async ({ page }) => {
-  await page.goto('/register.html');
-  const consent = page.getByLabel(/приемам Общите условия/i);
-  await expect(consent).not.toBeChecked();
-  const label = page.locator('label[for="reg-consent"]');
-  await expect(label.getByRole('link', { name: 'Общите условия' })).toHaveAttribute(
-    'href',
-    '/terms.html',
-  );
-  await expect(label.getByRole('link', { name: 'Политиката за поверителност' })).toHaveAttribute(
-    'href',
-    '/privacy.html',
-  );
-  await expect(label).toContainText('18 години');
-});
-
-test('booking form consent links to the terms', async ({ page }) => {
-  await page.goto('/');
-  const label = page.locator('label[for="bf-consent"]');
-  await expect(label.getByRole('link', { name: 'Общите условия' })).toHaveAttribute(
-    'href',
-    '/terms.html',
-  );
 });

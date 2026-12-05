@@ -180,19 +180,6 @@
             </span>
           </button>
           <a class="site-header__phone" href="__CONTACT_TEL__">__CONTACT_PHONE__</a>
-          <a
-            class="account-link"
-            href="%BASE_URL%login.html"
-            aria-label="Вход"
-            title="Вход"
-            data-account-link
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
-            </svg>
-            <span class="account-link__label" data-account-label>Вход</span>
-          </a>
           <a class="btn btn--primary btn--sm site-header__cta" href="#booking">Запази час</a>
           <button
             class="menu-toggle"
@@ -1026,146 +1013,18 @@
           </div>
 
           <div class="booking__form-wrap">
-            <form
-              class="booking-form"
-              novalidate
-              data-booking-form
-              aria-labelledby="booking-form-title"
-            >
-              <h3 class="booking-form__title" id="booking-form-title">Онлайн записване</h3>
+            <div class="booking-form work-days" aria-labelledby="work-days-title" role="region">
+              <h3 class="booking-form__title" id="work-days-title">Кога работя</h3>
               <p class="booking-form__hint">
-                Избери ден и час, попълни формата и изпрати заявката – отнема минута.
+                Отбелязаните дни в календара са работни. Час се запазва само по телефона – обади се
+                и ще изберем удобно време заедно.
               </p>
-
-              <div class="field">
-                <span class="field__label" id="bf-calendar-label">Дата</span>
-                <div data-calendar role="group" aria-labelledby="bf-calendar-label"></div>
-                <p class="slots__empty" role="status" tabindex="-1" data-calendar-status>
-                  Зареждане на свободните дати…
-                </p>
-              </div>
-
-              <fieldset class="field slots" aria-describedby="bf-slot-error" data-slots-wrap>
-                <legend class="field__label">Час<span data-slots-date></span></legend>
-                <div class="slots__list" data-slots>
-                  <p class="slots__empty">
-                    Избери ден от календара, за да видиш свободните часове.
-                  </p>
-                </div>
-                <p class="field__error" id="bf-slot-error" data-error-for="slot"></p>
-              </fieldset>
-
-              <div class="booking-details" data-booking-details>
-                <div class="field-row">
-                  <div class="field">
-                    <label class="field__label" for="bf-service">Услуга</label>
-                    <select
-                      class="input select"
-                      id="bf-service"
-                      name="service"
-                      required
-                      aria-describedby="bf-service-error"
-                    >
-                      <option value="" disabled selected>Избери услуга</option>
-                      <option value="microblading">Вежди – микроблейдинг</option>
-                      <option value="lash-lamination">Ламиниране на мигли</option>
-                      <option value="correction">
-                        Ретуш на вежди (до 8 седмици след процедура)
-                      </option>
-                      <option value="refresh">Годишно освежаване на вежди</option>
-                    </select>
-                    <p class="field__error" id="bf-service-error" data-error-for="service"></p>
-                  </div>
-                  <div class="field">
-                    <label class="field__label" for="bf-phone">Телефон</label>
-                    <input
-                      class="input"
-                      id="bf-phone"
-                      name="phone"
-                      type="tel"
-                      autocomplete="tel"
-                      inputmode="tel"
-                      placeholder="+359"
-                      required
-                      maxlength="30"
-                      aria-describedby="bf-phone-error"
-                    />
-                    <p class="field__error" id="bf-phone-error" data-error-for="phone"></p>
-                  </div>
-                </div>
-
-                <div class="field">
-                  <label class="field__label" for="bf-note">Бележка (по желание)</label>
-                  <textarea
-                    class="input textarea"
-                    id="bf-note"
-                    name="note"
-                    rows="3"
-                    maxlength="500"
-                    placeholder="Напр. първа процедура, корекция, въпрос…"
-                    aria-describedby="bf-note-error"
-                  ></textarea>
-                  <p class="field__error" id="bf-note-error" data-error-for="note"></p>
-                </div>
-
-                <div class="field field--check">
-                  <input
-                    id="bf-consent"
-                    name="consent"
-                    type="checkbox"
-                    required
-                    aria-describedby="bf-consent-error"
-                  />
-                  <label for="bf-consent">
-                    Приемам <a href="%BASE_URL%terms.html">Общите условия</a> и данните ми да се
-                    използват само за връзка относно записването (<a href="%BASE_URL%privacy.html"
-                      >поверителност</a
-                    >).
-                  </label>
-                  <p class="field__error" id="bf-consent-error" data-error-for="consent"></p>
-                </div>
-
-                <!-- Shown to visitors who are not signed in -->
-                <div class="booking-signin" hidden data-booking-signin>
-                  <p>
-                    За да изпратиш заявката, е нужен профил. Попълни формата – след вход се връщаш
-                    тук и избраното е запазено.
-                    <a href="%BASE_URL%login.html" data-login-link>Вход</a> ·
-                    <a href="%BASE_URL%register.html">Нов профил</a>
-                  </p>
-                </div>
-
-                <p class="form-status" role="status" aria-live="polite" data-form-status></p>
-
-                <button class="btn btn--primary btn--block" type="submit" data-submit>
-                  <span data-submit-label>Изпрати заявка <span aria-hidden="true">→</span></span>
-                </button>
-              </div>
-            </form>
-
-            <div class="booking-success" tabindex="-1" hidden data-booking-success>
-              <p class="booking-success__icon" aria-hidden="true">✓</p>
-              <h3 class="booking-form__title">Благодарим ти!</h3>
-              <p data-success-text>Заявката е изпратена и чака потвърждение.</p>
-              <div class="booking-signin__actions">
-                <a class="btn btn--primary" href="%BASE_URL%account.html#my-bookings"
-                  >Моите часове</a
-                >
-                <button class="btn btn--outline-ink" type="button" data-booking-again>
-                  Нова заявка
-                </button>
-              </div>
-            </div>
-
-            <!-- Shown instead of the calendar when online booking is not configured -->
-            <div class="booking-success booking-offline" hidden data-booking-offline>
-              <p class="booking-success__icon" aria-hidden="true">☎&#xFE0E;</p>
-              <h3 class="booking-form__title">Запиши се по телефона</h3>
-              <p>
-                Онлайн записването ще бъде активно съвсем скоро. Дотогава ми се обади или пиши — ще
-                намерим удобен час заедно.
+              <div data-work-calendar role="group" aria-labelledby="work-days-title"></div>
+              <p class="work-days__legend" aria-hidden="true" data-work-legend>
+                <span class="work-days__dot"></span> работен ден
               </p>
-              <a class="btn btn--primary btn--block" href="__CONTACT_TEL__"
+              <p class="slots__empty" role="status" data-work-status>Зареждане на работните дни…</p>
+              <a class="btn btn--primary btn--block" href="__CONTACT_TEL__" data-call-button
                 >Обади се: __CONTACT_PHONE__</a
               >
             </div>
@@ -1309,8 +1168,8 @@
     </footer>
 
     <div class="sticky-cta" data-sticky-cta hidden>
-      <p class="sticky-cta__text">Свободен час: <strong data-next-slot>…</strong></p>
-      <a class="btn btn--pink btn--sm" href="#booking" data-next-slot-link>Запази</a>
+      <p class="sticky-cta__text">Запази час <strong>по телефона</strong></p>
+      <a class="btn btn--pink btn--sm" href="__CONTACT_TEL__">Обади се</a>
     </div>
   </body>
 </html>

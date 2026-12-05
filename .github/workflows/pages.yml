@@ -1,6 +1,6 @@
 name: Deploy to GitHub Pages
 
-# Publishes the static frontend to (online booking talks to Supabase directly)
+# Publishes the static frontend to (the work-day calendar reads Supabase directly)
 # https://delyansl-123.github.io/Microblading-Mariya-Peeva/
 on:
   push:

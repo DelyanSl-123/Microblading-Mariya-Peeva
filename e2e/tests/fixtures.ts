@@ -1,18 +1,18 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
 /** Fails the test on any console error or uncaught page error. */
-export const test = base.extend<{ consoleErrors: string[]; freeSlotsMock: void }>({
-  // The home page reads the public calendar from Supabase; answer it with demo slots unless a
-  // test routes it itself (routes added later take precedence).
-  freeSlotsMock: [
+export const test = base.extend<{ consoleErrors: string[]; workDaysMock: void }>({
+  // The home page reads the work days from Supabase; answer with demo days unless a test
+  // routes it itself (routes added later take precedence).
+  workDaysMock: [
     async ({ page }, use) => {
-      await page.route(`${SUPABASE_URL}/rest/v1/rpc/free_slots`, (route) =>
+      await page.route(`${SUPABASE_URL}/rest/v1/rpc/list_work_days`, (route) =>
         route.request().method() === 'OPTIONS'
           ? route.fulfill({ status: 204, headers: CORS })
           : route.fulfill({
               status: 200,
               headers: { ...CORS, 'content-type': 'application/json' },
-              body: JSON.stringify(demoFreeSlots()),
+              body: JSON.stringify(demoWorkDays()),
             }),
       );
       await use();
@@ -48,7 +48,7 @@ export async function expectNoHorizontalScroll(page: Page) {
 
 // ------------------------------------------------------------------------------ Supabase mock
 // The E2E build points the frontend at a fake Supabase URL; these helpers answer its Auth and
-// REST calls in the browser, so account flows are tested without a real project.
+// REST calls in the browser, so the admin flows are tested without a real project.
 
 export const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'http://127.0.0.1:54321';
 export const AUTH_STORAGE_KEY = 'mp-auth';
@@ -124,7 +124,7 @@ export async function signInAs(page: Page, user: MockUser) {
   );
 }
 
-// ------------------------------------------------------------------------------ booking data
+// ------------------------------------------------------------------------------ work days
 
 /** Studio-local (Europe/Sofia) today + `days`, as YYYY-MM-DD. */
 export function studioDay(days: number): string {
@@ -132,34 +132,9 @@ export function studioDay(days: number): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Sofia' }).format(d);
 }
 
-/** UTC ISO string of a Sofia wall-clock time (handles summer/winter time). */
-export function sofiaIso(date: string, time: string): string {
-  for (const offset of [2, 3]) {
-    const guess = new Date(`${date}T${time}:00+0${offset}:00`);
-    const local = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Europe/Sofia',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).format(guess);
-    if (local === time) return guess.toISOString();
-  }
-  throw new Error(`cannot convert ${date} ${time}`);
-}
-
-export interface DemoSlot {
-  slot_id: number;
-  starts_at: string;
-}
-
-/** Free slots 2, 3, 6 and 10 days ahead at 09:00 / 13:00 / 15:30 (ids 101…). */
-export function demoFreeSlots(): DemoSlot[] {
-  const out: DemoSlot[] = [];
-  let id = 101;
-  for (const day of [2, 3, 6, 10])
-    for (const time of ['09:00', '13:00', '15:30'])
-      out.push({ slot_id: id++, starts_at: sofiaIso(studioDay(day), time) });
-  return out;
+/** Demo work days: 1, 2, 3, 6, 8 and 10 days ahead. */
+export function demoWorkDays(): string[] {
+  return [1, 2, 3, 6, 8, 10].map(studioDay);
 }
 
 /** PostgREST error body as returned for a RAISE in a database function. */
@@ -224,25 +199,17 @@ function defaultAnswer(call: SupabaseCall, user: MockUser): { status: number; bo
   if (path.startsWith('/auth/v1/user') && method === 'PUT')
     return { status: 200, body: authUser(user) };
   if (path.startsWith('/auth/v1/logout')) return { status: 204 };
-  if (path.startsWith('/auth/v1/signup'))
-    return { status: 200, body: { ...authUser(user), email_confirmed_at: null } };
-  if (path.startsWith('/auth/v1/recover') || path.startsWith('/auth/v1/resend'))
-    return { status: 200, body: {} };
+  if (path.startsWith('/auth/v1/recover')) return { status: 200, body: {} };
   if (path.startsWith('/rest/v1/profiles') && method === 'GET')
     return {
       status: 200,
       body: { full_name: user.full_name, phone: user.phone, role: user.role },
     };
-  if (path.startsWith('/rest/v1/profiles') && method === 'PATCH') return { status: 204 };
-  if (path.startsWith('/rest/v1/rpc/free_slots')) return { status: 200, body: demoFreeSlots() };
-  if (path.startsWith('/rest/v1/rpc/my_bookings')) return { status: 200, body: [] };
-  if (path.startsWith('/rest/v1/rpc/admin_schedule')) return { status: 200, body: [] };
-  if (path.startsWith('/rest/v1/rpc/admin_procedures')) return { status: 200, body: [] };
-  if (path.startsWith('/rest/v1/client_preferences') && method === 'GET')
-    return { status: 200, body: [] };
-  if (path.startsWith('/rest/v1/client_preferences') && method === 'POST') return { status: 201 };
-  if (path.startsWith('/rest/v1/rpc/book_slot'))
-    return { status: 200, body: { id: 1, status: 'pending' } };
+  if (path.startsWith('/rest/v1/rpc/list_work_days')) return { status: 200, body: demoWorkDays() };
+  if (path.startsWith('/rest/v1/rpc/admin_set_work_days')) {
+    const days = (call.body?.p_days as string[] | undefined) ?? [];
+    return { status: 200, body: days.length };
+  }
   return { status: 404, body: { message: `unmocked ${method} ${path}` } };
 }
 

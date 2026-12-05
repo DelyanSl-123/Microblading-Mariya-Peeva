@@ -23,21 +23,19 @@ import { initNav } from './modules/nav.ts';
 import { initBaCarousel } from './modules/ba-carousel.ts';
 import { initReviewDates, initReviewMore } from './modules/review-dates.ts';
 import { initPricelist } from './modules/pricelist.ts';
-import { initBooking } from './modules/booking.ts';
+import { initWorkCalendar } from './modules/work-calendar.ts';
 import { initStickyCta } from './modules/sticky.ts';
 import { initFitTitle } from './modules/fit-title.ts';
-import { initAccountLink } from './modules/account-link.ts';
 import { initExperience } from './modules/experience.ts';
 
 initTheme();
-initAccountLink();
 initNav();
 initBaCarousel();
 initReviewDates();
 initReviewMore();
 initPricelist();
-const booking = initBooking();
-initStickyCta(booking);
+void initWorkCalendar();
+initStickyCta();
 initExperience();
 initFitTitle();
 

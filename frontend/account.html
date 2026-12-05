@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Моят профил | Mariya Peeva PMU Studio</title>
-    <meta name="description" content="Профил в Mariya Peeva PMU Studio." />
+    <title>Работни дни | Mariya Peeva PMU Studio</title>
+    <meta name="description" content="Администраторска страница на Mariya Peeva PMU Studio." />
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -52,374 +52,62 @@
       </div>
     </header>
     <main id="main" class="auth">
-      <div class="container auth__grid">
-        <aside class="auth__aside" aria-label="Защо профил">
-          <p class="eyebrow eyebrow--pink">Твоят профил</p>
-          <p class="auth__aside-title">Твоят час, <em>винаги под ръка</em></p>
-          <ul class="auth__perks">
-            <li>Запазваш час онлайн за минута</li>
-            <li>Следиш статуса на записванията си</li>
-            <li>Виждаш веднага, когато часът ти е потвърден</li>
-          </ul>
-          <span class="auth__arch" aria-hidden="true"></span>
-        </aside>
+      <div class="container auth__grid auth__grid--single" data-auth-gate>
         <div class="auth__card">
           <div class="auth__panel" data-auth-view data-view="loading" role="status">
             <span class="spinner" aria-hidden="true"></span>
-            <p class="auth__lead">Зареждаме профила…</p>
+            <p class="auth__lead">Зареждаме…</p>
           </div>
           <section class="auth__panel" data-auth-view data-view="signed-out" tabindex="-1" hidden>
-            <h1 class="auth__title">Моят <em>профил</em></h1>
-            <p class="notice">
-              Профилите все още не са активирани. Дотогава можеш да запазиш час по телефона.
-            </p>
-            <a class="btn btn--primary btn--block" href="%BASE_URL%#booking">Към записването</a>
+            <h1 class="auth__title">Вход за <em>администратора</em></h1>
+            <p class="notice">Входът все още не е активиран.</p>
+            <a class="btn btn--primary btn--block" href="%BASE_URL%">Към сайта</a>
           </section>
-          <div class="account" data-auth-view data-view="profile" hidden>
-            <p class="eyebrow">Моят профил</p>
-            <h1 class="auth__title" data-slot="greeting">Здравей!</h1>
-            <dl class="account__meta">
-              <div>
-                <dt>Имейл</dt>
-                <dd data-slot="email"></dd>
-              </div>
-              <div>
-                <dt>Роля</dt>
-                <dd><span class="badge" data-slot="role">Клиент</span></dd>
-              </div>
-            </dl>
-            <div class="account__admin" data-admin-only hidden>
-              <p class="account__admin-title">Администраторски достъп</p>
-              <p>
-                Свободните часове и заявките управляваш в
-                <a class="auth__link" href="#schedule">„График и заявки“</a>, а проведените
-                процедури – в <a class="auth__link" href="#procedures">„Проведени процедури“</a>.
-              </p>
-            </div>
-            <form
-              class="auth__form"
-              method="post"
-              novalidate
-              data-auth-form="profile"
-              aria-labelledby="profile-title"
-            >
-              <h2 class="auth__subtitle" id="profile-title">Лични данни</h2>
-              <div class="field">
-                <label class="field__label" for="acc-name">Име и фамилия</label>
-                <input
-                  class="input"
-                  id="acc-name"
-                  name="fullName"
-                  type="text"
-                  autocomplete="name"
-                  required
-                  minlength="2"
-                  maxlength="80"
-                  aria-describedby="acc-name-error"
-                />
-                <p class="field__error" id="acc-name-error" data-error-for="fullName"></p>
-              </div>
-              <div class="field">
-                <label class="field__label" for="acc-phone">Телефон (по желание)</label>
-                <input
-                  class="input"
-                  id="acc-phone"
-                  name="phone"
-                  type="tel"
-                  autocomplete="tel"
-                  placeholder="+359"
-                  inputmode="tel"
-                  maxlength="30"
-                  aria-describedby="acc-phone-error"
-                />
-                <p class="field__error" id="acc-phone-error" data-error-for="phone"></p>
-              </div>
-              <p class="form-status" role="status" aria-live="polite" data-form-status></p>
-              <button
-                class="btn btn--primary btn--block"
-                type="submit"
-                data-busy-label="Запазваме…"
-                disabled
-              >
-                <span data-label>Запази промените</span>
-              </button>
-            </form>
-            <button class="btn btn--outline-ink btn--block" type="button" data-sign-out>
-              Изход
-            </button>
-          </div>
+          <section class="auth__panel" data-auth-view data-view="no-access" tabindex="-1" hidden>
+            <h1 class="auth__title">Нямаш <em>достъп</em></h1>
+            <p class="auth__lead">
+              Тази страница е само за администратора на сайта. Час се запазва по телефона.
+            </p>
+            <button class="btn btn--primary btn--block" type="button" data-sign-out>Изход</button>
+          </section>
         </div>
       </div>
-
       <div class="container account-panels">
         <section
-          class="panel panel--wide care-reminder"
-          id="correction"
-          aria-labelledby="care-title"
-          tabindex="-1"
-          hidden
-          data-care-reminder
-        >
-          <div class="care-reminder__body">
-            <p class="eyebrow" data-care-eyebrow>Напомняне</p>
-            <h2 class="care-reminder__title" id="care-title" data-care-title></h2>
-            <p class="care-reminder__text" data-care-text></p>
-          </div>
-          <div class="care-reminder__aside">
-            <p class="care-reminder__date" data-care-date hidden></p>
-            <a class="btn btn--primary" data-care-cta hidden></a>
-          </div>
-        </section>
-
-        <section
           class="panel"
-          id="my-bookings"
-          aria-labelledby="my-bookings-title"
+          id="work-days"
+          aria-labelledby="work-days-title"
           tabindex="-1"
           hidden
-          data-my-bookings
+          data-admin-work-days
         >
           <div class="panel__head">
-            <h2 class="auth__subtitle" id="my-bookings-title">Предстоящи часове</h2>
-            <a class="btn btn--primary btn--sm" href="%BASE_URL%#booking">Запази нов час</a>
-          </div>
-          <p class="form-status" role="status" aria-live="polite" data-list-status></p>
-          <ul class="booking-list" data-list>
-            <li class="booking-list__empty">Зареждане…</li>
-          </ul>
-        </section>
-
-        <section
-          class="panel last-procedure"
-          id="last-procedure"
-          aria-labelledby="last-procedure-title"
-          tabindex="-1"
-          hidden
-          data-last-procedure
-        >
-          <h2 class="auth__subtitle" id="last-procedure-title">Последна процедура</h2>
-          <dl class="last-procedure__meta">
             <div>
-              <dt>Услуга</dt>
-              <dd data-slot="service"></dd>
+              <p class="eyebrow">Администратор · <span data-slot="email"></span></p>
+              <h1 class="auth__title" id="work-days-title">Работни <em>дни</em></h1>
             </div>
-            <div>
-              <dt>Дата</dt>
-              <dd data-slot="date"></dd>
-            </div>
-          </dl>
-          <div class="last-procedure__notes">
-            <h3 class="panel__subtitle">Бележки и съвети от Мария</h3>
-            <p data-slot="notes"></p>
-          </div>
-          <a class="auth__link" href="%BASE_URL%#faq">Общи грижи след процедурата</a>
-        </section>
-
-        <section
-          class="panel"
-          id="history"
-          aria-labelledby="history-title"
-          tabindex="-1"
-          hidden
-          data-history
-        >
-          <div class="panel__head">
-            <h2 class="auth__subtitle" id="history-title">История на процедурите</h2>
-            <p class="pending-count" data-history-count></p>
-          </div>
-          <ol class="booking-list" data-history-list></ol>
-          <details class="history-other" data-history-other hidden>
-            <summary>Отказани и неосъществени заявки (<span data-other-count>0</span>)</summary>
-            <ul class="booking-list" data-other-list></ul>
-          </details>
-        </section>
-
-        <section
-          class="panel"
-          id="preferences"
-          aria-labelledby="preferences-title"
-          tabindex="-1"
-          hidden
-          data-preferences
-        >
-          <div class="panel__head">
-            <h2 class="auth__subtitle" id="preferences-title">Запазени предпочитания</h2>
+            <button class="btn btn--outline-ink btn--sm" type="button" data-sign-out>Изход</button>
           </div>
           <p class="panel__lead">
-            Помагат на Мария да се подготви за теб. Виждате ги само ти и Мария.
+            Натисни ден, за да го отбележиш като работен, и пак – за да го махнеш. Посетителите
+            виждат отбелязаните дни на началната страница и си запазват час по телефона.
           </p>
-          <form
-            class="prefs-form"
-            novalidate
-            data-preferences-form
-            aria-labelledby="preferences-title"
-          >
-            <fieldset class="field">
-              <legend class="field__label">Желана форма на веждите</legend>
-              <div class="slots__list" data-choices="brow_shape"></div>
-            </fieldset>
-            <fieldset class="field">
-              <legend class="field__label">Нюанс на пигмента</legend>
-              <div class="slots__list" data-choices="color_tone"></div>
-            </fieldset>
-            <div class="field-row">
-              <div class="field">
-                <label class="field__label" for="pf-time">Удобно време</label>
-                <select
-                  class="input select"
-                  id="pf-time"
-                  name="preferred_time"
-                  data-options="preferred_time"
-                ></select>
-              </div>
-              <div class="field">
-                <label class="field__label" for="pf-contact">Предпочитана връзка</label>
-                <select
-                  class="input select"
-                  id="pf-contact"
-                  name="contact_channel"
-                  data-options="contact_channel"
-                ></select>
-              </div>
-            </div>
-            <div class="field">
-              <label class="field__label" for="pf-allergies"
-                >Алергии, чувствителност, лекарства</label
-              >
-              <textarea
-                class="input textarea"
-                id="pf-allergies"
-                name="allergies"
-                maxlength="500"
-                rows="3"
-                placeholder="Напр. алергия към никел, кърмя, приемам антикоагуланти"
-                aria-describedby="pf-allergies-hint pf-allergies-error"
-              ></textarea>
-              <p class="field__hint" id="pf-allergies-hint">
-                Важно за безопасна процедура. Като попълниш полето, даваш изрично съгласие тази
-                здравна информация да се пази само за безопасността на процедурата (<a
-                  href="%BASE_URL%privacy.html"
-                  >поверителност</a
-                >). Можеш да я изтриеш по всяко време. До 500 знака.
-              </p>
-              <p class="field__error" id="pf-allergies-error" data-error-for="allergies"></p>
-            </div>
-            <div class="field">
-              <label class="field__label" for="pf-notes">Други пожелания</label>
-              <textarea
-                class="input textarea"
-                id="pf-notes"
-                name="notes"
-                maxlength="500"
-                rows="3"
-                aria-describedby="pf-notes-error"
-              ></textarea>
-              <p class="field__error" id="pf-notes-error" data-error-for="notes"></p>
-            </div>
-            <label class="field--check">
-              <input type="checkbox" name="reminders" checked />
-              <span>Искам напомняне за корекция и годишно освежаване по имейл.</span>
-            </label>
-            <p class="form-status" role="status" aria-live="polite" data-form-status></p>
-            <button class="btn btn--primary" type="submit" data-busy-label="Запазваме…">
-              <span data-label>Запази предпочитанията</span>
-            </button>
-          </form>
-        </section>
-
-        <section
-          class="panel"
-          id="schedule"
-          aria-labelledby="schedule-title"
-          tabindex="-1"
-          hidden
-          data-admin-schedule
-        >
-          <div class="panel__head">
-            <h2 class="auth__subtitle" id="schedule-title">График и заявки</h2>
-            <p class="pending-count" role="status" data-pending-count></p>
-          </div>
           <div class="panel__grid">
-            <form class="slot-form" novalidate data-add-slots aria-labelledby="add-slots-title">
-              <h3 class="panel__subtitle" id="add-slots-title">Добави свободни часове</h3>
-              <div class="field">
-                <label class="field__label" for="as-date">Дата</label>
-                <input
-                  class="input input--date"
-                  id="as-date"
-                  name="date"
-                  type="date"
-                  required
-                  aria-describedby="as-date-error"
-                />
-                <p class="field__error" id="as-date-error" data-error-for="date"></p>
-              </div>
-              <fieldset class="field" aria-describedby="as-time-error">
-                <legend class="field__label">Часове</legend>
-                <div class="slots__list">
-                  <label class="slot"
-                    ><input type="checkbox" name="time" value="09:00" /><span>09:00</span></label
-                  >
-                  <label class="slot"
-                    ><input type="checkbox" name="time" value="10:30" /><span>10:30</span></label
-                  >
-                  <label class="slot"
-                    ><input type="checkbox" name="time" value="13:00" /><span>13:00</span></label
-                  >
-                  <label class="slot"
-                    ><input type="checkbox" name="time" value="15:30" /><span>15:30</span></label
-                  >
-                  <label class="slot"
-                    ><input type="checkbox" name="time" value="17:00" /><span>17:00</span></label
-                  >
-                </div>
-                <p class="field__error" id="as-time-error" data-error-for="time"></p>
-              </fieldset>
-              <div class="field">
-                <label class="field__label" for="as-custom">Друг час (по желание)</label>
-                <input
-                  class="input"
-                  id="as-custom"
-                  name="customTime"
-                  type="time"
-                  step="300"
-                  min="07:00"
-                  max="21:00"
-                />
+            <div data-admin-calendar role="group" aria-labelledby="work-days-title"></div>
+            <div class="panel__side">
+              <p class="work-count" role="status" data-work-count></p>
+              <h2 class="panel__subtitle">Бързо за показания месец</h2>
+              <div class="panel__actions">
+                <button class="btn btn--primary btn--sm" type="button" data-mark-month>
+                  Отбележи Пн – Сб
+                </button>
+                <button class="btn btn--outline-ink btn--sm" type="button" data-clear-month>
+                  Изчисти месеца
+                </button>
               </div>
               <p class="form-status" role="status" aria-live="polite" data-form-status></p>
-              <button class="btn btn--primary btn--block" type="submit">Добави часовете</button>
-            </form>
-            <div class="schedule-wrap">
-              <h3 class="panel__subtitle">Предстоящи часове</h3>
-              <p class="form-status" role="status" aria-live="polite" data-list-status></p>
-              <div class="schedule" data-schedule>
-                <p class="booking-list__empty">Зареждане…</p>
-              </div>
             </div>
           </div>
-        </section>
-
-        <section
-          class="panel"
-          id="procedures"
-          aria-labelledby="procedures-title"
-          tabindex="-1"
-          hidden
-          data-admin-procedures
-        >
-          <div class="panel__head">
-            <h2 class="auth__subtitle" id="procedures-title">Проведени процедури</h2>
-            <p class="pending-count" role="status" data-todo-count></p>
-          </div>
-          <p class="panel__lead">
-            Отбележи часа като проведен след процедурата. Бележката (какво е направено, грижи) вижда
-            клиентката в своя профил – оттам тръгва и напомнянето ѝ за корекция.
-          </p>
-          <p class="form-status" role="status" aria-live="polite" data-list-status></p>
-          <ul class="booking-list" data-procedures-list>
-            <li class="booking-list__empty">Зареждане…</li>
-          </ul>
         </section>
       </div>
     </main>

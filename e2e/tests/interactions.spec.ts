@@ -210,15 +210,17 @@ test.describe('Mobile only', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 
-  test('sticky bar shows the next free slot and preselects it', async ({ page }) => {
+  test('sticky bar invites to call and hides over the work-day calendar', async ({ page }) => {
     await page.goto('/');
     const bar = page.locator('[data-sticky-cta]');
     await page.mouse.wheel(0, 1200);
     await expect(bar).toBeVisible();
-    await expect(bar).toContainText(/\d{2}:\d{2}/);
-    await bar.getByRole('link').click();
-    await expect(page.locator('.cal__day[aria-pressed="true"]')).toHaveCount(1);
-    await expect(page.locator('input[name="slot"]:checked')).toHaveCount(1);
+    await expect(bar).toContainText('Запази час по телефона');
+    await expect(bar.getByRole('link', { name: 'Обади се' })).toHaveAttribute(
+      'href',
+      'tel:+359894434053',
+    );
+    await page.locator('#booking').scrollIntoViewIfNeeded();
     await expect(bar).toHaveClass(/is-away/);
   });
 

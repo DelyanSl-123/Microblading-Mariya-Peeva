@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   addMonths,
-  freeSlotsLabel,
   longDate,
   monthGrid,
   monthTitle,
@@ -39,10 +38,6 @@ describe('calendar helpers', () => {
     expect(grid.filter(Boolean)).toHaveLength(31);
     expect(monthGrid('2027-02').filter(Boolean)).toHaveLength(28);
     expect(monthGrid('2027-03')[0]).toBe('2027-03-01'); // a Monday: no padding
-  });
-  it('pluralises free slot counts', () => {
-    expect(freeSlotsLabel(1)).toBe('1 свободен час');
-    expect(freeSlotsLabel(3)).toBe('3 свободни часа');
   });
 });
 
