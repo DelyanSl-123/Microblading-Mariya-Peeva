@@ -105,8 +105,17 @@ describe('errors and names', () => {
     expect(contentErrorMessage({ name: 'TypeError', message: 'Failed to fetch' })).toMatch(
       /връзка/,
     );
-    expect(contentErrorMessage({ message: 'something else' })).toMatch(/Нещо се обърка/);
+    expect(contentErrorMessage({ message: '' })).toMatch(/Нещо се обърка/);
     expect(contentErrorMessage(null)).toMatch(/Нещо се обърка/);
+  });
+
+  it('keeps the code and text of an unexpected server error', () => {
+    const text = contentErrorMessage({ code: '21000', message: 'DELETE requires a WHERE clause' });
+    expect(text).toBe(
+      'Сървърът върна грешка (21000: DELETE requires a WHERE clause). Опитай отново, а ако се повтаря – изпрати снимка на това съобщение.',
+    );
+    expect(contentErrorMessage({ message: 'something   else' })).toMatch(/\(something else\)/);
+    expect(contentErrorMessage({ message: 'x'.repeat(500) })).toContain('x'.repeat(120) + ')');
   });
   it('new upload names match the database rule', () => {
     expect(newUploadPath()).toMatch(UPLOAD_PATH);

@@ -38,7 +38,18 @@ export function contentErrorMessage(
   if (/payload too large|maximum allowed size/i.test(msg))
     return 'Снимката е твърде голяма след обработката. Опитай с друга.';
   if (err.name === 'TypeError' || /fetch|network/i.test(msg)) return NETWORK;
-  return GENERIC;
+  return withDetail(err.code, msg);
+}
+
+/**
+ * An unexpected server error keeps its code and text, so a screenshot of it tells us what
+ * failed (the admin page is only seen by the owner, never by visitors).
+ */
+function withDetail(code: string | undefined, msg: string): string {
+  const text = msg.replace(/\s+/g, ' ').trim().slice(0, 120);
+  const detail = [code, text].filter(Boolean).join(': ');
+  if (!detail) return GENERIC;
+  return `Сървърът върна грешка (${detail}). Опитай отново, а ако се повтаря – изпрати снимка на това съобщение.`;
 }
 
 /** Field errors keyed by the field's data-field path, e.g. "groups.0.items.2.price". */
