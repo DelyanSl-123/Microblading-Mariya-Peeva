@@ -1,27 +1,39 @@
 /**
- * Admin editors for the price list, "Коя съм аз" and the FAQ. Each is edited in the page and
- * saved as a whole with one call (admin_save_prices / admin_save_about / admin_save_faq), so a
- * half-saved state can never reach the site. The database checks everything again.
+ * Admin editors for the hero texts, the order of the home page sections, the price list,
+ * "Коя съм аз" and the FAQ. Each is edited in the page and saved as a whole with one call
+ * (admin_save_hero / _sections / _prices / _about / _faq), so a half-saved state can never
+ * reach the site. The database checks everything again.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Review } from '../lib/reviews.ts';
 import {
+  DEFAULT_TITLES,
   LIMITS,
+  hasTitle,
+  sectionLabel,
   type AboutContent,
   type FaqItem,
+  type HeroContent,
   type PriceGroup,
+  type SectionKey,
   type SiteContent,
 } from '../lib/site-content.ts';
 import {
   contentErrorMessage,
   move,
+  moveTo,
   validateAbout,
   validateFaq,
+  todayInSofia,
+  validateHero,
   validatePrices,
+  validateReviews,
+  validateSectionTitles,
   type ContentErrors,
 } from '../lib/content-admin.ts';
-import { el, iconButton, setStatusLine, showErrors, textField } from './admin-ui.ts';
+import { el, iconButton, richField, setStatusLine, showErrors, textField } from './admin-ui.ts';
 
-type Kind = 'prices' | 'about' | 'faq';
+type Kind = 'hero' | 'sections' | 'reviews' | 'prices' | 'about' | 'faq';
 
 interface EditorApi<S> {
   state: S;
@@ -208,6 +220,375 @@ const addButton = (label: string, focusKey: string, onClick: () => void, disable
 
 const listError = (key: string) => el('p', { class: 'field__error', 'data-error-for': key });
 
+// ------------------------------------------------------------------------------ hero
+
+const heroSpec: EditorSpec<HeroContent> = {
+  from: (c) => clone(c.hero),
+  saveLabel: 'Запази',
+  savedText: 'Първата секция е запазена. Сайтът вече показва новия текст.',
+  validate: validateHero,
+  save: (sb, hero) => sb.rpc('admin_save_hero', { p_hero: hero }),
+  render(api) {
+    const h = api.state;
+    return [
+      richField({
+        key: 'line1',
+        label: 'Първи ред на слогана',
+        value: h.line1,
+        max: LIMITS.heroLine,
+        required: true,
+        previewClass: 'rich-preview--hero',
+        onInput: (v) => api.edit((s) => (s.line1 = v)),
+      }),
+      richField({
+        key: 'line2',
+        label: 'Втори ред на слогана',
+        value: h.line2,
+        max: LIMITS.heroLine,
+        hint: 'По желание.',
+        previewClass: 'rich-preview--hero',
+        onInput: (v) => api.edit((s) => (s.line2 = v)),
+      }),
+      el(
+        'div',
+        { class: 'edit-grid' },
+        textField({
+          key: 'ctaMain',
+          label: 'Главен бутон',
+          value: h.ctaMain,
+          max: LIMITS.cta,
+          required: true,
+          hint: 'Води към „Кога работя“.',
+          onInput: (v) => api.edit((s) => (s.ctaMain = v)),
+        }),
+        textField({
+          key: 'ctaAlt',
+          label: 'Втори бутон',
+          value: h.ctaAlt,
+          max: LIMITS.cta,
+          required: true,
+          hint: 'Води към процедурите.',
+          onInput: (v) => api.edit((s) => (s.ctaAlt = v)),
+        }),
+        textField({
+          key: 'yearsLabel',
+          label: 'Текст под годините',
+          value: h.yearsLabel,
+          max: LIMITS.yearsLabel,
+          required: true,
+          hint: 'Числото се смята само.',
+          onInput: (v) => api.edit((s) => (s.yearsLabel = v)),
+        }),
+      ),
+    ];
+  },
+};
+
+// ------------------------------------------------------------------------------ section order
+
+/** Screen reader message after a move ("Коя съм аз – място 2 от 8."). */
+let announce: (text: string) => void = () => {};
+
+interface SectionsState {
+  order: SectionKey[];
+  /** Title per section as the admin sees it (the site's own title when not changed). */
+  titles: Partial<Record<SectionKey, string>>;
+}
+
+const sectionsSpec: EditorSpec<SectionsState> = {
+  from: (c) => ({
+    order: [...c.sections],
+    titles: Object.fromEntries(
+      c.sections.filter(hasTitle).map((k) => [k, c.titles[k] ?? DEFAULT_TITLES[k]]),
+    ),
+  }),
+  saveLabel: 'Запази',
+  savedText: 'Секциите са запазени. Сайтът вече ги показва в новия ред и с новите заглавия.',
+  validate: (s) => validateSectionTitles(s.titles),
+  save: (sb, s) =>
+    sb.rpc('admin_save_sections', {
+      p_sections: s.order,
+      // The site's own title (or an empty field) is not stored, so the page keeps its own markup.
+      p_titles: Object.fromEntries(
+        Object.entries(s.titles).map(([k, t]) => {
+          const v = (t ?? '').trim();
+          return [k, hasTitle(k as SectionKey) && v === DEFAULT_TITLES[k as TitledKey] ? '' : v];
+        }),
+      ),
+    }),
+  render(api) {
+    const { order, titles } = api.state;
+    const moved = (next: SectionKey[], key: SectionKey, focus: string) => {
+      api.change({ ...api.state, order: next }, focus);
+      announce(`${sectionLabel(key)} – място ${next.indexOf(key) + 1} от ${next.length}.`);
+    };
+    const list = el('ol', { class: 'sort-list', 'data-sort-list': true });
+    order.forEach((key, i) => {
+      const label = sectionLabel(key);
+      const handle = iconButton('drag', `Плъзни, за да преместиш: ${label}`, () => {}, {
+        focusKey: `sections.${i}.handle`,
+      });
+      handle.classList.add('sort-handle');
+      handle.setAttribute('aria-describedby', 'sort-help');
+      // Arrow keys on the handle move the section too.
+      handle.addEventListener('keydown', (e) => {
+        const dir = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+        if (!dir) return;
+        e.preventDefault();
+        const next = move(order, i, dir);
+        if (next !== order) moved(next, key, `sections.${i + dir}.handle`);
+      });
+      dragToSort(handle, list, (to) => {
+        if (to !== i) moved(moveTo(order, i, to), key, `sections.${to}.handle`);
+      });
+      list.append(
+        el(
+          'li',
+          { class: 'sort-item', 'data-key': key },
+          handle,
+          el('span', { class: 'sort-item__pos', 'aria-hidden': 'true', text: String(i + 1) }),
+          el(
+            'div',
+            { class: 'sort-item__main' },
+            hasTitle(key)
+              ? textField({
+                  key: `titles.${key}`,
+                  label: `Заглавие: ${label}`,
+                  value: titles[key] ?? '',
+                  max: LIMITS.sectionTitle,
+                  placeholder: DEFAULT_TITLES[key],
+                  onInput: (v) => api.edit((s) => (s.titles[key] = v)),
+                })
+              : el('p', { class: 'sort-item__label', text: `${label} (без заглавие)` }),
+          ),
+          el(
+            'div',
+            { class: 'row-tools' },
+            iconButton(
+              'up',
+              `Премести нагоре: ${label}`,
+              () => moved(move(order, i, -1), key, `sections.${i - 1}.up`),
+              { disabled: i === 0, focusKey: `sections.${i}.up` },
+            ),
+            iconButton(
+              'down',
+              `Премести надолу: ${label}`,
+              () => moved(move(order, i, 1), key, `sections.${i + 1}.down`),
+              { disabled: i === order.length - 1, focusKey: `sections.${i}.down` },
+            ),
+          ),
+        ),
+      );
+    });
+    return [
+      el(
+        'p',
+        { class: 'field__hint', id: 'sort-help' },
+        'Хвани секция за дръжката ⠿ и я плъзни на новото място, или използвай стрелките. ' +
+          'Първата секция (със снимката) винаги остава най-отгоре. Празно заглавие = заглавието ' +
+          'по подразбиране.',
+      ),
+      list,
+    ];
+  },
+};
+
+type TitledKey = keyof typeof DEFAULT_TITLES;
+
+// ------------------------------------------------------------------------------ reviews
+
+const STAR_WORDS = ['1 звезда', '2 звезди', '3 звезди', '4 звезди', '5 звезди'];
+
+/** Five star radio buttons (a real radio group: arrow keys, one tab stop). */
+function starPicker(key: string, label: string, value: number, onPick: (n: number) => void) {
+  const name = `stars-${key}`;
+  const group = el(
+    'fieldset',
+    { class: 'star-picker', 'data-field': key },
+    el('legend', { class: 'field__label', text: label }),
+  );
+  const paint = (n: number) =>
+    group.querySelectorAll<HTMLElement>('.star-picker__star').forEach((s, i) => {
+      s.classList.toggle('is-on', i < n);
+    });
+  for (let n = 1; n <= 5; n++) {
+    const input = el('input', {
+      class: 'visually-hidden',
+      type: 'radio',
+      name,
+      value: n,
+      checked: n === value,
+      'aria-label': STAR_WORDS[n - 1],
+    });
+    input.addEventListener('change', () => {
+      paint(n);
+      onPick(n);
+    });
+    group.append(
+      el(
+        'label',
+        { class: 'star-picker__opt' },
+        input,
+        el('span', { class: 'star-picker__star', 'aria-hidden': 'true', text: '★' }),
+      ),
+    );
+  }
+  group.append(el('p', { class: 'field__error', 'data-error-for': key }));
+  paint(value);
+  return group;
+}
+
+const byDateDesc = (a: Review, b: Review) => b.date.localeCompare(a.date);
+
+const reviewsSpec: EditorSpec<Review[]> = {
+  from: (c) => clone(c.reviews).sort(byDateDesc),
+  saveLabel: 'Запази отзивите',
+  savedText: 'Отзивите са запазени. На сайта се показват от най-новия към най-стария.',
+  validate: (list) => validateReviews(list),
+  save: (sb, list) => sb.rpc('admin_save_reviews', { p_reviews: list }),
+  render(api) {
+    const reviews = api.state;
+    const today = todayInSofia();
+    const nodes: Node[] = [
+      addButton(
+        'Добави отзив',
+        'reviews.add',
+        () =>
+          api.change(
+            [{ author: '', rating: 5, date: today, text: '' }, ...reviews],
+            'reviews.0.author',
+          ),
+        reviews.length >= LIMITS.reviews,
+      ),
+      el(
+        'ol',
+        { class: 'edit-rows' },
+        ...reviews.map((r, i) =>
+          el(
+            'li',
+            { class: 'edit-row edit-row--review' },
+            el(
+              'div',
+              { class: 'edit-row__fields' },
+              el(
+                'div',
+                { class: 'edit-grid edit-grid--review' },
+                textField({
+                  key: `reviews.${i}.author`,
+                  label: `Име (отзив ${i + 1})`,
+                  value: r.author,
+                  max: LIMITS.reviewAuthor,
+                  required: true,
+                  onInput: (v) => api.edit((s) => (s[i]!.author = v)),
+                }),
+                dateField(`reviews.${i}.date`, 'Дата', r.date, today, (v) =>
+                  api.edit((s) => (s[i]!.date = v)),
+                ),
+                starPicker(`reviews.${i}.rating`, 'Звезди', r.rating, (n) =>
+                  api.edit((s) => (s[i]!.rating = n)),
+                ),
+              ),
+              textField({
+                key: `reviews.${i}.text`,
+                label: 'Текст',
+                value: r.text,
+                max: LIMITS.reviewText,
+                multiline: true,
+                rows: 4,
+                required: true,
+                hint: 'Копирай текста дословно от Google. Празен ред започва нов абзац.',
+                onInput: (v) => api.edit((s) => (s[i]!.text = v)),
+              }),
+            ),
+            el(
+              'div',
+              { class: 'row-tools' },
+              iconButton(
+                'remove',
+                `Изтрий: отзив ${i + 1}`,
+                () =>
+                  api.change(
+                    reviews.filter((_, j) => j !== i),
+                    reviews.length > 1 ? `reviews.${Math.max(0, i - 1)}.author` : 'reviews.add',
+                  ),
+                { focusKey: `reviews.${i}.remove` },
+              ),
+            ),
+          ),
+        ),
+      ),
+      listError('list'),
+    ];
+    if (!reviews.length)
+      nodes.splice(
+        1,
+        0,
+        el('p', { class: 'panel__empty', text: 'Няма отзиви – на сайта секцията е скрита.' }),
+      );
+    return nodes;
+  },
+};
+
+function dateField(
+  key: string,
+  label: string,
+  value: string,
+  max: string,
+  onInput: (v: string) => void,
+): HTMLElement {
+  const field = textField({ key, label, value, max: 10, required: true, onInput });
+  const input = field.querySelector('input')!;
+  input.type = 'date';
+  input.max = max;
+  input.min = '2000-01-01';
+  input.removeAttribute('maxlength');
+  input.addEventListener('change', () => onInput(input.value));
+  return field;
+}
+
+/**
+ * Drag and drop with the pointer (mouse, finger or pen): the row follows the pointer between
+ * the others, and on release `onDrop` gets its new index. Pointer events instead of the HTML
+ * drag API, which does not work with touch.
+ */
+function dragToSort(handle: HTMLElement, list: HTMLElement, onDrop: (to: number) => void): void {
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const item = handle.closest<HTMLElement>('li');
+    if (!item) return;
+    e.preventDefault();
+    handle.focus();
+    item.classList.add('is-dragging');
+    list.classList.add('is-sorting');
+
+    const onMove = (ev: PointerEvent) => {
+      const others = [...list.children].filter((c): c is HTMLElement => c !== item);
+      const before = others.find((c) => {
+        const r = c.getBoundingClientRect();
+        return ev.clientY < r.top + r.height / 2;
+      });
+      if (before) {
+        if (item.nextElementSibling !== before) list.insertBefore(item, before);
+      } else if (list.lastElementChild !== item) list.append(item);
+      // Keep the row in view while dragging near the edge of the screen.
+      if (ev.clientY < 60) window.scrollBy(0, -12);
+      else if (ev.clientY > window.innerHeight - 60) window.scrollBy(0, 12);
+    };
+    // Listened to on the window: moving the row in the DOM would end a pointer capture.
+    const onEnd = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      item.classList.remove('is-dragging');
+      list.classList.remove('is-sorting');
+      onDrop([...list.children].indexOf(item));
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+  });
+}
+
 // ------------------------------------------------------------------------------ price list
 
 const pricesSpec: EditorSpec<PriceGroup[]> = {
@@ -324,7 +705,7 @@ const aboutSpec: EditorSpec<AboutContent> = {
     const setPoints = (points: AboutContent['points'], f?: string) =>
       api.change({ ...a, points }, f);
     return [
-      textField({
+      richField({
         key: 'quote',
         label: 'Цитат',
         value: a.quote,
@@ -334,7 +715,7 @@ const aboutSpec: EditorSpec<AboutContent> = {
         hint: 'Показва се с курсив. Остави празно, ако не искаш цитат.',
         onInput: (v) => api.edit((s) => (s.quote = v)),
       }),
-      textField({
+      richField({
         key: 'intro',
         label: 'Текст за мен',
         value: a.intro,
@@ -360,7 +741,7 @@ const aboutSpec: EditorSpec<AboutContent> = {
               required: true,
               onInput: (v) => api.edit((s) => (s.points[i]!.title = v)),
             }),
-            textField({
+            richField({
               key: `points.${i}.text`,
               label: 'Пояснение',
               value: p.text,
@@ -411,7 +792,7 @@ const faqSpec: EditorSpec<FaqItem[]> = {
                 required: true,
                 onInput: (v) => api.edit((s) => (s[i]!.question = v)),
               }),
-              textField({
+              richField({
                 key: `faq.${i}.answer`,
                 label: 'Отговор',
                 value: f.answer,
@@ -449,7 +830,16 @@ export function initContentEditors(
   content: SiteContent,
   root: Document = document,
 ): void {
-  const specs = { prices: pricesSpec, about: aboutSpec, faq: faqSpec } as const;
+  const specs = {
+    hero: heroSpec,
+    sections: sectionsSpec,
+    reviews: reviewsSpec,
+    prices: pricesSpec,
+    about: aboutSpec,
+    faq: faqSpec,
+  } as const;
+  const live = root.querySelector<HTMLElement>('[data-sort-announce]');
+  if (live) announce = (text) => (live.textContent = text);
   for (const kind of Object.keys(specs) as Kind[]) {
     const form = root.querySelector<HTMLFormElement>(`form[data-content-editor="${kind}"]`);
     if (form) mountEditor(kind, form, supabase, content, specs[kind] as EditorSpec<unknown>);

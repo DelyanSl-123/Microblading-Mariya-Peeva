@@ -27,7 +27,7 @@
 .section-title--narrow {
   max-width: 660px;
 }
-.section-title em {
+.section-title em:not(.rt-i) {
   font-style: normal;
   color: inherit;
 }
@@ -327,4 +327,28 @@
   width: 1px;
   height: 1px;
   overflow: hidden;
+}
+
+/* ================= Text the admin formats (lib/rich-text.ts) ================= */
+/* Only the site's own fonts, one accent colour and two size steps, so the design stays. */
+.rt-b {
+  font-weight: 700;
+}
+.rt-i {
+  font-style: italic;
+}
+.rt-accent {
+  color: var(--accent-text);
+}
+.rt-serif {
+  font-family: var(--font-serif);
+}
+.rt-sans {
+  font-family: var(--font-sans);
+}
+.rt-big {
+  font-size: 1.2em;
+}
+.rt-small {
+  font-size: 0.85em;
 }

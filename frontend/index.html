@@ -197,46 +197,11 @@
 
     <main id="main">
       <!-- HERO -->
-      <section class="hero" id="top" aria-labelledby="hero-title">
+      <section class="hero" id="top" aria-labelledby="hero-title" data-section-anchor>
         <div class="container hero__inner">
-          <div class="hero__content">
-            <h1 class="hero__title" id="hero-title" data-hero-title>
-              <span class="hero__line">Не за да бъдеш различна,</span>
-              <em class="hero__line">а за да бъдеш себе си!</em>
-            </h1>
-            <div class="hero__actions" data-hero-actions>
-              <a class="btn hero__btn hero__btn--main" href="#booking">Запиши час</a>
-              <a class="btn hero__btn hero__btn--glass" href="#services">Процедури</a>
-            </div>
-            <ul class="hero__facts">
-              <li class="hero__fact hero__fact--award">
-                <picture>
-                  <source
-                    type="image/avif"
-                    srcset="
-                      /images/award-hairstrokes-flat-80.avif  1x,
-                      /images/award-hairstrokes-flat-160.avif 2x
-                    "
-                  />
-                  <img
-                    class="hero__award"
-                    src="/images/award-hairstrokes-flat-80.webp"
-                    srcset="
-                      /images/award-hairstrokes-flat-80.webp  1x,
-                      /images/award-hairstrokes-flat-160.webp 2x
-                    "
-                    width="71"
-                    height="80"
-                    alt="Отличие: 1-во място, HairStrokes Bulgaria 2026"
-                    decoding="async"
-                  />
-                </picture>
-              </li>
-              <li class="hero__fact hero__fact--years">
-                <strong data-years-since="2022-12-04">4</strong>
-                <span>години опит</span>
-              </li>
-            </ul>
+          <!-- Slogan, buttons and facts: filled at build time from src/lib/site-content.ts (renderHero). -->
+          <div class="hero__content" data-content="hero">
+            <!-- content:hero --><!-- /content:hero -->
           </div>
         </div>
         <!-- Full-bleed portrait that fades into deep plum behind the text (client mockup). -->
@@ -267,16 +232,20 @@
         </div>
       </section>
 
+      <!-- section:results -->
       <!-- RESULTS / BEFORE-AFTER -->
       <section
         class="section section--tint"
         id="results"
         aria-labelledby="results-title"
         data-content-section="photos"
+        data-section="results"
       >
         <div class="container">
           <div class="section-head section-head--center">
-            <h2 class="section-title" id="results-title">Реални <em>резултати</em></h2>
+            <h2 class="section-title" id="results-title" data-section-title="results">
+              Реални <em>резултати</em>
+            </h2>
           </div>
 
           <div class="ba-carousel" data-ba-carousel>
@@ -338,12 +307,98 @@
           </div>
         </div>
       </section>
+      <!-- /section:results -->
 
-      <!-- REVIEWS (from Google; filled at build time from src/lib/reviews.ts) -->
-      <!-- __REVIEWS_SECTION__ -->
+      <!-- section:reviews -->
+      <!-- REVIEWS from Google: the admin edits them; filled from src/lib/site-content.ts -->
+      <section
+        class="section"
+        id="reviews"
+        aria-labelledby="reviews-title"
+        data-section="reviews"
+        data-content-section="reviews"
+      >
+        <div class="container">
+          <div class="section-head section-head--center reviews__head">
+            <h2 class="section-title" id="reviews-title" data-section-title="reviews"></h2>
+            <p class="reviews__summary"><!-- content:reviews-summary --></p>
+          </div>
+          <div class="ba-carousel reviews-carousel" data-ba-carousel>
+            <ul
+              class="ba-carousel__track reviews"
+              id="reviews-list"
+              role="list"
+              tabindex="0"
+              aria-label="Мнения на клиенти от Google"
+              data-content="reviews"
+            >
+              <!-- content:reviews --><!-- /content:reviews -->
+            </ul>
+            <div class="ba-carousel__controls">
+              <button
+                class="ba-carousel__btn"
+                type="button"
+                aria-label="Предишно мнение"
+                aria-controls="reviews-list"
+                data-carousel-prev
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="22"
+                  height="22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M19 12H5M11 6l-6 6 6 6" />
+                </svg>
+              </button>
+              <p class="ba-carousel__count" aria-live="polite" data-carousel-count>
+                <!-- content:review-count -->
+              </p>
+              <button
+                class="ba-carousel__btn"
+                type="button"
+                aria-label="Следващо мнение"
+                aria-controls="reviews-list"
+                data-carousel-next
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="22"
+                  height="22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <p class="reviews__more">
+            <a
+              class="btn btn--outline-ink reviews__cta"
+              href="__REVIEWS_PROFILE_URL__"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Виж всички в Google <span class="visually-hidden">(отваря се в нов раздел)</span
+              ><span aria-hidden="true">↗</span></a
+            >
+          </p>
+        </div>
+      </section>
+      <!-- /section:reviews -->
 
+      <!-- section:marquee -->
       <!-- MARQUEE -->
-      <div class="marquee" aria-hidden="true">
+      <div class="marquee" aria-hidden="true" data-section="marquee">
         <div class="marquee__track">
           <span>Микроблейдинг</span><i>✦</i><span>PhiBrows вежди</span><i>✦</i
           ><span>Ламиниране на мигли</span><i>✦</i><span>Корекции</span><i>✦</i
@@ -352,13 +407,24 @@
           ><span>Корекции</span><i>✦</i><span>Ламиниране на вежди – скоро</span><i>✦</i>
         </div>
       </div>
+      <!-- /section:marquee -->
 
+      <!-- section:services -->
       <!-- SERVICES -->
-      <section class="section" id="services" aria-labelledby="services-title">
+      <section
+        class="section"
+        id="services"
+        aria-labelledby="services-title"
+        data-section="services"
+      >
         <div class="container">
           <div class="section-head section-head--center">
             <div>
-              <h2 class="section-title section-title--narrow" id="services-title">
+              <h2
+                class="section-title section-title--narrow"
+                id="services-title"
+                data-section-title="services"
+              >
                 Процедури<span class="hide-sm">, създадени</span> <em>само за теб</em>
               </h2>
             </div>
@@ -505,9 +571,11 @@
           </div>
         </div>
       </section>
+      <!-- /section:services -->
 
+      <!-- section:about -->
       <!-- ABOUT -->
-      <section class="section" id="about" aria-labelledby="about-title">
+      <section class="section" id="about" aria-labelledby="about-title" data-section="about">
         <div class="container about">
           <div class="about__portrait">
             <picture>
@@ -532,7 +600,7 @@
             </picture>
           </div>
           <div class="about__content">
-            <h2 class="section-title" id="about-title">
+            <h2 class="section-title" id="about-title" data-section-title="about">
               Коя съм аз и защо <em>да ми се довериш</em>
             </h2>
             <div class="about__body" data-content="about">
@@ -542,11 +610,22 @@
           </div>
         </div>
       </section>
+      <!-- /section:about -->
 
+      <!-- section:process -->
       <!-- PROCESS -->
-      <section class="section section--flush-top" id="process" aria-labelledby="process-title">
+      <section
+        class="section section--flush-top"
+        id="process"
+        aria-labelledby="process-title"
+        data-section="process"
+      >
         <div class="container">
-          <h2 class="section-title section-title--narrow" id="process-title">
+          <h2
+            class="section-title section-title--narrow"
+            id="process-title"
+            data-section-title="process"
+          >
             Четири стъпки до <em>перфектните</em> вежди
           </h2>
           <ol class="steps">
@@ -571,17 +650,22 @@
           </ol>
         </div>
       </section>
+      <!-- /section:process -->
 
+      <!-- section:faq -->
       <!-- FAQ -->
       <section
         class="section section--tint"
         id="faq"
         aria-labelledby="faq-title"
         data-content-section="faq"
+        data-section="faq"
       >
         <div class="container faq">
           <div class="faq__intro">
-            <h2 class="section-title" id="faq-title">Често задавани <em>въпроси</em></h2>
+            <h2 class="section-title" id="faq-title" data-section-title="faq">
+              Често задавани <em>въпроси</em>
+            </h2>
             <a class="btn btn--outline-ink faq__cta" href="#booking"
               >Задай въпрос <span aria-hidden="true">→</span></a
             >
@@ -589,12 +673,23 @@
           <div class="faq__list" data-content="faq"><!-- content:faq --><!-- /content:faq --></div>
         </div>
       </section>
+      <!-- /section:faq -->
 
+      <!-- section:booking -->
       <!-- BOOKING & CONTACT -->
-      <section class="booking-section" id="booking" aria-labelledby="booking-title">
+      <section
+        class="booking-section"
+        id="booking"
+        aria-labelledby="booking-title"
+        data-section="booking"
+      >
         <div class="container booking">
           <div class="booking__intro">
-            <h2 class="section-title section-title--light" id="booking-title">
+            <h2
+              class="section-title section-title--light"
+              id="booking-title"
+              data-section-title="booking"
+            >
               Готова ли си за <em>новото си аз?</em>
             </h2>
           </div>
@@ -694,6 +789,7 @@
           </div>
         </div>
       </section>
+      <!-- /section:booking -->
     </main>
 
     <footer class="site-footer">

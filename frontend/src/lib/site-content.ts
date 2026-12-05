@@ -1,14 +1,27 @@
 /**
- * Content the admin edits: before/after photos, the price list, "Коя съм аз" and the FAQ.
+ * Content the admin edits: the hero text, the order of the home page sections, before/after
+ * photos, the price list, "Коя съм аз" and the FAQ.
  *
  * The same pure render functions are used
  *   - at build time (vite.config.ts): the HTML is filled from Supabase, or from DEFAULT_CONTENT
  *     when the database cannot be reached, so search engines and first paint see real content;
  *   - in the browser (modules/site-content.ts): the latest content replaces a region only when
  *     its signature differs from what the build put there.
- * Pure functions only (no DOM, no Node APIs). Everything typed by the admin is escaped.
+ * Pure functions only (no DOM, no Node APIs). Everything typed by the admin is escaped; the
+ * longer texts may carry the simple format tags of lib/rich-text.ts.
  */
 import type { SupabaseConfig } from './supabase-config.ts';
+import { escapeHtml, renderRich, richParagraphs } from './rich-text.ts';
+import { CAREER_START, yearsSince } from './studio-time.ts';
+import {
+  REVIEWS,
+  renderReviewCards,
+  renderReviewsSummary,
+  validReviews,
+  type Review,
+} from './reviews.ts';
+
+export { escapeHtml };
 
 export interface SitePhoto {
   /** Database id (0 for the built-in defaults). */
@@ -38,17 +51,101 @@ export interface FaqItem {
   question: string;
   answer: string;
 }
+/** The first section (the hero over the photo). */
+export interface HeroContent {
+  /** First line of the slogan (format tags allowed). */
+  line1: string;
+  /** Second line of the slogan, optional (format tags allowed). */
+  line2: string;
+  /** Text of the main button (to "Запази час"). */
+  ctaMain: string;
+  /** Text of the second button (to the procedures). */
+  ctaAlt: string;
+  /** Text under the number of years, e.g. "години опит". */
+  yearsLabel: string;
+}
+
+/** Home page sections the admin can put in any order; the hero always stays first. */
+export const SECTIONS = [
+  { key: 'results', label: 'Реални резултати (снимки)' },
+  { key: 'reviews', label: 'Отзиви от Google' },
+  { key: 'marquee', label: 'Лента с процедурите' },
+  { key: 'services', label: 'Услуги и ценоразпис' },
+  { key: 'about', label: 'Коя съм аз' },
+  { key: 'process', label: 'Как протича (4 стъпки)' },
+  { key: 'faq', label: 'Често задавани въпроси' },
+  { key: 'booking', label: 'Кога работя и контакти' },
+] as const;
+export type SectionKey = (typeof SECTIONS)[number]['key'];
+export const SECTION_KEYS: SectionKey[] = SECTIONS.map((s) => s.key);
+export const sectionLabel = (key: SectionKey): string =>
+  SECTIONS.find((s) => s.key === key)?.label ?? key;
+
+/** Sections with a title (h2) the admin can change; the marquee has none. */
+export type TitledSection = Exclude<SectionKey, 'marquee'>;
+export const TITLED_SECTIONS: TitledSection[] = SECTION_KEYS.filter(
+  (k): k is TitledSection => k !== 'marquee',
+);
+export const hasTitle = (key: SectionKey): key is TitledSection => key !== 'marquee';
+/** Own titles; a missing key means the site's own title below. */
+export type SectionTitles = Partial<Record<TitledSection, string>>;
+
+/** The site's own titles as plain text (what the admin sees and edits) … */
+export const DEFAULT_TITLES: Record<TitledSection, string> = {
+  results: 'Реални резултати',
+  reviews: 'Какво казват хората',
+  services: 'Процедури, създадени само за теб',
+  about: 'Коя съм аз и защо да ми се довериш',
+  process: 'Четири стъпки до перфектните вежди',
+  faq: 'Често задавани въпроси',
+  booking: 'Готова ли си за новото си аз?',
+};
+/** … and as the page has them (", създадени" is hidden on phones to keep the title short). */
+const DEFAULT_TITLE_HTML: Record<TitledSection, string> = {
+  results: 'Реални <em>резултати</em>',
+  reviews: 'Какво казват <em>хората</em>',
+  services: 'Процедури<span class="hide-sm">, създадени</span> <em>само за теб</em>',
+  about: 'Коя съм аз и защо <em>да ми се довериш</em>',
+  process: 'Четири стъпки до <em>перфектните</em> вежди',
+  faq: 'Често задавани <em>въпроси</em>',
+  booking: 'Готова ли си за <em>новото си аз?</em>',
+};
+
+/** The inside of a section's h2: the admin's own title or the site's. */
+export function titleHtml(key: TitledSection, titles: SectionTitles): string {
+  const own = titles[key]?.trim();
+  return own ? renderRich(own) : DEFAULT_TITLE_HTML[key];
+}
+
 export interface SiteContent {
+  hero: HeroContent;
+  sections: SectionKey[];
+  titles: SectionTitles;
+  reviews: Review[];
   photos: SitePhoto[];
   prices: PriceGroup[];
   about: AboutContent;
   faq: FaqItem[];
 }
-export type ContentRegion = 'photos' | 'prices' | 'about' | 'faq';
-export const CONTENT_REGIONS: ContentRegion[] = ['photos', 'prices', 'about', 'faq'];
+export type ContentRegion = 'hero' | 'reviews' | 'photos' | 'prices' | 'about' | 'faq';
+export const CONTENT_REGIONS: ContentRegion[] = [
+  'hero',
+  'reviews',
+  'photos',
+  'prices',
+  'about',
+  'faq',
+];
 
 /** Limits – the same as in supabase/migrations/*_site_content.sql. */
 export const LIMITS = {
+  heroLine: 120,
+  cta: 40,
+  yearsLabel: 40,
+  sectionTitle: 120,
+  reviews: 100,
+  reviewAuthor: 80,
+  reviewText: 3000,
   photos: 200,
   photoAlt: 200,
   priceGroups: 20,
@@ -74,6 +171,16 @@ const BUILTIN_PATH = /^builtin\/(ba-\d{2})$/;
 // What the site showed before the admin pages existed; the migration seeds the same content.
 
 export const DEFAULT_CONTENT: SiteContent = {
+  hero: {
+    line1: 'Не за да бъдеш различна,',
+    line2: 'а за да бъдеш себе си!',
+    ctaMain: 'Запиши час',
+    ctaAlt: 'Процедури',
+    yearsLabel: 'години опит',
+  },
+  sections: [...SECTION_KEYS],
+  titles: {},
+  reviews: REVIEWS.reviews,
   photos: Array.from({ length: 9 }, (_, i) => ({
     id: 0,
     path: `builtin/ba-${String(i + 1).padStart(2, '0')}`,
@@ -161,6 +268,30 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const rec = (v: unknown): Record<string, unknown> =>
   v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
 
+/** Known keys once each, in the given order; the missing ones follow in the default order. */
+export function normalizeSectionOrder(raw: unknown): SectionKey[] {
+  const seen = new Set<SectionKey>();
+  for (const k of list(raw))
+    if (typeof k === 'string' && (SECTION_KEYS as string[]).includes(k)) seen.add(k as SectionKey);
+  for (const k of SECTION_KEYS) seen.add(k);
+  return [...seen];
+}
+
+function parseHero(raw: unknown): HeroContent {
+  const o = rec(raw);
+  const d = DEFAULT_CONTENT.hero;
+  const line1 = str(o.line1, LIMITS.heroLine);
+  // A database without the hero yet (older migration) keeps the built-in texts.
+  if (!line1?.trim()) return { ...d };
+  return {
+    line1,
+    line2: str(o.line2, LIMITS.heroLine) ?? '',
+    ctaMain: str(o.ctaMain, LIMITS.cta)?.trim() || d.ctaMain,
+    ctaAlt: str(o.ctaAlt, LIMITS.cta)?.trim() || d.ctaAlt,
+    yearsLabel: str(o.yearsLabel, LIMITS.yearsLabel)?.trim() || d.yearsLabel,
+  };
+}
+
 /**
  * Checks the JSON from public.site_content(); anything malformed is dropped.
  * Returns null when the answer is not the expected document at all.
@@ -204,7 +335,36 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
     const answer = str(o.answer, LIMITS.answer);
     return question && answer ? [{ question, answer }] : [];
   });
-  return { photos, prices, about, faq };
+  const t = rec(r.titles);
+  const titles: SectionTitles = {};
+  for (const k of TITLED_SECTIONS) {
+    const v = str(t[k], LIMITS.sectionTitle)?.trim();
+    if (v) titles[k] = v;
+  }
+  // A database without reviews yet (older migration) keeps the built-in ones.
+  const reviews = Array.isArray(r.reviews)
+    ? list(r.reviews).flatMap((x) => {
+        const o = rec(x);
+        const author = str(o.author, LIMITS.reviewAuthor);
+        const text = str(o.text, LIMITS.reviewText);
+        const date = str(o.date, 10);
+        const rating = o.rating;
+        if (!author || !text || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+        if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5)
+          return [];
+        return [{ author, rating, date, text }];
+      })
+    : DEFAULT_CONTENT.reviews;
+  return {
+    hero: parseHero(r.hero),
+    sections: normalizeSectionOrder(r.sections),
+    titles,
+    reviews,
+    photos,
+    prices,
+    about,
+    faq,
+  };
 }
 
 /** Reads the content anonymously (plain fetch, no SDK). Throws on any failure. */
@@ -229,15 +389,6 @@ export async function fetchSiteContent(
 }
 
 // ------------------------------------------------------------------------------ rendering
-
-export function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 /** Paragraphs from text: an empty line starts a new <p>, a single line break becomes <br />. */
 export function paragraphs(text: string, className = ''): string {
@@ -331,19 +482,48 @@ export function renderPrices(groups: PriceGroup[]): string {
   return head + body;
 }
 
+/**
+ * The text part of the hero: the two-line slogan, the two buttons and the facts (award and
+ * years). The slogan may carry format tags; the buttons and the label are plain text.
+ */
+export function renderHero(hero: HeroContent, assetBase: string, now: Date = new Date()): string {
+  const img = `${assetBase}images/award-hairstrokes-flat`;
+  const line2 = hero.line2.trim()
+    ? `<em class="hero__line">${renderRich(hero.line2.trim())}</em>`
+    : '';
+  return (
+    `<h1 class="hero__title" id="hero-title" data-hero-title>` +
+    `<span class="hero__line">${renderRich(hero.line1.trim())}</span>${line2}</h1>` +
+    `<div class="hero__actions" data-hero-actions>` +
+    `<a class="btn hero__btn hero__btn--main" href="#booking">${escapeHtml(hero.ctaMain)}</a>` +
+    `<a class="btn hero__btn hero__btn--glass" href="#services">${escapeHtml(hero.ctaAlt)}</a>` +
+    `</div>` +
+    `<ul class="hero__facts">` +
+    `<li class="hero__fact hero__fact--award"><picture>` +
+    `<source type="image/avif" srcset="${img}-80.avif 1x, ${img}-160.avif 2x" />` +
+    `<img class="hero__award" src="${img}-80.webp" srcset="${img}-80.webp 1x, ${img}-160.webp 2x" ` +
+    `width="71" height="80" alt="Отличие: 1-во място, HairStrokes Bulgaria 2026" decoding="async" />` +
+    `</picture></li>` +
+    `<li class="hero__fact hero__fact--years">` +
+    `<strong data-years-since="${CAREER_START}">${yearsSince(CAREER_START, now)}</strong> ` +
+    `<span>${escapeHtml(hero.yearsLabel)}</span></li>` +
+    `</ul>`
+  );
+}
+
 /** "Коя съм аз": quote, optional text and the short points. */
 export function renderAbout(about: AboutContent): string {
   let html = '';
   if (about.quote.trim())
-    html += `<blockquote class="about__quote"><p>${escapeHtml(about.quote)}</p></blockquote>`;
-  if (about.intro.trim()) html += `<div class="about__text">${paragraphs(about.intro)}</div>`;
+    html += `<blockquote class="about__quote"><p>${renderRich(about.quote)}</p></blockquote>`;
+  if (about.intro.trim()) html += `<div class="about__text">${richParagraphs(about.intro)}</div>`;
   if (about.points.length)
     html +=
       `<ul class="credentials">` +
       about.points
         .map(
           (p) =>
-            `<li><strong>${escapeHtml(p.title)}</strong>${p.text ? `<span>${escapeHtml(p.text)}</span>` : ''}</li>`,
+            `<li><strong>${escapeHtml(p.title)}</strong>${p.text ? `<span>${renderRich(p.text)}</span>` : ''}</li>`,
         )
         .join('') +
       `</ul>`;
@@ -357,13 +537,17 @@ export function renderFaq(items: FaqItem[]): string {
       (f, i) =>
         `<details class="faq-item" name="faq"${i === 0 ? ' open' : ''}>` +
         `<summary>${escapeHtml(f.question)}</summary>` +
-        `<div class="faq-item__answer">${paragraphs(f.answer)}</div></details>`,
+        `<div class="faq-item__answer">${richParagraphs(f.answer)}</div></details>`,
     )
     .join('');
 }
 
 export function renderRegion(region: ContentRegion, c: SiteContent, urls: PhotoUrls): string {
   switch (region) {
+    case 'hero':
+      return renderHero(c.hero, urls.assetBase);
+    case 'reviews':
+      return renderReviewCards(validReviews(c.reviews));
     case 'photos':
       return renderPhotos(c.photos, urls);
     case 'prices':
@@ -378,6 +562,10 @@ export function renderRegion(region: ContentRegion, c: SiteContent, urls: PhotoU
 /** True when the region has nothing to show (its section is hidden then). */
 export function isRegionEmpty(region: ContentRegion, c: SiteContent, urls: PhotoUrls): boolean {
   switch (region) {
+    case 'hero':
+      return false;
+    case 'reviews':
+      return validReviews(c.reviews).length === 0;
     case 'photos':
       return shownPhotoCount(c.photos, urls) === 0;
     case 'prices':
@@ -429,5 +617,52 @@ export function fillContentMarkers(html: string, c: SiteContent, urls: PhotoUrls
     '<!-- content:photo-count -->',
     `1 / ${Math.max(1, shownPhotoCount(c.photos, urls))}`,
   );
+  const reviews = validReviews(c.reviews);
+  out = out.replace('<!-- content:reviews-summary -->', () => renderReviewsSummary(reviews));
+  out = out.replace('<!-- content:review-count -->', `1 / ${Math.max(1, reviews.length)}`);
+  return orderSections(fillTitles(out, c.titles), c.sections);
+}
+
+/**
+ * Build time: the inside of every <h2 data-section-title="x"> becomes the admin's title (or the
+ * site's own); data-title records the admin's text, so the browser can tell what is shown.
+ */
+export function fillTitles(html: string, titles: SectionTitles): string {
+  let out = html;
+  for (const key of TITLED_SECTIONS) {
+    const re = new RegExp(`(<h2\\b[^>]*data-section-title="${key}")([^>]*>)[\\s\\S]*?</h2>`);
+    const own = titles[key]?.trim() ?? '';
+    out = out.replace(
+      re,
+      (_, start: string, rest: string) =>
+        `${start}${own ? ` data-title="${escapeHtml(own)}"` : ''}${rest}${titleHtml(key, titles)}</h2>`,
+    );
+  }
   return out;
+}
+
+const SECTION_BLOCK = /<!-- section:([a-z]+) -->[\s\S]*?<!-- \/section:\1 -->/g;
+
+/**
+ * Build time: puts the <!-- section:x --> … <!-- /section:x --> blocks of index.html in the
+ * admin's order. The blocks must follow each other (only white space between them); otherwise
+ * the HTML is returned unchanged.
+ */
+export function orderSections(html: string, order: SectionKey[]): string {
+  const blocks = [...html.matchAll(SECTION_BLOCK)];
+  if (blocks.length < 2) return html;
+  const start = blocks[0]!.index;
+  const last = blocks.at(-1)!;
+  const end = last.index + last[0].length;
+  for (let i = 1; i < blocks.length; i++) {
+    const prev = blocks[i - 1]!;
+    if (html.slice(prev.index + prev[0].length, blocks[i]!.index).trim()) return html;
+  }
+  const byKey = new Map(blocks.map((m) => [m[1]!, m[0]]));
+  const keys = [
+    ...order.filter((k) => byKey.has(k)),
+    ...blocks.map((m) => m[1]!).filter((k) => !(order as string[]).includes(k)),
+  ];
+  const sep = /\n[ \t]*$/.exec(html.slice(0, start))?.[0] ?? '\n';
+  return html.slice(0, start) + keys.map((k) => byKey.get(k)).join(sep) + html.slice(end);
 }

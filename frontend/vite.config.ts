@@ -10,7 +10,7 @@ import {
   sitemapXml,
 } from './src/lib/seo.ts';
 import { fillContactMarkers } from './src/lib/contacts.ts';
-import { renderReviewsSection } from './src/lib/reviews.ts';
+import { REVIEWS, safeProfileUrl } from './src/lib/reviews.ts';
 import {
   DEFAULT_CONTENT,
   fetchSiteContent,
@@ -83,19 +83,22 @@ function seoHead(siteUrl: string, verification: string): Plugin {
 }
 
 /** Puts the studio contacts from src/lib/contacts.ts into the HTML pages (dev and build). */
-/** Puts the Google reviews section in place of the <!-- __REVIEWS_SECTION__ --> marker. */
+/** Link of the "Виж всички в Google" button (the reviews themselves come from site content). */
 function reviewsHtml(): Plugin {
+  const url = safeProfileUrl(REVIEWS.profileUrl);
+  if (!url) throw new Error('REVIEWS.profileUrl must be an https Google link.');
   return {
     name: 'reviews-html',
     transformIndexHtml: {
       order: 'pre',
-      handler: (html) => html.replace('<!-- __REVIEWS_SECTION__ -->', renderReviewsSection()),
+      handler: (html) => html.replaceAll('__REVIEWS_PROFILE_URL__', url.replace(/&/g, '&amp;')),
     },
   };
 }
 
 /**
- * Fills the photos, price list, "Коя съм аз" and FAQ from Supabase (what the admin saved), so
+ * Fills the hero, section order and titles, reviews, photos, price list, "Коя съм аз" and FAQ
+ * from Supabase (what the admin saved), so
  * search engines and the first paint see the real content. When the database cannot be reached
  * (CI with a fake project, no Supabase yet) the built-in defaults are used; the browser then
  * loads the latest content itself (modules/site-content.ts).

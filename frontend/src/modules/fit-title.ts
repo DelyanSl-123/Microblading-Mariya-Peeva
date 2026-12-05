@@ -5,10 +5,7 @@
  * to fit. Without JS the CSS lets the lines wrap instead, so nothing is ever cut off.
  */
 export function initFitTitle(root: Document = document): void {
-  const title = root.querySelector<HTMLElement>('[data-hero-title]');
-  if (!title) return;
-  const lines = [...title.querySelectorAll<HTMLElement>('.hero__line')];
-  if (!lines.length) return;
+  if (!root.querySelector('[data-hero-title]')) return;
 
   const lineWidth = (el: HTMLElement): number => {
     const range = root.createRange();
@@ -17,6 +14,10 @@ export function initFitTitle(root: Document = document): void {
   };
 
   const fit = (): void => {
+    // Looked up every time: the admin's latest slogan may replace the built one.
+    const title = root.querySelector<HTMLElement>('[data-hero-title]');
+    const lines = title ? [...title.querySelectorAll<HTMLElement>('.hero__line')] : [];
+    if (!title || !lines.length) return;
     title.style.fontSize = '';
     title.classList.add('is-fit');
     const style = getComputedStyle(title);
@@ -32,6 +33,7 @@ export function initFitTitle(root: Document = document): void {
 
   fit();
   void root.fonts?.ready.then(fit);
+  root.addEventListener('content:change', fit);
   let frame = 0;
   window.addEventListener('resize', () => {
     cancelAnimationFrame(frame);

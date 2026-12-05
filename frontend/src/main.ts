@@ -6,6 +6,9 @@ import '@fontsource/bona-nova/cyrillic-700.css';
 import '@fontsource/bona-nova/latin-700.css';
 import '@fontsource/ysabeau-office/cyrillic-400.css';
 import '@fontsource/ysabeau-office/latin-400.css';
+// Italic text the admin formats (only downloaded when such text is on the page).
+import '@fontsource/ysabeau-office/cyrillic-400-italic.css';
+import '@fontsource/ysabeau-office/latin-400-italic.css';
 import '@fontsource/ysabeau-office/cyrillic-500.css';
 import '@fontsource/ysabeau-office/latin-500.css';
 import '@fontsource/ysabeau-office/cyrillic-600.css';
@@ -37,6 +40,12 @@ void initSiteContent();
 void initAdminLink();
 initReviewDates();
 initReviewMore();
+// The admin's latest reviews replace the built ones: refresh their dates and "Прочети още".
+document.addEventListener('content:change', (e) => {
+  if ((e.target as HTMLElement).id !== 'reviews-list') return;
+  initReviewDates();
+  initReviewMore();
+});
 initPricelist();
 void initWorkCalendar();
 initStickyCta();

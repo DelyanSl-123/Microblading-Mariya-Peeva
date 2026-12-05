@@ -235,9 +235,13 @@
   text-wrap: balance;
   text-shadow: 0 2px 18px rgba(40, 0, 25, 0.25);
 }
-.hero__title em {
+.hero__title em.hero__line {
   color: #fff;
   font-style: normal; /* no italic (client's request) */
+}
+/* Accent words in the slogan: the light pink reads well on the plum photo in both themes. */
+.hero__title .rt-accent {
+  color: var(--accent);
 }
 /* Two lines exactly, as in the client mockup. */
 .hero__line {
@@ -531,7 +535,9 @@
 .section--tint {
   background: var(--bg-tint);
 }
-.section--flush-top {
+/* No double gap between two sections on the same background; the admin may reorder sections,
+   so this only applies right after a plain section. */
+.section:not(.section--tint):not([hidden]) + .section--flush-top {
   padding-top: 0;
 }
 .section-head {
