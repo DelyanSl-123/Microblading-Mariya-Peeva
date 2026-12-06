@@ -377,7 +377,7 @@ test.describe('Home page', () => {
     expect(titleText - button).toBeGreaterThan(4);
     // Only the award logo stands for 1st place (no text next to it), and it loads.
     const award = hero.locator('.hero__fact--award img.hero__award');
-    await expect(award).toHaveAttribute('alt', /HairStrokes Bulgaria/);
+    await expect(award).toHaveAttribute('alt', /Hairstroke Bulgaria 2026/);
     await expect
       .poll(() => award.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
       .toBeGreaterThan(0);
