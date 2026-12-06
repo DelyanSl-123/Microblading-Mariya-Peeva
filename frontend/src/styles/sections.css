@@ -559,7 +559,7 @@
 .hero__fact + .hero__fact {
   border-left: 1px solid rgba(255, 255, 255, 0.45);
 }
-/* 1st place: only the HairStrokes Bulgaria award logo (client's request). */
+/* 1st place: only the "1st place Hairstroke Bulgaria 2026" award logo (client's request). */
 .hero__award {
   display: block;
   width: auto;

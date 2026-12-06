@@ -526,7 +526,7 @@ export function renderHero(
   now: Date = new Date(),
   layout: HeroLayout = DEFAULT_HERO_LAYOUT,
 ): string {
-  const img = `${assetBase}images/award-hairstrokes-flat`;
+  const img = `${assetBase}images/award-hairstroke-2026`;
   const line2 = hero.line2.trim()
     ? `<em class="hero__line">${renderRich(hero.line2.trim())}</em>`
     : '';
@@ -535,7 +535,7 @@ export function renderHero(
       `<li class="hero__fact hero__fact--award" data-fact="award"><picture>` +
       `<source type="image/avif" srcset="${img}-80.avif 1x, ${img}-160.avif 2x" />` +
       `<img class="hero__award" src="${img}-80.webp" srcset="${img}-80.webp 1x, ${img}-160.webp 2x" ` +
-      `width="71" height="80" alt="Отличие: 1-во място, HairStrokes Bulgaria 2026" decoding="async" />` +
+      `width="77" height="80" alt="Отличие: 1-во място, Hairstroke Bulgaria 2026" decoding="async" />` +
       `</picture></li>`,
     years:
       `<li class="hero__fact hero__fact--years" data-fact="years">` +
