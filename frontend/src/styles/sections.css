@@ -1236,20 +1236,39 @@
   line-height: 1.5;
   color: var(--muted);
 }
-/* Phones: the photo sits right under the title, the text follows it. */
+/* Phones: title, then the first paragraph (the certificate), then the photo and the rest of the
+   text. The wrappers dissolve so their children can be ordered among the photo. */
 @media (max-width: 767px) {
   .about {
     gap: 20px;
   }
-  .about__content {
+  .about__content,
+  .about__body,
+  .about__text {
     display: contents;
   }
-  .about__portrait {
+  .about__text > p {
+    order: 4;
+    font-size: 1.125rem;
+    line-height: 1.75;
+    color: var(--muted);
+  }
+  /* From the third paragraph on, keep the tighter 12px rhythm of .about__text. */
+  .about__text > p + p + p {
+    margin-top: -8px;
+  }
+  .about__text > p:first-child {
     order: 1;
+  }
+  .about__portrait {
+    order: 2;
     margin-bottom: 8px;
   }
-  .about__body {
-    order: 2;
+  .about__quote {
+    order: 3;
+  }
+  .credentials {
+    order: 5;
   }
 }
 @media (max-width: 899px) {

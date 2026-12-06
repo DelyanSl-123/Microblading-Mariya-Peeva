@@ -146,7 +146,9 @@ test.describe('Home page', () => {
     expect(ids).toEqual(['top', 'results', 'reviews', 'services', 'about', 'faq', 'booking']);
   });
 
-  test('"about": phones show their own title and the photo right under it', async ({ page }) => {
+  test('"about": phones show their own title, the first paragraph, then the photo', async ({
+    page,
+  }) => {
     await mockSupabase(page, {
       handler: ({ path }) => {
         if (!path.startsWith('/rest/v1/rpc/site_content')) return undefined;
@@ -169,12 +171,13 @@ test.describe('Home page', () => {
     const first = await box(paragraphs.first());
     const second = await box(paragraphs.nth(1));
     if (phone) {
+      // Phone order: title, first paragraph (certificate), photo, quote, other paragraphs.
       const heading = await box('#about h2');
-      expect(photo.y).toBeGreaterThanOrEqual(heading.y + heading.height);
-      expect(first.y).toBeGreaterThanOrEqual(photo.y + photo.height);
-      expect(second.y).toBeGreaterThan(first.y);
       const quote = await box('.about__quote');
+      expect(first.y).toBeGreaterThanOrEqual(heading.y + heading.height);
+      expect(photo.y).toBeGreaterThanOrEqual(first.y + first.height);
       expect(quote.y).toBeGreaterThanOrEqual(photo.y + photo.height);
+      expect(second.y).toBeGreaterThanOrEqual(quote.y + quote.height);
     } else {
       expect(photo.x + photo.width).toBeLessThanOrEqual(first.x);
     }
