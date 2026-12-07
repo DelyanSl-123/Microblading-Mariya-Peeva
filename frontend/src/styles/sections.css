@@ -1204,7 +1204,8 @@
   flex-direction: column;
   gap: 12px;
   font-size: 1.125rem;
-  line-height: 1.75;
+  /* 5px tighter per line than the usual 1.75 (client request); em follows the font size. */
+  line-height: calc(1.75em - 5px);
   color: var(--muted);
 }
 .about__quote {
@@ -1250,7 +1251,7 @@
   .about__text > p {
     order: 4;
     font-size: 1.125rem;
-    line-height: 1.75;
+    line-height: calc(1.75em - 5px);
     color: var(--muted);
   }
   /* From the third paragraph on, keep the tighter 12px rhythm of .about__text. */
