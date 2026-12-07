@@ -165,6 +165,14 @@ test.describe('Home page', () => {
     );
     const paragraphs = page.locator('.about__text > p');
     await expect(paragraphs).toHaveCount(2);
+    // Client request: 5px less space per line than the usual 1.75 line height.
+    for (const p of await paragraphs.all()) {
+      const [size, lineHeight] = await p.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return [parseFloat(cs.fontSize), parseFloat(cs.lineHeight)];
+      });
+      expect(lineHeight).toBeCloseTo(size * 1.75 - 5, 1);
+    }
     const box = async (sel: string | ReturnType<Page['locator']>) =>
       (await (typeof sel === 'string' ? page.locator(sel) : sel).boundingBox())!;
     const photo = await box('.about__portrait');
