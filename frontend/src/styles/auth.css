@@ -63,6 +63,18 @@
   color: var(--ink);
   word-break: break-all;
 }
+.auth__notice {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--accent-text);
+  border-radius: 10px;
+  background: var(--bg-tint);
+  color: var(--ink);
+  line-height: 1.5;
+}
+.auth__notice[hidden] {
+  display: none;
+}
 .auth__hint {
   margin-top: 12px;
   font-size: 0.9375rem;

@@ -9,7 +9,14 @@
 import { supabaseConfig } from '../lib/supabase.ts';
 import type { SupabaseConfig } from '../lib/supabase-config.ts';
 import { AUTH_STORAGE_KEY } from '../lib/auth-storage.ts';
-import { isFresh, parseStoredSession } from '../lib/admin-session.ts';
+import { isFresh, parseStoredSession, signOutStored } from '../lib/admin-session.ts';
+import {
+  clearActivity,
+  idleLoginUrl,
+  isIdle,
+  readLastActivity,
+  watchIdle,
+} from '../lib/idle-session.ts';
 
 async function isAdmin(
   config: SupabaseConfig,
@@ -52,6 +59,12 @@ export async function initAdminLink(
   }
   const session = parseStoredSession(raw);
   if (!session) return;
+  // Back after more than 30 minutes without activity: the session ends and the page stays public.
+  if (isIdle(readLastActivity(), Date.now())) {
+    await signOutStored(config, AUTH_STORAGE_KEY, fetchImpl);
+    clearActivity();
+    return;
+  }
   if (isFresh(session) && !(await isAdmin(config, session.accessToken, session.userId, fetchImpl)))
     return;
 
@@ -68,4 +81,12 @@ export async function initAdminLink(
   actions.prepend(link);
   // "Подреди" (arrange mode): loaded only now, so visitors never download it.
   void import('./arrange-mode.ts').then((m) => m.initArrangeMode(config));
+
+  watchIdle({
+    onIdle: () =>
+      void signOutStored(config, AUTH_STORAGE_KEY, fetchImpl).then(() => {
+        clearActivity();
+        window.location.replace(idleLoginUrl(import.meta.env.BASE_URL));
+      }),
+  });
 }

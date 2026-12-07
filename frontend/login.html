@@ -57,6 +57,9 @@
           <div data-auth-view data-view="form">
             <h1 class="auth__title">Вход за <em>администратора</em></h1>
             <p class="auth__lead">Само за администратора на сайта. Час се запазва по телефона.</p>
+            <p class="auth__notice" role="status" data-idle-notice hidden>
+              Сесията беше прекратена след 30 минути без активност. Моля, влез отново.
+            </p>
             <form class="auth__form" method="post" novalidate data-auth-form="login">
               <div class="field">
                 <label class="field__label" for="login-email">Имейл</label>
