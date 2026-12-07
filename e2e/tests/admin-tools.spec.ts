@@ -3,6 +3,7 @@ import {
   ADMIN,
   AUTH_STORAGE_KEY,
   CLIENT,
+  GOOD_CODE,
   authError,
   expect,
   expectNoHorizontalScroll,
@@ -107,9 +108,11 @@ test.describe('admin page: change the password', () => {
     current: string,
     next: string,
     again = next,
+    code = GOOD_CODE,
   ) {
     const form = page.locator('form[data-change-password]');
     await form.getByLabel('Текуща парола').fill(current);
+    await form.getByLabel('Код от Google Authenticator').fill(code);
     await form.getByLabel('Нова парола', { exact: true }).fill(next);
     await form.getByLabel('Повтори новата парола').fill(again);
     await form.getByRole('button', { name: 'Смени паролата' }).click();
@@ -130,8 +133,13 @@ test.describe('admin page: change the password', () => {
       email: ADMIN.email,
       password: 'Stara2025!',
     });
+    // The re-sign-in drops the session to aal1; the code brings it back before the change.
+    const verify = calls.findIndex((c) => /\/factors\/factor-1\/verify$/.test(c.path));
+    expect(calls[verify]!.body).toMatchObject({ code: GOOD_CODE });
+    expect(verify).toBeLessThan(calls.indexOf(updates(calls).at(-1)!));
     expect(updates(calls).at(-1)!.body).toMatchObject({ password: 'Nova2026!' });
     await expect(form.getByLabel('Текуща парола')).toHaveValue('');
+    await expect(form.getByLabel('Код от Google Authenticator')).toHaveValue('');
     await expect(rules).toHaveCount(0);
   });
 
@@ -140,11 +148,16 @@ test.describe('admin page: change the password', () => {
   }) => {
     const calls = await mockSupabase(page, { user: ADMIN });
     await page.goto('/account.html#password');
-    let form = await fill(page, '', '', '');
+    let form = await fill(page, '', '', '', '');
     await expect(form.locator('[data-error-for="current"]')).toHaveText(
       'Моля, въведи текущата си парола.',
     );
+    await expect(form.locator('[data-error-for="code"]')).toHaveText(
+      'Моля, въведи 6-цифрения код от Google Authenticator.',
+    );
     await expect(form.getByLabel('Текуща парола')).toBeFocused();
+    form = await fill(page, 'Stara2025!', 'Nova2026!', 'Nova2026!', '12345');
+    await expect(form.locator('[data-error-for="code"]')).toHaveText('Кодът е от 6 цифри.');
     form = await fill(page, 'Stara2025!', 'parola', 'parola');
     await expect(form.locator('[data-error-for="password"]')).toContainText('поне 8 символа');
     form = await fill(page, 'Stara2025!', 'Nova2026!', 'Nova2026?');
@@ -171,6 +184,18 @@ test.describe('admin page: change the password', () => {
       'Текущата парола е грешна.',
     );
     await expect(form.getByLabel('Текуща парола')).toHaveAttribute('aria-invalid', 'true');
+    expect(updates(calls)).toHaveLength(0);
+  });
+
+  test('a wrong code stops the change', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#password');
+    const form = await fill(page, 'Stara2025!', 'Nova2026!', 'Nova2026!', '654321');
+    await expect(form.locator('[data-error-for="code"]')).toContainText('Грешен код');
+    await expect(form.getByLabel('Код от Google Authenticator')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
     expect(updates(calls)).toHaveLength(0);
   });
 

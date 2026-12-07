@@ -70,6 +70,51 @@
             </p>
             <button class="btn btn--primary btn--block" type="button" data-sign-out>Изход</button>
           </section>
+          <section class="auth__panel" data-auth-view data-view="mfa-verify" tabindex="-1" hidden>
+            <h1 class="auth__title">Код за <em>вход</em></h1>
+            <p class="auth__lead">
+              Отвори <strong>Google Authenticator</strong> на телефона си и въведи 6-цифрения код за
+              „Mariya Peeva PMU“.
+            </p>
+            <form class="auth__form" method="post" novalidate data-auth-form="mfa">
+              <div class="field">
+                <label class="field__label" for="gate-mfa-code">Код от Google Authenticator</label>
+                <input
+                  class="input input--code"
+                  id="gate-mfa-code"
+                  name="code"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  placeholder="123 456"
+                  required
+                  maxlength="7"
+                  aria-describedby="gate-mfa-code-error"
+                />
+                <p class="field__error" id="gate-mfa-code-error" data-error-for="code"></p>
+              </div>
+              <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+              <button
+                class="btn btn--primary btn--block"
+                type="submit"
+                data-busy-label="Проверяваме…"
+                disabled
+              >
+                <span data-label>Потвърди</span>
+              </button>
+            </form>
+            <button class="auth__textbtn" type="button" data-sign-out>Изход</button>
+          </section>
+          <section class="auth__panel" data-auth-view data-view="mfa-enroll" tabindex="-1" hidden>
+            <p class="eyebrow">Еднократна настройка</p>
+            <h1 class="auth__title">Двуфакторен <em>вход</em></h1>
+            <p class="auth__lead">
+              За да е защитен сайтът, при всеки вход освен паролата ще въвеждаш и код от телефона
+              си. Настройката отнема около минута.
+            </p>
+            <div class="mfa-host" data-mfa-enroll-host></div>
+            <button class="auth__textbtn" type="button" data-sign-out>Изход</button>
+          </section>
         </div>
       </div>
       <div class="container account-panels" data-admin hidden>
@@ -89,6 +134,7 @@
           <a class="admin-tabs__link" href="#about">Коя съм аз</a>
           <a class="admin-tabs__link" href="#faq">Въпроси</a>
           <a class="admin-tabs__link" href="#password">Парола</a>
+          <a class="admin-tabs__link" href="#security">Защита</a>
         </nav>
 
         <section
@@ -305,6 +351,22 @@
               <p class="field__error" id="pw-current-error" data-error-for="current"></p>
             </div>
             <div class="field">
+              <label class="field__label" for="pw-code">Код от Google Authenticator</label>
+              <input
+                class="input input--code"
+                id="pw-code"
+                name="code"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                placeholder="123 456"
+                required
+                maxlength="7"
+                aria-describedby="pw-code-error"
+              />
+              <p class="field__error" id="pw-code-error" data-error-for="code"></p>
+            </div>
+            <div class="field">
               <label class="field__label" for="pw-new">Нова парола</label>
               <div class="input-wrap">
                 <input
@@ -407,7 +469,102 @@
             </button>
           </form>
         </section>
+
+        <section
+          class="panel"
+          id="security"
+          aria-labelledby="security-title"
+          tabindex="-1"
+          hidden
+          data-admin-panel
+          data-admin-security
+        >
+          <h2 class="panel__title" id="security-title">Двуфакторен <em>вход</em></h2>
+          <p class="panel__lead">
+            При всеки вход освен паролата се иска и 6-цифрен код от Google Authenticator на телефона
+            ти. Така никой не може да промени сайта само с открадната парола.
+          </p>
+          <p class="mfa-status" data-mfa-status>
+            <span class="mfa-status__icon" aria-hidden="true"></span>
+            <span>Включен<span data-slot="mfa-since"></span></span>
+          </p>
+          <p
+            class="form-status mfa-done"
+            data-kind="success"
+            role="status"
+            tabindex="-1"
+            data-mfa-done
+            hidden
+          >
+            Готово: новият телефон е свързан. Кодовете от стария вече не важат.
+          </p>
+          <div class="mfa-host" data-mfa-change-host hidden></div>
+          <div class="panel__actions">
+            <button class="btn btn--outline" type="button" data-mfa-change>Смени телефона</button>
+          </div>
+          <p class="auth__hint">
+            Нов телефон: натисни „Смени телефона“, докато старият е още у теб. Изгубен телефон:
+            помоли този, който поддържа сайта, да изтрие двуфакторния вход в Supabase
+            (Authentication → Users), след което влез с паролата и настрой новия телефон.
+          </p>
+        </section>
       </div>
+      <template id="mfa-enroll-template">
+        <ol class="mfa-steps">
+          <li>
+            <strong>Инсталирай Google Authenticator</strong> на телефона си от App Store или Google
+            Play.
+          </li>
+          <li>
+            <strong>Сканирай QR кода</strong> с бутона „+“ в приложението.
+            <div class="mfa-qr">
+              <span class="spinner" aria-hidden="true" data-mfa-qr-wait></span>
+              <img
+                data-mfa-qr
+                alt="QR код за Google Authenticator"
+                width="184"
+                height="184"
+                hidden
+              />
+            </div>
+            <p class="mfa-secret-label">
+              Не можеш да сканираш? Избери „Въведи ключ за настройка“ и въведи този ключ:
+            </p>
+            <p class="mfa-secret">
+              <code data-mfa-secret>…</code>
+              <button class="btn btn--outline btn--sm" type="button" data-mfa-copy hidden>
+                <span data-label>Копирай</span>
+              </button>
+            </p>
+          </li>
+          <li><strong>Въведи 6-цифрения код</strong>, който приложението показва.</li>
+        </ol>
+        <form class="auth__form mfa-form" method="post" novalidate data-mfa-enroll>
+          <div class="field">
+            <label class="field__label" for="enroll-code">Код от Google Authenticator</label>
+            <input
+              class="input input--code"
+              id="enroll-code"
+              name="code"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              placeholder="123 456"
+              required
+              maxlength="7"
+              aria-describedby="enroll-code-error"
+            />
+            <p class="field__error" id="enroll-code-error" data-error-for="code"></p>
+          </div>
+          <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+          <div class="mfa-form__actions">
+            <button class="btn btn--primary" type="submit" data-busy-label="Проверяваме…" disabled>
+              <span data-label>Потвърди и включи</span>
+            </button>
+            <button class="btn btn--outline" type="button" data-mfa-cancel hidden>Отказ</button>
+          </div>
+        </form>
+      </template>
     </main>
   </body>
 </html>

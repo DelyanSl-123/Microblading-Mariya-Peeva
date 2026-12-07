@@ -24,6 +24,8 @@ import { initAdminPhotos } from './admin-photos.ts';
 import { parseSiteContent } from '../lib/site-content.ts';
 import { contentErrorMessage } from '../lib/content-admin.ts';
 import { supabaseConfig } from '../lib/supabase.ts';
+import { aalFromToken, mfaStep, verifiedTotpFactors } from '../lib/mfa.ts';
+import { codeStep, enrollStep, initSecurityPanel } from './admin-mfa.ts';
 
 export type AuthPage = 'login' | 'account';
 
@@ -94,6 +96,7 @@ export async function initAuthPage(page: AuthPage): Promise<void> {
 function initLogin(supabase: SupabaseClient): void {
   const form = formOf('login');
   if (!form) return;
+  initSignOut(supabase);
   const params = new URLSearchParams(window.location.search);
   const next = safeNextPath(params.get('next')) ?? 'account.html';
 
@@ -110,13 +113,36 @@ function initLogin(supabase: SupabaseClient): void {
       email: normalizeEmail(values.email),
       password: values.password,
     });
-    setBusy(form, false);
     if (error) {
+      setBusy(form, false);
       setStatus(form, authErrorMessage(error));
       return;
     }
+    // Two-factor sign-in: with an authenticator app set up, the code comes next. Without one,
+    // the admin page asks to set it up.
+    const { data } = await supabase.auth.mfa.listFactors();
+    const factor = data?.totp[0];
+    setBusy(form, false);
+    if (!factor) {
+      window.location.assign(pageUrl(next));
+      return;
+    }
+    const codeForm = formOf('mfa');
+    if (!codeForm) return;
+    showPanel('[data-view="mfa"]');
+    codeForm.querySelector<HTMLInputElement>('input[name="code"]')?.focus();
+    await codeStep(supabase, codeForm, factor.id);
     window.location.assign(pageUrl(next));
   });
+}
+
+function initSignOut(supabase: SupabaseClient): void {
+  document.querySelectorAll('[data-sign-out]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      await supabase.auth.signOut({ scope: 'local' });
+      window.location.assign(BASE);
+    }),
+  );
 }
 
 // ----------------------------------------------------------------------------------- account
@@ -128,12 +154,7 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
     return;
   }
 
-  document.querySelectorAll('[data-sign-out]').forEach((b) =>
-    b.addEventListener('click', async () => {
-      await supabase.auth.signOut({ scope: 'local' });
-      window.location.assign(BASE);
-    }),
-  );
+  initSignOut(supabase);
 
   // getUser() asks the Auth server, so a revoked or expired session is not trusted.
   const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -156,6 +177,25 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
     return;
   }
 
+  // Two-factor sign-in is required for the admin: set it up once, then a code at every sign-in.
+  // Without it the database refuses every admin change (public.is_admin() needs aal2).
+  const { data: sessionData } = await supabase.auth.getSession();
+  const factors = user.factors ?? [];
+  const step = mfaStep(aalFromToken(sessionData.session?.access_token), factors);
+  if (step === 'verify') {
+    const codeForm = formOf('mfa');
+    if (!codeForm) return;
+    showPanel('[data-view="mfa-verify"]');
+    codeForm.querySelector<HTMLInputElement>('input[name="code"]')?.focus();
+    await codeStep(supabase, codeForm, verifiedTotpFactors(factors)[0]!.id);
+  } else if (step === 'enroll') {
+    showPanel('[data-view="mfa-enroll"]');
+    const host = document.querySelector<HTMLElement>('[data-mfa-enroll-host]');
+    if (!host || !(await enrollStep(supabase, host, factors))) return;
+  }
+  const fresh =
+    step === 'ready' ? factors : ((await supabase.auth.getUser()).data.user?.factors ?? []);
+
   const gate = document.querySelector<HTMLElement>('[data-auth-gate]');
   if (gate) gate.hidden = true;
   const admin = document.querySelector<HTMLElement>('[data-admin]');
@@ -165,6 +205,7 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
   initAdminTabs();
   initPasswordRules();
   initAdminPassword(supabase, user.email ?? '');
+  initSecurityPanel(supabase, fresh);
   await Promise.all([initAdminWorkDays(supabase), initContentAdmin(supabase)]);
 }
 

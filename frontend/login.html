@@ -119,6 +119,41 @@
               </button>
             </form>
           </div>
+          <section class="auth__panel" data-auth-view data-view="mfa" tabindex="-1" hidden>
+            <h1 class="auth__title">Код за <em>вход</em></h1>
+            <p class="auth__lead">
+              Отвори <strong>Google Authenticator</strong> на телефона си и въведи 6-цифрения код за
+              „Mariya Peeva PMU“.
+            </p>
+            <form class="auth__form" method="post" novalidate data-auth-form="mfa">
+              <div class="field">
+                <label class="field__label" for="login-mfa-code">Код от Google Authenticator</label>
+                <input
+                  class="input input--code"
+                  id="login-mfa-code"
+                  name="code"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  placeholder="123 456"
+                  required
+                  maxlength="7"
+                  aria-describedby="login-mfa-code-error"
+                />
+                <p class="field__error" id="login-mfa-code-error" data-error-for="code"></p>
+              </div>
+              <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+              <button
+                class="btn btn--primary btn--block"
+                type="submit"
+                data-busy-label="Проверяваме…"
+                disabled
+              >
+                <span data-label>Потвърди</span>
+              </button>
+            </form>
+            <button class="auth__textbtn" type="button" data-sign-out>Вход с друг профил</button>
+          </section>
         </div>
       </div>
     </main>

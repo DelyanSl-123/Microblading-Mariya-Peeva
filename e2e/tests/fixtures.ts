@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { test as base, expect, type Page } from '@playwright/test';
 
 /** Fails the test on any console error or uncaught page error. */
@@ -80,7 +82,16 @@ export interface MockUser {
   role: 'client' | 'admin';
   full_name: string;
   phone: string | null;
+  /** Google Authenticator set up (a verified TOTP factor). */
+  mfa?: boolean;
 }
+
+export type Aal = 'aal1' | 'aal2';
+
+/** The code the mocked Supabase accepts; any other 6 digits are "wrong". */
+export const GOOD_CODE = '123456';
+export const DEMO_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+const DEMO_QR_SVG = readFileSync(resolve(__dirname, 'demo-qr.svg'), 'utf8');
 
 export const CLIENT: MockUser = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -96,17 +107,22 @@ export const ADMIN: MockUser = {
   role: 'admin',
   full_name: 'Мария Пеева',
   phone: null,
+  mfa: true,
 };
+
+/** The admin before Google Authenticator is set up. */
+export const ADMIN_NO_MFA: MockUser = { ...ADMIN, mfa: false };
 
 const b64url = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
-export function fakeJwt(user: MockUser): string {
+export function fakeJwt(user: MockUser, aal: Aal = 'aal2'): string {
   const exp = Math.floor(Date.now() / 1000) + 3600;
   return `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url({
     sub: user.id,
     email: user.email,
     role: 'authenticated',
     aud: 'authenticated',
+    aal,
     exp,
   })}.c2lnbmF0dXJl`;
 }
@@ -121,14 +137,26 @@ export function authUser(user: MockUser) {
     app_metadata: { provider: 'email', providers: ['email'] },
     user_metadata: { full_name: user.full_name },
     identities: [],
+    factors: user.mfa
+      ? [
+          {
+            id: 'factor-1',
+            friendly_name: 'Телефон 01.12.2026 10:00:00',
+            factor_type: 'totp',
+            status: 'verified',
+            created_at: '2026-12-01T10:00:00Z',
+            updated_at: '2026-12-01T10:00:00Z',
+          },
+        ]
+      : [],
     created_at: '2026-11-30T10:00:00Z',
     updated_at: '2026-11-30T10:00:00Z',
   };
 }
 
-export function sessionFor(user: MockUser) {
+export function sessionFor(user: MockUser, aal: Aal = 'aal2') {
   return {
-    access_token: fakeJwt(user),
+    access_token: fakeJwt(user, aal),
     token_type: 'bearer',
     expires_in: 3600,
     expires_at: Math.floor(Date.now() / 1000) + 3600,
@@ -138,10 +166,10 @@ export function sessionFor(user: MockUser) {
 }
 
 /** Stores a signed-in session before any page script runs. */
-export async function signInAs(page: Page, user: MockUser) {
+export async function signInAs(page: Page, user: MockUser, aal: Aal = 'aal2') {
   await page.addInitScript(
     ([key, value]) => localStorage.setItem(key!, value!),
-    [AUTH_STORAGE_KEY, JSON.stringify(sessionFor(user))],
+    [AUTH_STORAGE_KEY, JSON.stringify(sessionFor(user, aal))],
   );
 }
 
@@ -223,7 +251,35 @@ export async function mockSupabase(
 
 function defaultAnswer(call: SupabaseCall, user: MockUser): { status: number; body?: unknown } {
   const { method, path } = call;
+  // Password sign-in gives aal1; the code (verify) brings the session to aal2.
+  if (path.startsWith('/auth/v1/token?grant_type=password'))
+    return { status: 200, body: sessionFor(user, 'aal1') };
   if (path.startsWith('/auth/v1/token')) return { status: 200, body: sessionFor(user) };
+  if (path === '/auth/v1/factors' && method === 'POST')
+    return {
+      status: 200,
+      body: {
+        id: 'factor-new',
+        type: 'totp',
+        friendly_name: call.body?.friendly_name,
+        totp: {
+          qr_code: DEMO_QR_SVG,
+          secret: DEMO_SECRET,
+          uri: `otpauth://totp/Mariya%20Peeva%20PMU:${user.email}?secret=${DEMO_SECRET}`,
+        },
+      },
+    };
+  if (/^\/auth\/v1\/factors\/[\w-]+\/challenge$/.test(path))
+    return {
+      status: 200,
+      body: { id: 'challenge-1', type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 },
+    };
+  if (/^\/auth\/v1\/factors\/[\w-]+\/verify$/.test(path))
+    return call.body?.code === GOOD_CODE
+      ? { status: 200, body: sessionFor(user, 'aal2') }
+      : authError(422, 'mfa_verification_failed');
+  if (path.startsWith('/auth/v1/factors/') && method === 'DELETE')
+    return { status: 200, body: { id: path.split('/').pop() } };
   if (path.startsWith('/auth/v1/user') && method === 'GET')
     return { status: 200, body: authUser(user) };
   if (path.startsWith('/auth/v1/user') && method === 'PUT')
