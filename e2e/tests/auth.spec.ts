@@ -5,6 +5,7 @@ import {
   authError,
   expect,
   expectNoHorizontalScroll,
+  GOOD_CODE,
   mockSupabase,
   signInAs,
   test,
@@ -95,6 +96,8 @@ test.describe('login', () => {
     await page.getByLabel('Имейл').fill('maria@test.bg');
     await page.getByLabel('Парола', { exact: true }).fill('Parola123!');
     await page.getByRole('button', { name: 'Вход' }).click();
+    await page.getByLabel('Код от Google Authenticator').fill(GOOD_CODE);
+    await page.getByRole('button', { name: 'Потвърди' }).click();
     await expect(page).toHaveURL(/account\.html$/);
     await expect(page.getByRole('heading', { name: 'Работни дни' })).toBeVisible();
     await expect(page.getByText('maria@test.bg')).toBeVisible();
@@ -109,6 +112,8 @@ test.describe('login', () => {
     await page.getByLabel('Имейл').fill('maria@test.bg');
     await page.getByLabel('Парола', { exact: true }).fill('Parola123!');
     await page.getByRole('button', { name: 'Вход' }).click();
+    await page.getByLabel('Код от Google Authenticator').fill(GOOD_CODE);
+    await page.getByRole('button', { name: 'Потвърди' }).click();
     await expect(page).toHaveURL(/\/account\.html$/);
   });
 });

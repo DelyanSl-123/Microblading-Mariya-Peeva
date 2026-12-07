@@ -25,6 +25,21 @@ const BY_CODE: Record<string, string> = {
   session_not_found: 'Сесията ти е изтекла. Влез отново.',
   session_expired: 'Сесията ти е изтекла. Влез отново.',
   otp_expired: 'Линкът е изтекъл или вече е използван. Поискай нов.',
+  // Two-factor sign-in (Google Authenticator)
+  mfa_verification_failed:
+    'Грешен код. Въведи кода, който се вижда в момента в Google Authenticator.',
+  mfa_verification_rejected:
+    'Грешен код. Въведи кода, който се вижда в момента в Google Authenticator.',
+  mfa_challenge_expired: 'Кодът изтече. Въведи новия код от приложението.',
+  mfa_factor_not_found: 'Двуфакторният вход не е намерен. Влез отново.',
+  insufficient_aal: 'Нужен е код от Google Authenticator. Влез отново.',
+  mfa_totp_enroll_not_enabled:
+    'Двуфакторният вход е изключен в Supabase. Включи TOTP (Authentication → Multi-Factor).',
+  mfa_totp_verify_not_enabled:
+    'Двуфакторният вход е изключен в Supabase. Включи TOTP (Authentication → Multi-Factor).',
+  too_many_enrolled_mfa_factors:
+    'Има твърде много настроени устройства. Премахни старите в Supabase и опитай отново.',
+  mfa_factor_name_conflict: 'Опитай отново след няколко секунди.',
   // PostgREST / Postgres
   '23514': 'Някое от полетата не е във валиден формат.',
   '42501': 'Нямаш права за това действие.',

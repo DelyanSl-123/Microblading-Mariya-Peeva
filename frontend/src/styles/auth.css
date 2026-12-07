@@ -1030,3 +1030,154 @@
     flex-basis: 100%;
   }
 }
+
+/* ================= Two-factor sign-in (Google Authenticator) ================= */
+.input--code {
+  max-width: 220px;
+  font-size: 1.375rem;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
+.auth__textbtn {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.mfa-host {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+}
+.mfa-host[hidden] {
+  display: none;
+}
+.mfa-steps {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: mfa;
+}
+.mfa-steps > li {
+  position: relative;
+  padding-left: 44px;
+  color: var(--muted);
+  line-height: 1.6;
+  counter-increment: mfa;
+}
+.mfa-steps > li strong {
+  color: var(--ink);
+}
+.mfa-steps > li::before {
+  content: counter(mfa);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bg-tint);
+  color: var(--accent-text);
+  font-family: var(--font-serif);
+  font-weight: 700;
+}
+/* The QR code stays dark on white in both themes, so every phone camera can read it. */
+.mfa-qr {
+  display: grid;
+  place-items: center;
+  width: 216px;
+  height: 216px;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: #fff;
+}
+.mfa-qr img {
+  display: block;
+  width: 184px;
+  height: 184px;
+}
+.mfa-qr img[hidden] {
+  display: none;
+}
+.mfa-secret-label {
+  margin-top: 12px;
+  font-size: 0.9375rem;
+}
+.mfa-secret {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 6px;
+}
+.mfa-secret code {
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--bg-tint);
+  color: var(--ink);
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}
+.mfa-form {
+  margin-top: 0;
+}
+.mfa-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mfa-form__actions .btn {
+  margin-top: 0;
+}
+.mfa-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  padding: 8px 16px 8px 10px;
+  border-radius: var(--r-pill);
+  background: #e3f4e8;
+  color: #1d5b31;
+  font-weight: 600;
+}
+.mfa-status[hidden],
+.mfa-done[hidden] {
+  display: none;
+}
+.mfa-status__icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #2f7d48
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center / 14px no-repeat;
+}
+:root[data-theme='dark'] .mfa-status {
+  background: #1d3a26;
+  color: #c3ecd0;
+}
+.panel .mfa-done:focus {
+  outline: none;
+}
+@media (max-width: 599px) {
+  .mfa-form__actions .btn {
+    flex: 1 1 100%;
+  }
+  .mfa-steps > li {
+    padding-left: 40px;
+  }
+}

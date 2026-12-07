@@ -9,7 +9,7 @@ select public.set_user_role('maria@test.bg', 'admin');
 
 create function pg_temp.login(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims',
-    json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+    json_build_object('sub', uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
 $$;
 

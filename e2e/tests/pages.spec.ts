@@ -81,8 +81,11 @@ test.describe('Admin pages on GitHub Pages (Supabase not configured in this buil
     await page.goto('./');
     await expect(page.locator('a[href*="login.html"], [data-account-link]')).toHaveCount(0);
     await page.goto('./login.html');
-    await expect(page.locator('[data-form-status]')).toHaveText(/не е активиран/);
-    await expect(page.locator('form [type="submit"]')).toBeDisabled();
+    // The login form (the code step of two-factor sign-in stays hidden).
+    const login = page.locator('form[data-auth-form="login"]');
+    await expect(login.locator('[data-form-status]')).toHaveText(/не е активиран/);
+    await expect(login.locator('[type="submit"]')).toBeDisabled();
+    await expect(page.locator('[data-view="mfa"]')).toBeHidden();
     await page.goto('./account.html');
     await expect(page.locator('[data-view="signed-out"]')).toBeVisible();
   });
