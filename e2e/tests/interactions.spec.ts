@@ -180,9 +180,9 @@ test.describe('Mobile only', () => {
     await toggle.click();
     await page
       .getByRole('navigation', { name: 'Основна навигация' })
-      .getByRole('link', { name: 'За мен' })
+      .getByRole('link', { name: 'Контакти' })
       .click();
-    await expect(page).toHaveURL(/#about$/);
+    await expect(page).toHaveURL(/#contact$/);
     await expect(page.getByRole('navigation', { name: 'Основна навигация' })).toBeHidden();
     // "Процедури" in the menu opens their own page
     await toggle.click();
@@ -220,6 +220,25 @@ test.describe('Mobile only', () => {
       // Toggle button still closes it
       await page.getByRole('button', { name: 'Затвори менюто' }).click();
       await expect(nav).toBeHidden();
+    }
+  });
+
+  test('hamburger menu leaves out "Реални резултати" and "За мен" on every page', async ({
+    page,
+  }) => {
+    for (const path of ['/', '/services.html', '/prices.html']) {
+      await page.goto(path);
+      await page.getByRole('button', { name: 'Отвори менюто' }).click();
+      const nav = page.getByRole('navigation', { name: 'Основна навигация' });
+      await expect(nav.getByRole('link', { name: 'Реални резултати' })).toBeHidden();
+      await expect(nav.getByRole('link', { name: 'За мен' })).toBeHidden();
+      await expect(nav.getByRole('link', { name: 'Процедури' })).toBeVisible();
+      await expect(nav.getByRole('link', { name: 'Контакти' })).toBeVisible();
+      // the sections themselves stay on the home page
+      if (path === '/') {
+        await expect(page.locator('#results')).toHaveCount(1);
+        await expect(page.locator('#about')).toHaveCount(1);
+      }
     }
   });
 
