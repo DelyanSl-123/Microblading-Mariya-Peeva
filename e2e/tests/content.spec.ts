@@ -44,8 +44,9 @@ test.describe('home page shows the admin content', () => {
     await expect(page.locator('#results .ba-photo')).toHaveCount(9);
     await expect(page.locator('[data-carousel-count]').first()).toHaveText('1 / 9');
     await expect(page.locator('#faq .faq-item')).toHaveCount(6);
-    await expect(page.locator('#prices tbody')).toHaveCount(3);
     expect(await faqSchema(page)).toContain('Боли ли процедурата?');
+    await page.goto('/services.html');
+    await expect(page.locator('[data-panel] tbody')).toHaveCount(3);
   });
 
   test('the latest photos, prices, texts and questions replace the built ones', async ({
@@ -54,7 +55,6 @@ test.describe('home page shows the admin content', () => {
     const c = demoContent();
     c.about.intro = 'Първи абзац.\n\nВтори абзац <b>без HTML</b>.';
     c.faq.push({ question: 'Нов въпрос от админа?', answer: 'Нов отговор.' });
-    c.prices[1]!.items[0]!.price = '65 €';
     await routeContent(page, c);
     await page.goto('/');
 
@@ -66,9 +66,6 @@ test.describe('home page shows the admin content', () => {
       `${SUPABASE_URL}/storage/v1/object/public/site-photos/${DEMO_UPLOAD}-800.jpg`,
     );
     await expect(photos.nth(2).locator('img')).toHaveAttribute('alt', 'Качена снимка');
-
-    await expect(page.locator('#prices tbody')).toHaveCount(2);
-    await expect(page.locator('#prices')).toContainText('65 €');
 
     const about = page.locator('#about');
     await expect(about.locator('.about__quote')).toHaveText(c.about.quote);
@@ -98,6 +95,25 @@ test.describe('home page shows the admin content', () => {
     await expect(page.locator('#faq')).toBeHidden();
     expect(await faqSchema(page)).toBeUndefined();
     await expect(page.locator('#about .credentials')).toBeVisible();
+  });
+});
+
+test.describe('procedures page shows the admin price list', () => {
+  test('the latest prices replace the built ones, each group under its tab', async ({ page }) => {
+    const c = demoContent();
+    c.prices[1]!.items[0]!.price = '65 €';
+    await routeContent(page, c);
+    await page.goto('/services.html#lashes');
+    const lashes = page.locator('#panel-lashes');
+    await expect(lashes).toBeVisible();
+    await expect(lashes).toContainText('65 €');
+    await expect(page.locator('#panel-brows')).toBeHidden();
+    // a category without groups says so instead of showing an empty table
+    await page.getByRole('tab', { name: 'Премахване на стар пигмент' }).click();
+    await expect(page.locator('#panel-removal')).toHaveText(
+      /Скоро ще добавим процедури в тази категория\./,
+    );
+    await expect(page.locator('#panel-removal table')).toHaveCount(0);
   });
 });
 
@@ -158,6 +174,12 @@ test.describe('admin page: content', () => {
       .nth(2)
       .fill('Оформяне на вежди');
     await form.getByRole('textbox', { name: 'Цена', exact: true }).nth(2).fill('12 €');
+    // the group's tab on the procedures page
+    const category = form.getByRole('combobox', { name: 'Категория', exact: true });
+    await expect(category).toHaveCount(2);
+    await expect(category.first()).toHaveValue('brows');
+    await expect(category.nth(1)).toHaveValue('lashes');
+    await category.first().selectOption({ label: 'Премахване на стар пигмент' });
     await form.getByRole('button', { name: 'Изтрий: група 2' }).click();
     await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
     await expect(form.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
@@ -166,6 +188,7 @@ test.describe('admin page: content', () => {
       p_groups: [
         {
           title: 'Перманентен грим',
+          category: 'removal',
           items: [
             { name: 'PhiBrows микроблейдинг', price: '249 €' },
             { name: 'Ретуш', price: '85 €' },

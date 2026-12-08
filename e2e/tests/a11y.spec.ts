@@ -20,6 +20,26 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
+for (const theme of ['light', 'dark'] as const) {
+  test(`procedures page: no WCAG 2.1 AA violations (${theme} theme)`, async ({ page }) => {
+    // no colour transitions, so axe never measures a tab halfway through its change
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await page.goto('/services.html');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    for (const tab of ['Вежди', 'Мигли', 'Премахване на стар пигмент']) {
+      await page.getByRole('tab', { name: tab }).click();
+      await page.mouse.move(0, 0); // no hover colours either
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      const summary = results.violations.map(
+        (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+      );
+      expect(summary).toEqual([]);
+    }
+  });
+}
+
 test('keyboard users can skip to content and see focus', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Tab');

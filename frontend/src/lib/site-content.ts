@@ -34,8 +34,28 @@ export interface PriceItem {
   name: string;
   price: string;
 }
+/** Tabs of the procedures page (services.html); every price group belongs to one. */
+export const PRICE_CATEGORIES = [
+  { key: 'brows', label: 'Вежди' },
+  { key: 'lashes', label: 'Мигли' },
+  { key: 'removal', label: 'Премахване на стар пигмент' },
+] as const;
+export type PriceCategory = (typeof PRICE_CATEGORIES)[number]['key'];
+export const PRICE_CATEGORY_KEYS: PriceCategory[] = PRICE_CATEGORIES.map((c) => c.key);
+export const isPriceCategory = (v: unknown): v is PriceCategory =>
+  (PRICE_CATEGORY_KEYS as unknown[]).includes(v);
+
+/** Category of a group saved before categories existed – the migration uses the same rule. */
+export function guessCategory(title: string): PriceCategory {
+  const t = title.toLowerCase();
+  if (/мигл|lash/.test(t)) return 'lashes';
+  if (/премахв|removal/.test(t)) return 'removal';
+  return 'brows';
+}
+
 export interface PriceGroup {
   title: string;
+  category: PriceCategory;
   items: PriceItem[];
 }
 export interface AboutPoint {
@@ -59,7 +79,7 @@ export interface HeroContent {
   line2: string;
   /** Text of the main button (to "Запази час"). */
   ctaMain: string;
-  /** Text of the second button (to the procedures). */
+  /** Text of the second button (to the procedures page). */
   ctaAlt: string;
   /** Text under the number of years, e.g. "години опит". */
   yearsLabel: string;
@@ -95,7 +115,6 @@ export const SECTIONS = [
   { key: 'results', label: 'Реални резултати (снимки)' },
   { key: 'reviews', label: 'Отзиви от Google' },
   { key: 'marquee', label: 'Лента с процедурите' },
-  { key: 'services', label: 'Услуги и ценоразпис' },
   { key: 'about', label: 'Коя съм аз' },
   { key: 'faq', label: 'Често задавани въпроси' },
   { key: 'booking', label: 'Кога работя и контакти' },
@@ -118,7 +137,6 @@ export type SectionTitles = Partial<Record<TitledSection, string>>;
 export const DEFAULT_TITLES: Record<TitledSection, string> = {
   results: 'Реални резултати',
   reviews: 'Какво казват хората',
-  services: 'Процедури, създадени само за теб',
   about: 'Коя съм аз и защо да ми се довериш',
   faq: 'Често задавани въпроси',
   booking: 'Готова ли си за новото си аз?',
@@ -134,7 +152,6 @@ export const DEFAULT_PHONE_TITLES: Partial<Record<TitledSection, string>> = {
 const DEFAULT_TITLE_HTML: Record<TitledSection, string> = {
   results: 'Реални <em>резултати</em>',
   reviews: 'Какво казват <em>хората</em>',
-  services: 'Процедури<span class="hide-sm">, създадени</span> <em>само за теб</em>',
   about:
     '<span class="hide-sm">Коя съм аз и защо <em>да ми се довериш</em></span>' +
     '<span class="show-sm">Експертът зад <em>естествените вежди</em></span>',
@@ -222,6 +239,7 @@ export const DEFAULT_CONTENT: SiteContent = {
   prices: [
     {
       title: 'Перманентен грим',
+      category: 'brows',
       items: [
         { name: 'PhiBrows микроблейдинг', price: '249 €' },
         { name: 'Микропигментация косъм по косъм', price: '279 €' },
@@ -234,6 +252,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     },
     {
       title: 'Процедури за мигли',
+      category: 'lashes',
       items: [
         { name: 'Ламиниране + боядисване', price: '59 €' },
         { name: 'Кератинова терапия Lash Filler', price: '15 €' },
@@ -242,6 +261,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     },
     {
       title: 'Nano Removal',
+      category: 'removal',
       items: [
         { name: 'Вежди, устни, очна линия', price: '89 €' },
         { name: 'Татуировка до 10 см', price: '89 €' },
@@ -350,7 +370,9 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
       const price = str(it.price, LIMITS.price);
       return name && price ? [{ name, price }] : [];
     });
-    return title && items.length ? [{ title, items }] : [];
+    if (!title || !items.length) return [];
+    const category = isPriceCategory(o.category) ? o.category : guessCategory(title);
+    return [{ title, category, items }];
   });
   const a = rec(r.about);
   const about: AboutContent = {
@@ -495,10 +517,10 @@ export function shownPhotoCount(photos: SitePhoto[], urls: PhotoUrls): number {
   return photos.filter((p) => photoPicture(p, urls)).length;
 }
 
-/** The inside of the price table: caption, header and one <tbody> per group. */
-export function renderPrices(groups: PriceGroup[]): string {
+/** The inside of a price table: caption, header and one <tbody> per group. */
+export function renderPrices(groups: PriceGroup[], caption = 'Цени на процедурите'): string {
   const head =
-    `<caption class="visually-hidden">Цени на процедурите в евро, с включено ДДС</caption>` +
+    `<caption class="visually-hidden">${escapeHtml(caption)} в евро, с включено ДДС</caption>` +
     `<thead class="visually-hidden"><tr><th scope="col">Процедура</th><th scope="col">Цена</th></tr></thead>`;
   const body = groups
     .map(
@@ -514,6 +536,27 @@ export function renderPrices(groups: PriceGroup[]): string {
     )
     .join('');
   return head + body;
+}
+
+/** Address of the procedures page, relative so it works under any base path. */
+export const PROCEDURES_PAGE = 'services.html';
+
+/**
+ * The tab panels of the procedures page: one per category, with the price groups of that
+ * category (in the admin's order) or a short note when it has none yet. The tabs themselves
+ * are in services.html; modules/procedure-tabs.ts shows one panel at a time.
+ */
+export function renderProcedures(groups: PriceGroup[]): string {
+  return PRICE_CATEGORIES.map(({ key, label }) => {
+    const own = groups.filter((g) => g.category === key);
+    const body = own.length
+      ? `<table class="pricelist__table procedures__table">${renderPrices(own, `${label}: цени`)}</table>`
+      : `<p class="procedures__empty">Скоро ще добавим процедури в тази категория.</p>`;
+    return (
+      `<section class="procedures__panel" id="panel-${key}" role="tabpanel" aria-labelledby="tab-${key}" tabindex="0" data-panel="${key}">` +
+      `<h2 class="procedures__panel-title">${escapeHtml(label)}</h2>${body}</section>`
+    );
+  }).join('');
 }
 
 /**
@@ -549,7 +592,7 @@ export function renderHero(
     actions:
       `<div class="hero__actions" data-hero-actions data-block="actions">` +
       `<a class="btn hero__btn hero__btn--main" href="#booking">${escapeHtml(hero.ctaMain)}</a>` +
-      `<a class="btn hero__btn hero__btn--glass" href="#services">${escapeHtml(hero.ctaAlt)}</a>` +
+      `<a class="btn hero__btn hero__btn--glass" href="${PROCEDURES_PAGE}">${escapeHtml(hero.ctaAlt)}</a>` +
       `</div>`,
     facts:
       `<div class="hero__facts-wrap" data-block="facts">` +
@@ -598,7 +641,7 @@ export function renderRegion(region: ContentRegion, c: SiteContent, urls: PhotoU
     case 'photos':
       return renderPhotos(c.photos, urls);
     case 'prices':
-      return renderPrices(c.prices);
+      return renderProcedures(c.prices);
     case 'about':
       return renderAbout(c.about);
     case 'faq':
@@ -616,7 +659,7 @@ export function isRegionEmpty(region: ContentRegion, c: SiteContent, urls: Photo
     case 'photos':
       return shownPhotoCount(c.photos, urls) === 0;
     case 'prices':
-      return c.prices.length === 0;
+      return false; // the procedures page always shows its tabs
     case 'about':
       return false;
     case 'faq':

@@ -147,8 +147,7 @@
         <nav class="site-nav" id="site-nav" aria-label="Основна навигация" data-nav>
           <ul class="site-nav__list">
             <li><a href="#results">Реални резултати</a></li>
-            <li><a href="#services">Услуги</a></li>
-            <li><a href="#prices">Цени</a></li>
+            <li><a href="%BASE_URL%services.html">Процедури</a></li>
             <li><a href="#about">За мен</a></li>
             <li class="site-nav__more"><a href="#faq">Често задавани въпроси</a></li>
             <li><a href="#contact">Контакти</a></li>
@@ -429,170 +428,6 @@
       </div>
       <!-- /section:marquee -->
 
-      <!-- section:services -->
-      <!-- SERVICES -->
-      <section
-        class="section"
-        id="services"
-        aria-labelledby="services-title"
-        data-section="services"
-      >
-        <div class="container">
-          <div class="section-head section-head--center">
-            <div>
-              <h2
-                class="section-title section-title--narrow"
-                id="services-title"
-                data-section-title="services"
-              >
-                Процедури<span class="hide-sm">, създадени</span> <em>само за теб</em>
-              </h2>
-            </div>
-          </div>
-
-          <ul class="services-grid">
-            <li class="service-card">
-              <div class="service-card__photo">
-                <picture class="service-card__img">
-                  <source
-                    type="image/avif"
-                    srcset="
-                      /images/results/ba-06-400.avif 400w,
-                      /images/results/ba-06-800.avif 800w
-                    "
-                    sizes="(max-width: 767px) 96px, 400px"
-                  />
-                  <source
-                    type="image/webp"
-                    srcset="
-                      /images/results/ba-06-400.webp 400w,
-                      /images/results/ba-06-800.webp 800w
-                    "
-                    sizes="(max-width: 767px) 96px, 400px"
-                  />
-                  <img
-                    src="/images/results/ba-06-800.jpg"
-                    width="800"
-                    height="1000"
-                    alt="Вежди след микроблейдинг по метода PhiBrows"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-                <span class="tag">Вежди</span>
-              </div>
-              <div class="service-card__body">
-                <h3 class="service-card__title">Микроблейдинг на вежди</h3>
-                <p class="service-card__text">
-                  Ръчно изрисувани косъмчета по метода PhiBrows за естествен, плътен ефект.
-                </p>
-                <p class="service-card__meta">
-                  <span class="service-card__time"
-                    ><span aria-hidden="true">⏱&#xFE0E;</span> 2,5 ч.</span
-                  >
-                  <span class="service-card__price">249 €</span>
-                </p>
-              </div>
-            </li>
-            <li class="service-card">
-              <div class="service-card__photo">
-                <picture class="service-card__img">
-                  <source
-                    type="image/avif"
-                    srcset="/images/brows-before-480.avif 480w, /images/brows-before-960.avif 960w"
-                    sizes="(max-width: 767px) 96px, 400px"
-                  />
-                  <source
-                    type="image/webp"
-                    srcset="/images/brows-before-480.webp 480w, /images/brows-before-960.webp 960w"
-                    sizes="(max-width: 767px) 96px, 400px"
-                  />
-                  <img
-                    src="/images/brows-before-960.jpg"
-                    width="960"
-                    height="1200"
-                    alt="Око с извити, подчертани мигли отблизо"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-                <span class="tag">Мигли</span>
-              </div>
-              <div class="service-card__body">
-                <h3 class="service-card__title">Ламиниране на мигли</h3>
-                <p class="service-card__text">
-                  Повдигнати, извити и подхранени мигли без удължаване – до 6–8 седмици.
-                </p>
-                <p class="service-card__meta">
-                  <span class="service-card__time"
-                    ><span aria-hidden="true">⏱&#xFE0E;</span> 1 ч.</span
-                  >
-                  <span class="service-card__price">59 €</span>
-                </p>
-              </div>
-            </li>
-            <li class="service-card service-card--soon">
-              <div class="service-card__photo">
-                <picture class="service-card__img">
-                  <source
-                    type="image/avif"
-                    srcset="/images/brows-after-480.avif 480w, /images/brows-after-960.avif 960w"
-                    sizes="(max-width: 767px) 96px, 400px"
-                  />
-                  <source
-                    type="image/webp"
-                    srcset="/images/brows-after-480.webp 480w, /images/brows-after-960.webp 960w"
-                    sizes="(max-width: 767px) 96px, 400px"
-                  />
-                  <img
-                    src="/images/brows-after-960.jpg"
-                    width="960"
-                    height="1200"
-                    alt="Оформени, сресани нагоре вежди отблизо"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-                <span class="tag">Скоро</span>
-              </div>
-              <div class="service-card__body">
-                <h3 class="service-card__title">Ламиниране на вежди</h3>
-                <p class="service-card__text">
-                  Сресани и фиксирани косъмчета за по-плътни, подредени вежди.
-                </p>
-                <p class="service-card__meta">
-                  <span class="service-card__soon">Очаквай скоро</span>
-                </p>
-              </div>
-            </li>
-          </ul>
-
-          <button
-            class="btn btn--outline btn--block pricelist-toggle"
-            type="button"
-            aria-expanded="false"
-            aria-controls="prices"
-            data-pricelist-toggle
-          >
-            Пълен ценоразпис
-          </button>
-
-          <div class="pricelist" id="prices" data-pricelist data-content-section="prices">
-            <div class="pricelist__intro">
-              <h3 class="pricelist__title">Ценоразпис</h3>
-              <a class="btn btn--pink" href="#booking">Запази час</a>
-            </div>
-            <div class="pricelist__body">
-              <table class="pricelist__table" data-content="prices">
-                <!-- content:prices --><!-- /content:prices -->
-              </table>
-              <p class="pricelist__vat">Всички цени са с включено ДДС.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-      <!-- /section:services -->
-
       <!-- section:about -->
       <!-- ABOUT -->
       <section class="section" id="about" aria-labelledby="about-title" data-section="about">
@@ -791,8 +626,7 @@
           </a>
           <nav class="site-footer__nav" aria-label="Долна навигация">
             <a href="#results">Реални резултати</a>
-            <a href="#services">Услуги</a>
-            <a href="#prices">Цени</a>
+            <a href="%BASE_URL%services.html">Процедури</a>
             <a href="#about">За мен</a>
             <a href="#contact">Контакти</a>
           </nav>

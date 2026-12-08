@@ -180,34 +180,18 @@ test.describe('Mobile only', () => {
     await toggle.click();
     await page
       .getByRole('navigation', { name: 'Основна навигация' })
-      .getByRole('link', { name: 'Цени' })
+      .getByRole('link', { name: 'За мен' })
       .click();
-    await expect(page).toHaveURL(/#prices$/);
+    await expect(page).toHaveURL(/#about$/);
     await expect(page.getByRole('navigation', { name: 'Основна навигация' })).toBeHidden();
-  });
-
-  test('price list is collapsed behind "Пълен ценоразпис"', async ({ page }) => {
-    await page.goto('/');
-    const table = page.locator('#prices table');
-    await expect(table).toBeHidden();
-    await page.getByRole('button', { name: 'Пълен ценоразпис' }).click();
-    await expect(table).toBeVisible();
-    // the studio's real price list, in three groups, prices with VAT
-    await expect(table.locator('.pricelist__group th')).toHaveText([
-      'Перманентен грим',
-      'Процедури за мигли',
-      'Nano Removal',
-    ]);
-    await expect(table.locator('tbody tr:not(.pricelist__group)')).toHaveCount(14);
-    await expect(table.getByRole('row', { name: /PhiBrows микроблейдинг/ })).toContainText('249 €');
-    await expect(table.getByRole('row', { name: /Ламиниране \+ боядисване/ })).toContainText(
-      '59 €',
-    );
-    await expect(table.getByRole('row', { name: /Татуировка от 10 до 20 см/ })).toContainText(
-      '89–139 €',
-    );
-    await expect(page.locator('#prices')).toContainText('Всички цени са с включено ДДС.');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    // "Процедури" in the menu opens their own page
+    await toggle.click();
+    await page
+      .getByRole('navigation', { name: 'Основна навигация' })
+      .getByRole('link', { name: 'Процедури' })
+      .click();
+    await expect(page).toHaveURL(/\/services\.html$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Процедури' })).toBeVisible();
   });
 
   test('sticky bar invites to call and hides over the work-day calendar', async ({ page }) => {

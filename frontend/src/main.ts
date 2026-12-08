@@ -27,7 +27,6 @@ import { initBaCarousel } from './modules/ba-carousel.ts';
 import { initSiteContent } from './modules/site-content.ts';
 import { initAdminLink } from './modules/admin-link.ts';
 import { initReviewDates, initReviewMore } from './modules/review-dates.ts';
-import { initPricelist } from './modules/pricelist.ts';
 import { initWorkCalendar } from './modules/work-calendar.ts';
 import { initStickyCta } from './modules/sticky.ts';
 import { initFitTitle } from './modules/fit-title.ts';
@@ -47,7 +46,6 @@ document.addEventListener('content:change', (e) => {
   initReviewDates();
   initReviewMore();
 });
-initPricelist();
 void initWorkCalendar();
 initStickyCta();
 initExperience();

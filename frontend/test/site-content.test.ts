@@ -22,6 +22,8 @@ import {
   renderFaq,
   renderPhotos,
   renderPrices,
+  renderProcedures,
+  guessCategory,
   type SiteContent,
 } from '../src/lib/site-content';
 
@@ -45,9 +47,12 @@ describe('escaping', () => {
   it('never lets a FAQ, price or about text become markup', () => {
     const evil = '<script>alert(1)</script>';
     expect(renderFaq([{ question: evil, answer: evil }])).not.toContain('<script>');
-    expect(renderPrices([{ title: evil, items: [{ name: evil, price: evil }] }])).not.toContain(
-      '<script>',
-    );
+    expect(
+      renderPrices([{ title: evil, category: 'brows', items: [{ name: evil, price: evil }] }]),
+    ).not.toContain('<script>');
+    expect(
+      renderProcedures([{ title: evil, category: 'lashes', items: [{ name: evil, price: evil }] }]),
+    ).not.toContain('<script>');
     expect(
       renderAbout({ quote: evil, intro: evil, points: [{ title: evil, text: evil }] }),
     ).not.toContain('<script>');
@@ -110,6 +115,37 @@ describe('rendering', () => {
       ),
     ).toBe(true);
   });
+  it('puts every price group in the tab of its category', () => {
+    const html = renderProcedures(DEFAULT_CONTENT.prices);
+    const panels = [...html.matchAll(/<section[^>]*data-panel="([a-z]+)"[\s\S]*?<\/section>/g)];
+    expect(panels.map((m) => m[1])).toEqual(['brows', 'lashes', 'removal']);
+    expect(panels[0]![0]).toContain('PhiBrows микроблейдинг');
+    expect(panels[0]![0]).not.toContain('Lash Filler');
+    expect(panels[1]![0]).toContain('Lash Filler + боядисване');
+    expect(panels[2]![0]).toContain('SOS премахване');
+    expect(html).toContain('aria-labelledby="tab-lashes"');
+    // a category without groups still has its panel, with a note
+    const only = renderProcedures([DEFAULT_CONTENT.prices[0]!]);
+    expect(only.match(/procedures__empty/g)).toHaveLength(2);
+    expect(isRegionEmpty('prices', { ...DEFAULT_CONTENT, prices: [] }, urls)).toBe(false);
+  });
+  it('gives groups saved before categories existed a category from their title', () => {
+    expect(guessCategory('Процедури за мигли')).toBe('lashes');
+    expect(guessCategory('LASH')).toBe('lashes');
+    expect(guessCategory('Премахване на пигмент')).toBe('removal');
+    expect(guessCategory('Nano Removal')).toBe('removal');
+    expect(guessCategory('Перманентен грим')).toBe('brows');
+    const c = parseSiteContent({
+      photos: [],
+      faq: [],
+      prices: [
+        { title: 'Процедури за мигли', items: [{ name: 'Х', price: '1 €' }] },
+        { title: 'Вежди', category: 'lips', items: [{ name: 'Х', price: '1 €' }] },
+        { title: 'Мигли', category: 'removal', items: [{ name: 'Х', price: '1 €' }] },
+      ],
+    })!;
+    expect(c.prices.map((g) => g.category)).toEqual(['lashes', 'brows', 'removal']);
+  });
   it('renders one tbody per price group', () => {
     const html = renderPrices(DEFAULT_CONTENT.prices);
     expect(html.match(/<tbody>/g)).toHaveLength(3);
@@ -139,15 +175,26 @@ describe('rendering', () => {
 
 describe('fillContentMarkers', () => {
   const page = readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf8');
+  const servicesPage = readFileSync(resolve(import.meta.dirname, '../services.html'), 'utf8');
   it('fills every region of the home page and stamps its signature', () => {
     const html = fillContentMarkers(page, DEFAULT_CONTENT, urls);
-    for (const r of ['photos', 'prices', 'about', 'faq'] as const)
+    for (const r of ['photos', 'about', 'faq'] as const)
       expect(html).toContain(
         `data-content="${r}" data-content-sig="${regionSignature(r, DEFAULT_CONTENT)}"`,
       );
     expect(html.match(/class="ba-photo"/g)).toHaveLength(9);
     expect(html).toContain('1 / 9');
     expect(html).not.toMatch(/data-content-section="\w+" hidden/);
+  });
+  it('fills the tab panels of the procedures page', () => {
+    const html = fillContentMarkers(servicesPage, DEFAULT_CONTENT, urls);
+    expect(html).toContain(
+      `data-content="prices" data-content-sig="${regionSignature('prices', DEFAULT_CONTENT)}"`,
+    );
+    expect(html.match(/role="tabpanel"/g)).toHaveLength(3);
+    for (const k of ['brows', 'lashes', 'removal'])
+      expect(html).toContain(`aria-controls="panel-${k}"`);
+    expect(html).toContain('Lash Filler + боядисване');
   });
   it('hides the sections of empty regions', () => {
     const html = fillContentMarkers(
@@ -157,7 +204,6 @@ describe('fillContentMarkers', () => {
     );
     expect(html).toContain('data-content-section="photos" hidden');
     expect(html).toContain('data-content-section="faq" hidden');
-    expect(html).toContain('data-content-section="prices" hidden');
   });
 });
 
@@ -272,14 +318,12 @@ describe('hero, sections, titles and reviews', () => {
   it('fills the titles: own ones formatted and marked, the rest the site default', () => {
     const html =
       '<h2 class="t" id="faq-title" data-section-title="faq">old</h2>' +
-      '<h2 class="t"\n id="services-title" data-section-title="services">\nold\n</h2>';
+      '<h2 class="t"\n id="results-title" data-section-title="results">\nold\n</h2>';
     const out = fillTitles(html, { faq: 'Въпроси [i]и[/i] "отговори"' });
     expect(out).toContain(
       '<h2 class="t" id="faq-title" data-section-title="faq" data-title="Въпроси [i]и[/i] &quot;отговори&quot;">Въпроси <em class="rt-i">и</em> &quot;отговори&quot;</h2>',
     );
-    expect(out).toContain(
-      'Процедури<span class="hide-sm">, създадени</span> <em>само за теб</em></h2>',
-    );
+    expect(out).toContain('Реални <em>резултати</em></h2>');
     expect(titleHtml('faq', {})).toBe('Често задавани <em>въпроси</em>');
   });
 

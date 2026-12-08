@@ -338,7 +338,7 @@ export function demoContent() {
       ctaAlt: 'Процедури',
       yearsLabel: 'години опит',
     },
-    sections: ['results', 'reviews', 'marquee', 'services', 'about', 'faq', 'booking'],
+    sections: ['results', 'reviews', 'marquee', 'about', 'faq', 'booking'],
     titles: {} as Record<string, string>,
     reviews: [
       { author: 'Ана Петрова', rating: 5, date: '2026-11-20', text: 'Прекрасни вежди!' },
@@ -352,12 +352,17 @@ export function demoContent() {
     prices: [
       {
         title: 'Перманентен грим',
+        category: 'brows',
         items: [
           { name: 'PhiBrows микроблейдинг', price: '249 €' },
           { name: 'Ретуш', price: '79 €' },
         ],
       },
-      { title: 'Процедури за мигли', items: [{ name: 'Ламиниране + боядисване', price: '59 €' }] },
+      {
+        title: 'Процедури за мигли',
+        category: 'lashes',
+        items: [{ name: 'Ламиниране + боядисване', price: '59 €' }],
+      },
     ],
     about: {
       quote: '„Естествената красота е най-хубава.“',

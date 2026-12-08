@@ -31,7 +31,7 @@ const sectionOrder = (page: Page) =>
     .locator('main [data-section]')
     .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.section));
 
-const DEFAULT_ORDER = ['results', 'reviews', 'marquee', 'services', 'about', 'faq', 'booking'];
+const DEFAULT_ORDER = ['results', 'reviews', 'marquee', 'about', 'faq', 'booking'];
 
 test.describe('home page shows the admin settings', () => {
   test('the built page has the default hero, order and titles', async ({ page }) => {
@@ -40,7 +40,7 @@ test.describe('home page shows the admin settings', () => {
       /Не за да бъдеш различна,\s*а за да бъдеш себе си!/,
     );
     expect(await sectionOrder(page)).toEqual(DEFAULT_ORDER);
-    await expect(page.locator('#services-title')).toHaveText(/Процедури.*само за теб/);
+    await expect(page.locator('#results-title')).toHaveText('Реални резултати');
     await expect(page.locator('#reviews .review')).toHaveCount(10);
   });
 
@@ -53,7 +53,7 @@ test.describe('home page shows the admin settings', () => {
       ctaAlt: 'Услуги',
       yearsLabel: 'години с вас',
     };
-    c.sections = ['about', 'faq', 'results', 'reviews', 'marquee', 'services', 'booking'];
+    c.sections = ['about', 'faq', 'results', 'reviews', 'marquee', 'booking'];
     c.titles = { faq: 'Въпроси [i]и отговори[/i]', reviews: 'Мнения' };
     c.faq[0]!.answer = 'Почти [b]не[/b] боли.';
     await routeContent(page, c);
@@ -179,7 +179,7 @@ test.describe('admin page: home page, sections and reviews', () => {
     await page.goto('/account.html#home');
     const form = page.locator('form[data-content-editor="sections"]');
     const items = form.locator('.sort-item');
-    await expect(items).toHaveCount(7);
+    await expect(items).toHaveCount(6);
 
     // drag "Отзиви от Google" (2nd) above the first one with the pointer
     const handle = form.getByRole('button', { name: 'Плъзни, за да преместиш: Отзиви от Google' });
@@ -195,7 +195,7 @@ test.describe('admin page: home page, sections and reviews', () => {
       form.getByRole('button', { name: 'Плъзни, за да преместиш: Отзиви от Google' }),
     ).toBeFocused();
     await expect(page.locator('[data-sort-announce]')).toHaveText(
-      'Отзиви от Google – място 1 от 7.',
+      'Отзиви от Google – място 1 от 6.',
     );
 
     // arrow buttons and the keyboard on the handle
@@ -205,7 +205,7 @@ test.describe('admin page: home page, sections and reviews', () => {
       .press('ArrowDown');
     expect(
       await items.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key)),
-    ).toEqual(['reviews', 'results', 'services', 'marquee', 'faq', 'about', 'booking']);
+    ).toEqual(['reviews', 'results', 'faq', 'marquee', 'about', 'booking']);
 
     await form
       .getByRole('textbox', { name: 'Заглавие: Често задавани въпроси', exact: true })
@@ -216,21 +216,12 @@ test.describe('admin page: home page, sections and reviews', () => {
       'Секциите са запазени. Сайтът вече ги показва в новия ред и с новите заглавия.',
     );
     const body = rpc(calls, 'admin_save_sections').at(-1)!.body!;
-    expect(body.p_sections).toEqual([
-      'reviews',
-      'results',
-      'services',
-      'marquee',
-      'faq',
-      'about',
-      'booking',
-    ]);
+    expect(body.p_sections).toEqual(['reviews', 'results', 'faq', 'marquee', 'about', 'booking']);
     // unchanged titles are not stored, so the page keeps its own
     expect(body.p_titles).toEqual({
       about: '',
       results: '',
       reviews: '',
-      services: '',
       faq: 'Въпроси и отговори',
       booking: '',
     });

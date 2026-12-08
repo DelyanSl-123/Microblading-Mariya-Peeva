@@ -10,6 +10,7 @@ import {
   DEFAULT_PHONE_TITLES,
   DEFAULT_TITLES,
   LIMITS,
+  PRICE_CATEGORIES,
   hasTitle,
   sectionLabel,
   type AboutContent,
@@ -552,6 +553,28 @@ function dateField(
 
 // ------------------------------------------------------------------------------ price list
 
+/** Which tab of the procedures page the group is shown under. */
+function categoryField(
+  gi: number,
+  value: PriceGroup['category'],
+  onChange: (v: PriceGroup['category']) => void,
+): HTMLElement {
+  const id = `price-cat-${gi}`;
+  const select = el(
+    'select',
+    { id, class: 'input', 'data-field': `groups.${gi}.category` },
+    ...PRICE_CATEGORIES.map((c) => el('option', { value: c.key, text: c.label })),
+  );
+  select.value = value;
+  select.addEventListener('change', () => onChange(select.value as PriceGroup['category']));
+  return el(
+    'div',
+    { class: 'field edit-group__category' },
+    el('label', { class: 'field__label', for: id, text: 'Категория' }),
+    select,
+  );
+}
+
 const pricesSpec: EditorSpec<PriceGroup[]> = {
   from: (c) => clone(c.prices),
   saveLabel: 'Запази ценоразписа',
@@ -583,6 +606,7 @@ const pricesSpec: EditorSpec<PriceGroup[]> = {
             className: 'edit-group__title',
             onInput: (v) => api.edit((s) => (s[gi]!.title = v)),
           }),
+          categoryField(gi, g.category, (v) => api.edit((s) => (s[gi]!.category = v))),
           rowTools({ list: groups, set: setGroups }, gi, `група ${gi + 1}`, 'groups'),
         ),
         el(
@@ -639,7 +663,7 @@ const pricesSpec: EditorSpec<PriceGroup[]> = {
         'groups.add',
         () =>
           setGroups(
-            [...groups, { title: '', items: [{ name: '', price: '' }] }],
+            [...groups, { title: '', category: 'brows', items: [{ name: '', price: '' }] }],
             `groups.${groups.length}.title`,
           ),
         groups.length >= LIMITS.priceGroups,

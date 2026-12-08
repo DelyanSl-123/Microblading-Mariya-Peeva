@@ -204,6 +204,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           main: resolve(import.meta.dirname, 'index.html'),
+          services: resolve(import.meta.dirname, 'services.html'),
           privacy: resolve(import.meta.dirname, 'privacy.html'),
           terms: resolve(import.meta.dirname, 'terms.html'),
           cookies: resolve(import.meta.dirname, 'cookies.html'),

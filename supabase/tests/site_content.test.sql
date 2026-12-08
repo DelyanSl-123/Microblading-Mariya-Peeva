@@ -112,7 +112,7 @@ select lives_ok($$select public.admin_save_prices(
                                  {"name": "Ретуш", "price": "от 80 €"}]}]')$$,
   'admin saves a new price list');
 select is(public.site_content() -> 'prices',
-  '[{"title": "Вежди", "items": [{"name": "Микроблейдинг", "price": "260 €"},
+  '[{"title": "Вежди", "category": "brows", "items": [{"name": "Микроблейдинг", "price": "260 €"},
                                 {"name": "Ретуш", "price": "от 80 €"}]}]'::jsonb,
   'the new price list replaces the old one');
 select throws_ok($$select public.admin_save_prices('[{"title": "Празна", "items": []}]')$$,

@@ -18,11 +18,11 @@ select ok(not (public.site_content() -> 'sections' ? 'process'),
 
 select pg_temp.login('33333333-3333-3333-3333-333333333333');
 select throws_ok($$select public.admin_save_sections(
-  array['results', 'reviews', 'marquee', 'services', 'about', 'process', 'faq', 'booking'], '{}')$$,
+  array['results', 'reviews', 'marquee', 'about', 'process', 'faq', 'booking'], '{}')$$,
   '22023', 'invalid_input', 'an order with the old section is refused');
 select lives_ok($$select public.admin_save_sections(
-  array['faq', 'results', 'reviews', 'marquee', 'services', 'about', 'booking'], '{}')$$,
-  'the seven sections can be saved');
+  array['faq', 'results', 'reviews', 'marquee', 'about', 'booking'], '{}')$$,
+  'the six sections can be saved');
 reset role;
 
 select * from finish();

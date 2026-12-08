@@ -31,8 +31,8 @@ describe('validation (mirrors the database)', () => {
   });
   it('prices: empty fields, empty groups and too long texts', () => {
     const e = validatePrices([
-      { title: ' ', items: [{ name: '', price: 'x'.repeat(LIMITS.price + 1) }] },
-      { title: 'Празна', items: [] },
+      { title: ' ', category: 'brows', items: [{ name: '', price: 'x'.repeat(LIMITS.price + 1) }] },
+      { title: 'Празна', category: 'brows', items: [] },
     ]);
     expect(e).toEqual({
       'groups.0.title': 'Попълни полето.',
@@ -43,7 +43,9 @@ describe('validation (mirrors the database)', () => {
   });
   it('prices: the boundary length is allowed', () => {
     expect(
-      validatePrices([{ title: 'Г', items: [{ name: 'Р', price: 'x'.repeat(LIMITS.price) }] }]),
+      validatePrices([
+        { title: 'Г', category: 'brows', items: [{ name: 'Р', price: 'x'.repeat(LIMITS.price) }] },
+      ]),
     ).toEqual({});
   });
   it('about: quote and text are optional, points need a title, at most 6', () => {
