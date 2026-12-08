@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { initProcedureTabs } from '../src/modules/procedure-tabs';
-import { DEFAULT_CONTENT, renderProcedures } from '../src/lib/site-content';
+import { DEFAULT_CONTENT, renderPriceTabs } from '../src/lib/site-content';
 
 const tabs = ['brows', 'lashes', 'removal']
   .map(
@@ -14,7 +14,7 @@ function setup(hash = '') {
   history.replaceState(null, '', `/services.html${hash}`);
   document.body.innerHTML =
     `<div role="tablist" data-tabs hidden>${tabs}</div>` +
-    `<div data-content="prices">${renderProcedures(DEFAULT_CONTENT.prices)}</div>`;
+    `<div data-content="prices" data-tab-panels>${renderPriceTabs(DEFAULT_CONTENT.prices)}</div>`;
   initProcedureTabs(document);
 }
 const visible = () =>
@@ -68,7 +68,7 @@ describe('procedure tabs', () => {
   it('keeps the chosen tab when the panels are rendered again', () => {
     tab('lashes').click();
     const region = document.querySelector<HTMLElement>('[data-content="prices"]')!;
-    region.innerHTML = renderProcedures(DEFAULT_CONTENT.prices);
+    region.innerHTML = renderPriceTabs(DEFAULT_CONTENT.prices);
     region.dispatchEvent(new CustomEvent('content:change', { bubbles: true }));
     expect(visible()).toEqual(['lashes']);
   });

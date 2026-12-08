@@ -1,12 +1,12 @@
 /**
- * Procedures page: the tabs Вежди / Мигли / Премахване на стар пигмент show one panel at a time
+ * Procedures and price pages: the tabs Вежди / Мигли / Премахване на стар пигмент show one panel at a time
  * (WAI-ARIA tabs pattern: arrow keys, Home and End move between the tabs). The chosen tab is
  * kept in the address (#brows, #lashes, #removal), so it can be linked and survives a reload.
  * Without JavaScript the tab bar stays hidden and every panel is shown, one under the other.
  */
 export function initProcedureTabs(root: Document = document): void {
   const list = root.querySelector<HTMLElement>('[data-tabs]');
-  const panels = root.querySelector<HTMLElement>('[data-content="prices"]');
+  const panels = root.querySelector<HTMLElement>('[data-tab-panels]');
   if (!list || !panels) return;
   const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
   if (!tabs.length) return;

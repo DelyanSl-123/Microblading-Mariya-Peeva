@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Процедури и цени – вежди, мигли, премахване на пигмент | Mariya Peeva PMU Studio</title>
+    <title>Процедури – вежди, мигли, премахване на стар пигмент | Mariya Peeva PMU Studio</title>
     <meta
       name="description"
-      content="Цени на микроблейдинг PhiBrows, ламиниране на мигли и Nano Removal (премахване на стар пигмент) при Мария Пеева. Всички цени са с включено ДДС."
+      content="Микроблейдинг PhiBrows, ламиниране на мигли и Nano Removal (премахване на стар пигмент) при Мария Пеева – какво включва всяка процедура."
     />
     <meta name="author" content="Мария Пеева" />
     <meta name="robots" content="index, follow" />
@@ -22,11 +22,11 @@
     <meta property="og:site_name" content="Mariya Peeva PMU Studio" />
     <meta
       property="og:title"
-      content="Процедури и цени – вежди, мигли, премахване на пигмент | Mariya Peeva PMU Studio"
+      content="Процедури – вежди, мигли, премахване на стар пигмент | Mariya Peeva PMU Studio"
     />
     <meta
       property="og:description"
-      content="Цени на микроблейдинг PhiBrows, ламиниране на мигли и Nano Removal (премахване на стар пигмент) при Мария Пеева. Всички цени са с включено ДДС."
+      content="Микроблейдинг PhiBrows, ламиниране на мигли и Nano Removal (премахване на стар пигмент) при Мария Пеева – какво включва всяка процедура."
     />
     <meta property="og:url" content="%VITE_SITE_URL%/services.html" />
     <meta property="og:image" content="%VITE_SITE_URL%/images/og-image.jpg" />
@@ -48,6 +48,7 @@
           <ul class="site-nav__list">
             <li><a href="%BASE_URL%#results">Реални резултати</a></li>
             <li><a href="%BASE_URL%services.html" aria-current="page">Процедури</a></li>
+            <li><a href="%BASE_URL%prices.html">Цени</a></li>
             <li><a href="%BASE_URL%#about">За мен</a></li>
             <li class="site-nav__more"><a href="%BASE_URL%#faq">Често задавани въпроси</a></li>
             <li><a href="%BASE_URL%#contact">Контакти</a></li>
@@ -146,14 +147,15 @@
             </button>
           </div>
 
-          <!-- Panels: filled at build time from the price list (src/lib/site-content.ts,
-               renderProcedures); the admin edits it in the "Цени" tab. -->
-          <div class="procedures__panels" data-content="prices">
-            <!-- content:prices --><!-- /content:prices -->
+          <!-- Panels: only the information about each procedure (name and the admin's text, no
+               prices), filled at build time (src/lib/site-content.ts, renderProcedureTabs); the
+               admin edits it in "Цени". -->
+          <div class="procedures__panels" data-content="procedures" data-tab-panels>
+            <!-- content:procedures --><!-- /content:procedures -->
           </div>
 
           <div class="procedures__foot">
-            <p class="pricelist__vat">Всички цени са с включено ДДС.</p>
+            <a class="btn btn--outline" href="%BASE_URL%prices.html">Виж цените</a>
             <a class="btn btn--primary" href="%BASE_URL%#booking">Запази час</a>
           </div>
         </div>
@@ -174,6 +176,7 @@
           <nav class="site-footer__nav" aria-label="Долна навигация">
             <a href="%BASE_URL%#results">Реални резултати</a>
             <a href="%BASE_URL%services.html" aria-current="page">Процедури</a>
+            <a href="%BASE_URL%prices.html">Цени</a>
             <a href="%BASE_URL%#about">За мен</a>
             <a href="%BASE_URL%#contact">Контакти</a>
           </nav>

@@ -7,6 +7,7 @@
 export const INDEXABLE_PAGES = [
   '/',
   '/services.html',
+  '/prices.html',
   '/procedures.html',
   '/terms.html',
   '/privacy.html',

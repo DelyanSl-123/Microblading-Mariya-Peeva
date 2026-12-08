@@ -205,6 +205,7 @@ export default defineConfig(({ mode }) => {
         input: {
           main: resolve(import.meta.dirname, 'index.html'),
           services: resolve(import.meta.dirname, 'services.html'),
+          prices: resolve(import.meta.dirname, 'prices.html'),
           privacy: resolve(import.meta.dirname, 'privacy.html'),
           terms: resolve(import.meta.dirname, 'terms.html'),
           cookies: resolve(import.meta.dirname, 'cookies.html'),

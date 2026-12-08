@@ -20,11 +20,16 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-for (const theme of ['light', 'dark'] as const) {
-  test(`procedures page: no WCAG 2.1 AA violations (${theme} theme)`, async ({ page }) => {
+for (const [theme, path] of [
+  ['light', '/services.html'],
+  ['dark', '/services.html'],
+  ['light', '/prices.html'],
+  ['dark', '/prices.html'],
+] as const) {
+  test(`${path}: no WCAG 2.1 AA violations (${theme} theme)`, async ({ page }) => {
     // no colour transitions, so axe never measures a tab halfway through its change
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-    await page.goto('/services.html');
+    await page.goto(path);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     for (const tab of ['Вежди', 'Мигли', 'Премахване на стар пигмент']) {
       await page.getByRole('tab', { name: tab }).click();

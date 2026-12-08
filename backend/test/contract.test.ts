@@ -8,9 +8,9 @@ const html = readFileSync(
   fileURLToPath(new URL('../../frontend/index.html', import.meta.url)),
   'utf8',
 );
-// Since 08.12.2026 the price list is on its own page (procedures by category).
+// Since 08.12.2026 the price list is on its own page (prices.html, by category).
 const servicesHtml = readFileSync(
-  fileURLToPath(new URL('../../frontend/services.html', import.meta.url)),
+  fileURLToPath(new URL('../../frontend/prices.html', import.meta.url)),
   'utf8',
 );
 // Since 05.12.2026 the price list is edited by the admin; these are its built-in defaults.
