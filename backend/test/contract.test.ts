@@ -8,6 +8,11 @@ const html = readFileSync(
   fileURLToPath(new URL('../../frontend/index.html', import.meta.url)),
   'utf8',
 );
+// Since 08.12.2026 the price list is on its own page (procedures by category).
+const servicesHtml = readFileSync(
+  fileURLToPath(new URL('../../frontend/services.html', import.meta.url)),
+  'utf8',
+);
 // Since 05.12.2026 the price list is edited by the admin; these are its built-in defaults.
 const defaultContent = readFileSync(
   fileURLToPath(new URL('../../frontend/src/lib/site-content.ts', import.meta.url)),
@@ -23,7 +28,7 @@ describe('frontend ↔ backend contract', () => {
   });
 
   it('the default price list shows the same prices as the API', () => {
-    expect(html).toContain('<!-- content:prices -->');
+    expect(servicesHtml).toContain('<!-- content:prices -->');
     for (const s of SERVICES.filter((x) => x.priceFromEur > 0))
       expect(defaultContent).toContain(`'${s.priceFromEur} €'`);
   });
