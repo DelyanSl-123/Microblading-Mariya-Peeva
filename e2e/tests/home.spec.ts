@@ -230,9 +230,9 @@ test.describe('Home page', () => {
     await page.goto('/');
     // The old stats row stays removed; the hero now has the client's own facts row.
     await expect(page.locator('.hero__stats, .stat__value')).toHaveCount(0);
-    // Menu = every section of the page, in page order, plus "Процедури" (own page since
-    // 2026-12-08); the desktop bar shows the main ones (same as the footer), the hamburger
-    // menu shows all of them.
+    // Menu = every section of the page, in page order, plus "Процедури" and "Цени" (own pages
+    // since 2026-12-08); the desktop bar shows the main ones (same as the footer). The
+    // hamburger menu leaves out "Реални резултати" and "За мен" (client, 2026-12-08).
     const all = [
       'Реални резултати',
       'Процедури',
@@ -242,6 +242,7 @@ test.describe('Home page', () => {
       'Контакти',
     ];
     const main = ['Реални резултати', 'Процедури', 'Цени', 'За мен', 'Контакти'];
+    const hamburger = ['Процедури', 'Цени', 'Често задавани въпроси', 'Контакти'];
     await expect(page.locator('.site-nav__list a')).toHaveText(all);
     await expect(page.locator('.site-footer__nav a')).toHaveText(main);
     const ids: string[] = [];
@@ -264,7 +265,7 @@ test.describe('Home page', () => {
       await expect(page.locator('.site-nav__list a:visible')).toHaveText(main);
     } else {
       await page.locator('[aria-controls="site-nav"]').click();
-      await expect(page.locator('.site-nav__list a:visible')).toHaveText(all);
+      await expect(page.locator('.site-nav__list a:visible')).toHaveText(hamburger);
       await page.locator('[aria-controls="site-nav"]').click();
     }
     // header never overflows; the menu button is fully on screen; on desktop the logo is one line

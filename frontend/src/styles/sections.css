@@ -18,7 +18,8 @@
   display: flex;
   gap: clamp(20px, 2.6vw, 40px);
 }
-/* every section is in the hamburger menu; the desktop bar has room only for the main five */
+/* the desktop bar shows the main five; the hamburger menu leaves out "Реални резултати"
+   and "За мен" (client, 2026-12-08) but adds the FAQ */
 @media (min-width: 1100px) {
   .site-nav__more {
     display: none;
@@ -357,6 +358,9 @@
 @media (max-width: 1099px) {
   .menu-toggle {
     display: grid;
+  }
+  .site-nav__wide {
+    display: none;
   }
   .site-header__actions {
     gap: 12px;
