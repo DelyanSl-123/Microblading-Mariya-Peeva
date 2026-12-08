@@ -194,6 +194,47 @@ test.describe('Mobile only', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Процедури' })).toBeVisible();
   });
 
+  test('open hamburger menu closes on a tap outside it, but not on the header', async ({
+    page,
+  }) => {
+    for (const path of ['/', '/services.html']) {
+      await page.goto(path);
+      const nav = page.getByRole('navigation', { name: 'Основна навигация' });
+      await page.getByRole('button', { name: 'Отвори менюто' }).click();
+      await expect(nav).toBeVisible();
+      // Theme switch in the header keeps the menu open
+      await page.locator('[data-theme-toggle]').click();
+      await expect(nav).toBeVisible();
+      // Tap on the page just below the open menu (the hero) closes it
+      const box = (await nav.boundingBox())!;
+      await page.mouse.click(8, box.y + box.height + 16);
+      await expect(nav).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Отвори менюто' })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+      // Tapping inside the menu (not on a link) does not close it
+      await page.getByRole('button', { name: 'Отвори менюто' }).click();
+      await nav.click({ position: { x: 5, y: 5 } });
+      await expect(nav).toBeVisible();
+      // Toggle button still closes it
+      await page.getByRole('button', { name: 'Затвори менюто' }).click();
+      await expect(nav).toBeHidden();
+    }
+  });
+
+  test('keyboard: Escape returns focus to the menu button', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Отвори менюто' }).click();
+    await page
+      .getByRole('navigation', { name: 'Основна навигация' })
+      .getByRole('link')
+      .first()
+      .focus();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Отвори менюто' })).toBeFocused();
+  });
+
   test('sticky bar invites to call and hides over the work-day calendar', async ({ page }) => {
     await page.goto('/');
     const bar = page.locator('[data-sticky-cta]');
