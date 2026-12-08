@@ -347,27 +347,13 @@ test.describe('Home page', () => {
     }
   });
 
-  test('hero photo gently turns, and stays still for people who prefer less motion', async ({
-    page,
-  }) => {
-    const heroTurn = () =>
-      page.evaluate(
-        () =>
-          document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'hero-turn')
-            .length,
-      );
+  test('hero photo stays still (client removed the head-turn animation)', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.hero__media img')).toBeVisible();
-    expect(await heroTurn()).toBe(1);
-    // Transform only: the photo frame is clipped, so nothing spills out of the hero.
-    await expect(page.locator('.hero__media')).toHaveCSS('overflow', 'hidden');
-    await expectNoHorizontalScroll(page);
-
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.reload();
-    await expect(page.locator('.hero__media img')).toBeVisible();
-    expect(await heroTurn()).toBe(0);
-    await expect(page.locator('.hero__media img')).toHaveCSS('transform', 'none');
+    const img = page.locator('.hero__media img');
+    await expect(img).toBeVisible();
+    await expect(img).toHaveAttribute('src', /hero-maria-smile-934\.webp$/);
+    await expect(img).toHaveCSS('transform', 'none');
+    expect(await img.evaluate((el) => el.getAnimations().length)).toBe(0);
   });
 
   test('hero follows the client mockup: slogan, two buttons and facts row', async ({ page }) => {
