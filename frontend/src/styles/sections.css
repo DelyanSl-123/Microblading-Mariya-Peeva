@@ -1114,6 +1114,26 @@
   color: var(--ink-2);
 }
 
+/* photos of a procedure: a small carousel under its text (same parts as the home one) */
+.procedures__photos {
+  margin-top: 16px;
+}
+.procedures__photos .ba-carousel__track > .ba-photo {
+  flex: 0 0 clamp(200px, 24vw, 280px);
+}
+[data-carousel-fits] .ba-carousel__controls {
+  display: none;
+}
+.procedures__photos .ba-carousel__controls {
+  justify-content: flex-start;
+  margin-top: 14px;
+}
+@media (max-width: 639px) {
+  .procedures__photos .ba-carousel__track > .ba-photo {
+    flex-basis: 75%;
+  }
+}
+
 /* Price table (price page) */
 .pricelist__table {
   width: 100%;

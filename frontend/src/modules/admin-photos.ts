@@ -10,56 +10,14 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { STORAGE_BUCKET, UPLOAD_PATH, uploadUrl, type SitePhoto } from '../lib/site-content.ts';
 import {
   DEFAULT_PHOTO_ALT,
-  MAX_SOURCE_BYTES,
   PHOTO_SIZES,
   contentErrorMessage,
-  framePhoto,
   move,
   newUploadPath,
   validatePhotoAlt,
 } from '../lib/content-admin.ts';
+import { PhotoError, decode, framedJpeg } from './photo-upload.ts';
 import { armedButton, el, iconButton, setStatusLine } from './admin-ui.ts';
-
-class PhotoError extends Error {}
-
-/** Draws the photo whole into a 4:5 JPEG of the given width. */
-async function framedJpeg(source: ImageBitmap, width: number): Promise<Blob> {
-  const f = framePhoto(source.width, source.height, width);
-  const canvas = document.createElement('canvas');
-  canvas.width = f.width;
-  canvas.height = f.height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new PhotoError('Браузърът не може да обработи снимката.');
-  ctx.imageSmoothingQuality = 'high';
-  // Backdrop: the photo scaled to cover, blurred by drawing it tiny and stretching it back
-  // (works in every browser, unlike ctx.filter).
-  const tiny = document.createElement('canvas');
-  tiny.width = 24;
-  tiny.height = 30;
-  const tctx = tiny.getContext('2d')!;
-  const sx = 24 / f.width;
-  tctx.drawImage(source, f.cover.x * sx, f.cover.y * sx, f.cover.w * sx, f.cover.h * sx);
-  ctx.drawImage(tiny, 0, 0, f.width, f.height);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
-  ctx.fillRect(0, 0, f.width, f.height);
-  ctx.drawImage(source, f.contain.x, f.contain.y, f.contain.w, f.contain.h);
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/jpeg', 0.84),
-  );
-  if (!blob) throw new PhotoError('Браузърът не може да обработи снимката.');
-  return blob;
-}
-
-async function decode(file: File): Promise<ImageBitmap> {
-  if (!file.type.startsWith('image/') && !/\.(heic|heif)$/i.test(file.name))
-    throw new PhotoError(`„${file.name}“ не е снимка.`);
-  if (file.size > MAX_SOURCE_BYTES) throw new PhotoError(`„${file.name}“ е по-голяма от 30 MB.`);
-  try {
-    return await createImageBitmap(file, { imageOrientation: 'from-image' });
-  } catch {
-    throw new PhotoError(`„${file.name}“ не може да се отвори. Опитай с JPG или PNG.`);
-  }
-}
 
 export async function initAdminPhotos(
   supabase: SupabaseClient,

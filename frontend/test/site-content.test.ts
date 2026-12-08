@@ -199,6 +199,70 @@ describe('rendering', () => {
       { name: 'Г', price: '1 €' },
     ]);
   });
+  it('procedures page: the photos of a procedure in a carousel, whole and lazy', () => {
+    const A = 'uploads/0123456789abcdef0123456789abcdef';
+    const B = 'uploads/fedcba9876543210fedcba9876543210';
+    const groups = [
+      {
+        title: 'Вежди',
+        category: 'brows' as const,
+        items: [
+          { name: 'PhiBrows <x>', price: '249 €', photos: [A, B] },
+          { name: 'Ретуш', price: '79 €', photos: [A] },
+          { name: 'Оформяне', price: '12 €' },
+        ],
+      },
+    ];
+    const html = renderProcedureTabs(groups, urls);
+    const carousels = html.match(/data-ba-carousel/g) ?? [];
+    expect(carousels).toHaveLength(2);
+    expect(html).toContain(
+      `src="${urls.supabaseUrl}/storage/v1/object/public/site-photos/${A}-800.jpg"`,
+    );
+    expect(html).toContain('alt="PhiBrows &lt;x&gt; – снимка 2"');
+    expect(html).toContain('aria-label="Снимки: PhiBrows &lt;x&gt;"');
+    expect(html).toContain('data-carousel-count>1 / 2</p>');
+    // one photo: no buttons
+    expect(html.match(/data-carousel-next/g)).toHaveLength(1);
+    // unique ids for aria-controls
+    const ids = [...html.matchAll(/<ul class="ba-carousel__track" id="([^"]+)"/g)].map((m) => m[1]);
+    expect(new Set(ids).size).toBe(2);
+    // without Supabase (no address for the files) nothing is shown
+    expect(renderProcedureTabs(groups, { assetBase: '/', supabaseUrl: null })).not.toContain(
+      'data-ba-carousel',
+    );
+  });
+  it('reads the photos of a procedure: only upload paths, once each, at most 12', () => {
+    const ok = (n: number) => `uploads/${n.toString(16).padStart(32, '0')}`;
+    const c = parseSiteContent({
+      photos: [],
+      faq: [],
+      prices: [
+        {
+          title: 'Вежди',
+          items: [
+            {
+              name: 'А',
+              price: '1 €',
+              photos: [
+                ok(1),
+                'https://evil.example/x.jpg',
+                ok(1),
+                5,
+                ...Array.from({ length: 14 }, (_, i) => ok(i + 2)),
+              ],
+            },
+            { name: 'Б', price: '1 €', photos: [] },
+          ],
+        },
+      ],
+    })!;
+    const photos = c.prices[0]!.items[0]!.photos!;
+    expect(photos[0]).toBe(ok(1));
+    expect(photos).toHaveLength(12);
+    expect(new Set(photos).size).toBe(12);
+    expect(c.prices[0]!.items[1]).toEqual({ name: 'Б', price: '1 €' });
+  });
   it('renders one tbody per price group', () => {
     const html = renderPrices(DEFAULT_CONTENT.prices);
     expect(html.match(/<tbody>/g)).toHaveLength(3);
