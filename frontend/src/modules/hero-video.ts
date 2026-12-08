@@ -3,8 +3,8 @@
  *
  * - Starts only after the page has fully loaded, so the photo stays the fast first paint (LCP).
  * - Skipped for prefers-reduced-motion and for data saver; the photo is then all people see.
- * - Plays once and holds the last frame (the smile); plays again when the hero comes back
- *   into view after the visitor scrolled away.
+ * - Loops endlessly; the clip itself ends with a short fade back to its first frame, so the
+ *   loop has no visible jump. Paused while the hero is scrolled out of view (saves battery).
  */
 type NetworkInfo = { saveData?: boolean };
 
@@ -31,9 +31,8 @@ export function initHeroVideo(): void {
   const sources = video.querySelectorAll('source');
   sources[sources.length - 1]?.addEventListener('error', () => video.remove());
 
-  const play = (fromStart: boolean) => {
+  const play = () => {
     if (motion.matches) return;
-    if (fromStart) video.currentTime = 0;
     video.play().catch(() => {
       /* autoplay refused (e.g. low-power mode): keep the photo */
     });
@@ -47,21 +46,16 @@ export function initHeroVideo(): void {
   });
 
   const start = () => {
+    video.loop = true;
     video.preload = 'auto';
-    play(false);
-    let wasHidden = false;
+    play();
     new IntersectionObserver(
       ([entry]) => {
         if (!entry) return;
-        if (!entry.isIntersecting) {
-          wasHidden = true;
-          video.pause();
-        } else if (wasHidden) {
-          wasHidden = false;
-          play(true);
-        }
+        if (entry.isIntersecting) play();
+        else video.pause();
       },
-      { threshold: 0.25 },
+      { threshold: 0.1 },
     ).observe(video);
   };
 

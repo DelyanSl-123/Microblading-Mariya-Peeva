@@ -347,7 +347,7 @@ test.describe('Home page', () => {
     }
   });
 
-  test('hero clip plays over the still photo and holds the smile', async ({ page }) => {
+  test('hero clip loops over the still photo', async ({ page }) => {
     await page.goto('/');
     const img = page.locator('.hero__media img');
     await expect(img).toHaveAttribute('src', /hero-maria-smile-934\.webp$/);
@@ -358,7 +358,7 @@ test.describe('Home page', () => {
     await expect(video).toHaveAttribute('aria-hidden', 'true');
     await expect(video).toHaveClass(/is-playing/, { timeout: 15_000 });
     await expect(video).toHaveCSS('opacity', '1');
-    await expect(video).toHaveJSProperty('loop', false);
+    await expect(video).toHaveJSProperty('loop', true);
     await expectNoHorizontalScroll(page);
   });
 
