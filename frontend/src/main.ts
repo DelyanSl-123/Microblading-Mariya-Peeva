@@ -32,6 +32,7 @@ import { initWorkCalendar } from './modules/work-calendar.ts';
 import { initStickyCta } from './modules/sticky.ts';
 import { initFitTitle } from './modules/fit-title.ts';
 import { initExperience } from './modules/experience.ts';
+import { initHeroVideo } from './modules/hero-video.ts';
 
 initTheme();
 initNav();
@@ -51,6 +52,7 @@ void initWorkCalendar();
 initStickyCta();
 initExperience();
 initFitTitle();
+initHeroVideo();
 
 const year = document.querySelector('[data-year]');
 if (year) year.textContent = String(new Date().getFullYear());
