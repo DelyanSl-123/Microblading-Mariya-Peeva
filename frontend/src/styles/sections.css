@@ -602,6 +602,27 @@
   object-fit: cover;
   object-position: center top;
 }
+/* A slow, gentle "turn of the head": a tiny 3D turn and tilt around the face, slightly
+   zoomed so the edges never show. Transform only, so it runs on the GPU and never
+   shifts the layout. Off for people who prefer less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero__media {
+    overflow: hidden;
+  }
+  .hero__media img {
+    transform-origin: 50% 32%;
+    animation: hero-turn 7s ease-in-out 0.6s infinite alternate both;
+    will-change: transform;
+  }
+}
+@keyframes hero-turn {
+  from {
+    transform: perspective(1400px) scale(1.05) rotateY(0deg) rotate(0deg);
+  }
+  to {
+    transform: perspective(1400px) scale(1.07) rotateY(-5deg) rotate(-1.2deg) translateX(-0.6%);
+  }
+}
 /* Small tablets / narrow laptops: keep the roomier look but let labels and facts fit. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .hero__btn {
