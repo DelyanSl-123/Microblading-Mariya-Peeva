@@ -20,10 +20,14 @@ import { initNav } from './modules/nav.ts';
 import { initSiteContent } from './modules/site-content.ts';
 import { initAdminLink } from './modules/admin-link.ts';
 import { initProcedureTabs } from './modules/procedure-tabs.ts';
+import { initBaCarousel } from './modules/ba-carousel.ts';
 
 initTheme();
 initNav();
 initProcedureTabs();
+initBaCarousel();
+// The admin's latest procedures replace the built ones: wire up their photo carousels.
+document.addEventListener('content:change', () => initBaCarousel());
 void initSiteContent();
 void initAdminLink();
 

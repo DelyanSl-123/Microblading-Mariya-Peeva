@@ -35,6 +35,8 @@ export interface PriceItem {
   price: string;
   /** Optional text under the procedure on the procedures page (line breaks kept). */
   description?: string;
+  /** Upload paths ('uploads/<32 hex>') of its photos, shown in a carousel on the page. */
+  photos?: string[];
 }
 /** Tabs of the procedures page (services.html); every price group belongs to one. */
 export const PRICE_CATEGORIES = [
@@ -207,6 +209,7 @@ export const LIMITS = {
   itemName: 160,
   price: 30,
   itemDescription: 600,
+  itemPhotos: 12,
   quote: 300,
   intro: 1500,
   points: 6,
@@ -375,7 +378,19 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
       const price = str(it.price, LIMITS.price);
       if (!name || !price) return [];
       const description = str(it.description, LIMITS.itemDescription)?.trim();
-      return [description ? { name, price, description } : { name, price }];
+      const photos = [
+        ...new Set(
+          list(it.photos).filter((x): x is string => typeof x === 'string' && UPLOAD_PATH.test(x)),
+        ),
+      ].slice(0, LIMITS.itemPhotos);
+      return [
+        {
+          name,
+          price,
+          ...(description ? { description } : {}),
+          ...(photos.length ? { photos } : {}),
+        },
+      ];
     });
     if (!title || !items.length) return [];
     const category = isPriceCategory(o.category) ? o.category : guessCategory(title);
@@ -544,11 +559,15 @@ export function renderPrices(groups: PriceGroup[], caption = 'Цени на пр
       (g) =>
         `<tbody><tr class="pricelist__group"><th scope="rowgroup" colspan="2">${escapeHtml(g.title)}</th></tr>` +
         g.items
-          .map(
-            (i) =>
-              `<tr><th scope="row">${escapeHtml(i.name)}</th>` +
-              `<td class="pricelist__price">${escapeHtml(i.price)}</td></tr>`,
-          )
+          .map((i) => {
+            const desc = descriptionHtml(i.description);
+            return (
+              `<tr><th scope="row">${escapeHtml(i.name)}` +
+              (desc ? `<div class="pricelist__desc">${desc}</div>` : '') +
+              `</th>` +
+              `<td class="pricelist__price">${escapeHtml(i.price)}</td></tr>`
+            );
+          })
           .join('') +
         `</tbody>`,
     )
@@ -578,7 +597,49 @@ function categoryPanels(groups: PriceGroup[], body: (own: PriceGroup[], label: s
   }).join('');
 }
 
-/** Price page (prices.html): the procedures of each category with their prices only. */
+const ARROW_PREV =
+  '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>';
+const ARROW_NEXT =
+  '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>';
+
+/**
+ * The photos of one procedure as a carousel (same parts as the before/after one on the home
+ * page, modules/ba-carousel.ts). Every photo is shown whole in a 4:5 frame; one photo needs no
+ * buttons.
+ */
+function procedurePhotos(name: string, paths: string[], supabaseUrl: string, id: string): string {
+  const total = paths.length;
+  const slides = paths
+    .map((path, i) => {
+      const alt = escapeHtml(`${name} – снимка ${i + 1}`);
+      const s800 = uploadUrl(supabaseUrl, path, 800);
+      const s1600 = uploadUrl(supabaseUrl, path, 1600);
+      return (
+        `<li class="ba-photo" aria-label="${i + 1} от ${total}">` +
+        `<a class="ba-photo__link" href="${escapeHtml(s1600)}">` +
+        `<img src="${escapeHtml(s800)}" srcset="${escapeHtml(s800)} 800w, ${escapeHtml(s1600)} 1600w" ` +
+        `sizes="(max-width: 639px) 75vw, 300px" width="800" height="1000" loading="lazy" decoding="async" alt="${alt}" />` +
+        `<span class="visually-hidden">(отвори снимката в цял размер)</span></a></li>`
+      );
+    })
+    .join('');
+  const controls =
+    total > 1
+      ? `<div class="ba-carousel__controls">` +
+        `<button class="ba-carousel__btn" type="button" aria-label="Предишна снимка" aria-controls="${id}" data-carousel-prev>${ARROW_PREV}</button>` +
+        `<p class="ba-carousel__count" aria-live="polite" data-carousel-count>1 / ${total}</p>` +
+        `<button class="ba-carousel__btn" type="button" aria-label="Следваща снимка" aria-controls="${id}" data-carousel-next>${ARROW_NEXT}</button>` +
+        `</div>`
+      : '';
+  return (
+    `<div class="ba-carousel procedures__photos" data-ba-carousel>` +
+    `<ul class="ba-carousel__track" id="${id}" aria-label="${escapeHtml(`Снимки: ${name}`)}">${slides}</ul>` +
+    controls +
+    `</div>`
+  );
+}
+
+/** Price page (prices.html): the procedures of each category with their prices and texts. */
 export function renderPriceTabs(groups: PriceGroup[]): string {
   return categoryPanels(
     groups,
@@ -588,10 +649,11 @@ export function renderPriceTabs(groups: PriceGroup[]): string {
 }
 
 /**
- * Procedures page (services.html): the same procedures, only the information – the name and
- * the admin's text about it, no prices.
+ * Procedures page (services.html): the same procedures with their photos – no prices and no
+ * texts (the texts are on the price page).
  */
-export function renderProcedureTabs(groups: PriceGroup[]): string {
+export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): string {
+  let n = 0;
   return categoryPanels(groups, (own) =>
     own
       .map(
@@ -600,10 +662,11 @@ export function renderProcedureTabs(groups: PriceGroup[]): string {
           `<ul class="procedures__list">` +
           g.items
             .map((i) => {
-              const desc = descriptionHtml(i.description);
               return (
                 `<li class="procedures__item"><h4 class="procedures__name">${escapeHtml(i.name)}</h4>` +
-                (desc ? `<div class="procedures__desc">${desc}</div>` : '') +
+                (urls?.supabaseUrl && i.photos?.length
+                  ? procedurePhotos(i.name, i.photos, urls.supabaseUrl, `procedure-photos-${++n}`)
+                  : '') +
                 `</li>`
               );
             })
@@ -698,7 +761,7 @@ export function renderRegion(region: ContentRegion, c: SiteContent, urls: PhotoU
     case 'prices':
       return renderPriceTabs(c.prices);
     case 'procedures':
-      return renderProcedureTabs(c.prices);
+      return renderProcedureTabs(c.prices, urls);
     case 'about':
       return renderAbout(c.about);
     case 'faq':

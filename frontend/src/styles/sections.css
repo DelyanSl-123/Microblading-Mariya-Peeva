@@ -1059,7 +1059,20 @@
   gap: 16px;
   margin-top: 24px;
 }
-.procedures__foot .pricelist__vat {
+.procedures__foot /* the admin's text about a procedure, under its name */
+.pricelist__desc {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+  margin-top: 8px;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.pricelist__desc p {
+  margin: 0;
+}
+.pricelist__vat {
   margin-top: 0;
 }
 @media (max-width: 767px) {
@@ -1106,16 +1119,25 @@
   line-height: 1.35;
   color: var(--ink);
 }
-.procedures__desc p {
-  margin: 0;
+
+/* photos of a procedure: a small carousel under its text (same parts as the home one) */
+.procedures__photos {
+  margin-top: 16px;
 }
-.procedures__desc {
-  display: grid;
-  gap: 8px;
-  max-width: 68ch;
-  margin-top: 8px;
-  line-height: 1.6;
-  color: var(--ink-2);
+.procedures__photos .ba-carousel__track > .ba-photo {
+  flex: 0 0 clamp(200px, 24vw, 280px);
+}
+[data-carousel-fits] .ba-carousel__controls {
+  display: none;
+}
+.procedures__photos .ba-carousel__controls {
+  justify-content: flex-start;
+  margin-top: 14px;
+}
+@media (max-width: 639px) {
+  .procedures__photos .ba-carousel__track > .ba-photo {
+    flex-basis: 75%;
+  }
 }
 
 /* Price table (price page) */

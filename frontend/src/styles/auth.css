@@ -621,6 +621,40 @@
 .edit-row__desc .field {
   justify-self: stretch;
 }
+/* photos of a procedure (admin "Цени") */
+.edit-row__photos {
+  display: grid;
+  grid-column: 1 / -1;
+  justify-items: start;
+  gap: 10px;
+}
+.edit-row__photo-status:empty {
+  display: none;
+}
+.proc-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.proc-photos__item {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.proc-photos__img {
+  width: 96px;
+  height: 120px;
+  border-radius: var(--r-sm);
+  object-fit: contain;
+  background: var(--bg-tint);
+}
+.proc-photos__tools {
+  display: flex;
+  gap: 4px;
+}
 .edit-row--point {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
 }

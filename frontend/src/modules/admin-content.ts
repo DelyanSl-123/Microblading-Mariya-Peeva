@@ -12,6 +12,7 @@ import {
   LIMITS,
   PRICE_CATEGORIES,
   hasTitle,
+  uploadUrl,
   sectionLabel,
   type AboutContent,
   type FaqItem,
@@ -37,12 +38,15 @@ import {
   type HeroForm,
 } from '../lib/content-admin.ts';
 import { dragToSort } from './drag-sort.ts';
+import { PhotoError, removeUploads, uploadPhoto } from './photo-upload.ts';
+import { supabaseConfig } from '../lib/supabase.ts';
 import { el, iconButton, richField, setStatusLine, showErrors, textField } from './admin-ui.ts';
 
 type Kind = 'hero' | 'sections' | 'reviews' | 'prices' | 'about' | 'faq';
 
 interface EditorApi<S> {
   state: S;
+  supabase: SupabaseClient;
   /** Typing: changes the state without re-rendering. */
   edit(mutate: (s: S) => void): void;
   /** Adding, removing, moving: new state, re-render, then focus the element with data-focus=key. */
@@ -56,6 +60,10 @@ interface EditorSpec<S> {
   save(supabase: SupabaseClient, s: S): PromiseLike<{ error: unknown }>;
   saveLabel: string;
   savedText: string;
+  /** After a save: e.g. delete the photos that are no longer used. */
+  onSaved?(supabase: SupabaseClient, before: S, after: S): void;
+  /** After "Отмени промените": e.g. delete photos uploaded for the discarded changes. */
+  onDiscard?(supabase: SupabaseClient, discarded: S, kept: S): void;
 }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -114,6 +122,7 @@ function mountEditor<S>(
     get state() {
       return state;
     },
+    supabase,
     edit(mutate) {
       mutate(state);
       refreshDirty();
@@ -137,7 +146,9 @@ function mountEditor<S>(
   }
 
   reset.addEventListener('click', () => {
+    const discarded = state;
     api.change(clone(saved));
+    spec.onDiscard?.(supabase, discarded, saved);
     setStatusLine(status, 'Промените са отменени.', 'info');
   });
 
@@ -161,7 +172,9 @@ function mountEditor<S>(
       refreshDirty();
       return;
     }
+    const before = saved;
     saved = clone(state);
+    spec.onSaved?.(supabase, before, saved);
     refreshDirty();
     setStatusLine(status, spec.savedText, 'success');
   });
@@ -620,7 +633,7 @@ function descriptionEditor(
       max: LIMITS.itemDescription,
       multiline: true,
       rows: 3,
-      hint: 'Текст под процедурата на страница „Процедури“.',
+      hint: 'Текст под процедурата на страница „Цени“.',
       onInput: (v) => api.edit((s) => (s[gi]!.items[ii]!.description = v)),
     }),
     remove,
@@ -628,7 +641,159 @@ function descriptionEditor(
   return box;
 }
 
+/** Every photo path used by a price list. */
+const photoPaths = (groups: PriceGroup[]): Set<string> =>
+  new Set(groups.flatMap((g) => g.items.flatMap((i) => i.photos ?? [])));
+/** Photos in `a` that `b` no longer uses. */
+const droppedPhotos = (a: PriceGroup[], b: PriceGroup[]): string[] => {
+  const keep = photoPaths(b);
+  return [...photoPaths(a)].filter((p) => !keep.has(p));
+};
+
+/**
+ * Photos of a procedure: "Добави снимки" uploads them at once (whole photo in a 4:5 frame,
+ * like the gallery), the arrows reorder them and ✕ takes one out. Everything is saved with the
+ * price list; photos taken out are deleted from Storage only after that save.
+ */
+function photosEditor(
+  api: EditorApi<PriceGroup[]>,
+  gi: number,
+  ii: number,
+  item: PriceItem,
+): HTMLElement {
+  const key = `groups.${gi}.items.${ii}.photos`;
+  const photos = item.photos ?? [];
+  const setPhotos = (next: string[], focusKey?: string) => {
+    const state = clone(api.state);
+    const target = state[gi]?.items[ii];
+    if (!target) return;
+    if (next.length) target.photos = next;
+    else delete target.photos;
+    api.change(state, focusKey);
+  };
+  const status = el('p', {
+    class: 'form-status edit-row__photo-status',
+    role: 'status',
+    'aria-live': 'polite',
+    'data-photo-status': key,
+  });
+  const base = supabaseConfig?.url ?? '';
+  const list = el(
+    'ul',
+    { class: 'proc-photos', 'aria-label': `Снимки: ${item.name || 'процедура'}` },
+    ...photos.map((path, k) =>
+      el(
+        'li',
+        { class: 'proc-photos__item' },
+        el('img', {
+          class: 'proc-photos__img',
+          src: base ? uploadUrl(base, path, 800) : '',
+          alt: `Снимка ${k + 1}`,
+          width: 96,
+          height: 120,
+          loading: 'lazy',
+        }),
+        el(
+          'div',
+          { class: 'proc-photos__tools' },
+          iconButton(
+            'left',
+            `Премести наляво: снимка ${k + 1}`,
+            // at the edge the arrow is disabled, so focus stays on the photo's other arrow
+            () =>
+              setPhotos(
+                move(photos, k, -1),
+                k - 1 === 0 ? `${key}.0.right` : `${key}.${k - 1}.left`,
+              ),
+            {
+              disabled: k === 0,
+              focusKey: `${key}.${k}.left`,
+            },
+          ),
+          iconButton(
+            'right',
+            `Премести надясно: снимка ${k + 1}`,
+            () =>
+              setPhotos(
+                move(photos, k, 1),
+                k + 1 === photos.length - 1 ? `${key}.${k + 1}.left` : `${key}.${k + 1}.right`,
+              ),
+            {
+              disabled: k === photos.length - 1,
+              focusKey: `${key}.${k}.right`,
+            },
+          ),
+          iconButton('remove', `Махни снимка ${k + 1}`, () =>
+            setPhotos(
+              photos.filter((_, j) => j !== k),
+              `${key}.add`,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  const input = el('input', {
+    type: 'file',
+    accept: 'image/*',
+    multiple: true,
+    class: 'visually-hidden',
+    tabindex: '-1',
+    'aria-hidden': 'true',
+    'data-procedure-photo-input': key,
+  });
+  const full = photos.length >= LIMITS.itemPhotos;
+  const add = addButton(
+    full ? 'Най-много 12 снимки' : 'Добави снимки',
+    `${key}.add`,
+    () => input.click(),
+    full,
+  );
+  input.addEventListener('change', async () => {
+    const files = [...(input.files ?? [])].slice(0, LIMITS.itemPhotos - photos.length);
+    input.value = '';
+    if (!files.length) return;
+    add.disabled = true;
+    const added: string[] = [];
+    const problems: string[] = [];
+    for (const [n, file] of files.entries()) {
+      setStatusLine(status, `Качвам снимка ${n + 1} от ${files.length}…`, 'info');
+      try {
+        added.push(await uploadPhoto(api.supabase, file));
+      } catch (err) {
+        problems.push(
+          err instanceof PhotoError
+            ? err.message
+            : contentErrorMessage(err as { message?: string }),
+        );
+      }
+    }
+    const now = api.state[gi]?.items[ii]?.photos ?? [];
+    if (added.length) setPhotos([...now, ...added], `${key}.add`);
+    const done = added.length
+      ? `${added.length === 1 ? 'Снимката е добавена' : `Добавени са ${added.length} снимки`}. Запази ценоразписа, за да се покаже на сайта.`
+      : '';
+    const line =
+      document.querySelector<HTMLElement>(`[data-photo-status="${CSS.escape(key)}"]`) ?? status;
+    add.disabled = full;
+    if (problems.length)
+      setStatusLine(line, [done, ...new Set(problems)].filter(Boolean).join(' '), 'error');
+    else setStatusLine(line, done);
+  });
+  return el(
+    'div',
+    { class: 'edit-row__photos' },
+    el('p', { class: 'field__label', text: `Снимки (${photos.length} от ${LIMITS.itemPhotos})` }),
+    photos.length ? list : null,
+    add,
+    input,
+    status,
+  );
+}
+
 const pricesSpec: EditorSpec<PriceGroup[]> = {
+  onSaved: (sb, before, after) => void removeUploads(sb, droppedPhotos(before, after)),
+  onDiscard: (sb, discarded, kept) => void removeUploads(sb, droppedPhotos(discarded, kept)),
   from: (c) => clone(c.prices),
   saveLabel: 'Запази ценоразписа',
   savedText: 'Ценоразписът е запазен. Сайтът вече показва новите цени.',
@@ -694,6 +859,7 @@ const pricesSpec: EditorSpec<PriceGroup[]> = {
                 `groups.${gi}.items`,
               ),
               descriptionEditor(api, gi, ii, it, g.items, setItems),
+              photosEditor(api, gi, ii, it),
             ),
           ),
         ),

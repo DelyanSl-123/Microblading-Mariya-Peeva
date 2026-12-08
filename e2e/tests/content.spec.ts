@@ -99,21 +99,50 @@ test.describe('home page shows the admin content', () => {
 });
 
 test.describe('procedures and price pages show the admin price list', () => {
-  test('procedures page: the admin texts, no prices', async ({ page }) => {
+  test('procedures page: the procedure names, no prices and no texts', async ({ page }) => {
     await routeContent(page, demoContent());
     await page.goto('/services.html#lashes');
     const lashes = page.locator('#panel-lashes');
     await expect(lashes).toBeVisible();
-    // the admin's text about the procedure, with its line break
-    const desc = lashes.locator('.procedures__desc');
-    await expect(desc).toHaveCount(1);
-    expect(await desc.innerHTML()).toBe('<p>Повдигнати мигли до 8 седмици.<br>Без удължаване.</p>');
-    await expect(page.locator('#panel-brows .procedures__desc')).toHaveCount(0);
+    await expect(lashes).toContainText('Ламиниране');
+    // the texts are on the price page now
+    await expect(lashes).not.toContainText('Повдигнати мигли');
     await expect(page.locator('#panel-brows')).toHaveText(/PhiBrows микроблейдинг/);
     await expect(page.locator('main')).not.toContainText('€');
   });
 
-  test('price page: the latest prices, each group under its tab, no texts', async ({ page }) => {
+  test('procedures page: the photos of a procedure in a carousel', async ({ page }) => {
+    const c = demoContent();
+    (c.prices[0]!.items[0] as { photos?: string[] }).photos = [
+      'uploads/0123456789abcdef0123456789abcdef',
+      'uploads/fedcba9876543210fedcba9876543210',
+    ];
+    await routeContent(page, c);
+    await page.goto('/services.html');
+    const carousel = page.locator('#panel-brows [data-ba-carousel]');
+    await expect(carousel).toHaveCount(1);
+    const imgs = carousel.locator('img');
+    await expect(imgs).toHaveCount(2);
+    await expect(imgs.first()).toHaveAttribute('alt', 'PhiBrows микроблейдинг – снимка 1');
+    await expect(imgs.first()).toHaveCSS('object-fit', 'contain');
+    if ((page.viewportSize()?.width ?? 0) >= 900) {
+      // both photos fit side by side: no arrows to click
+      await expect(carousel).toHaveAttribute('data-carousel-fits', '');
+      await expect(carousel.getByRole('button', { name: 'Следваща снимка' })).toBeHidden();
+    } else {
+      await expect(carousel.locator('[data-carousel-count]')).toHaveText('1 / 2');
+      await carousel.getByRole('button', { name: 'Следваща снимка' }).click();
+      await expect(carousel.locator('[data-carousel-count]')).toHaveText('2 / 2');
+    }
+    // photos are only on the information page, not with the prices
+    await page.goto('/prices.html');
+    await expect(page.locator('[data-ba-carousel]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  });
+
+  test('price page: the latest prices, each group under its tab, with the texts', async ({
+    page,
+  }) => {
     const c = demoContent();
     c.prices[1]!.items[0]!.price = '65 €';
     await routeContent(page, c);
@@ -121,7 +150,10 @@ test.describe('procedures and price pages show the admin price list', () => {
     const lashes = page.locator('#panel-lashes');
     await expect(lashes).toBeVisible();
     await expect(lashes).toContainText('65 €');
-    await expect(lashes).not.toContainText('Повдигнати мигли');
+    // the admin's text about the procedure, with its line break, under the name
+    const desc = lashes.locator('.pricelist__desc');
+    await expect(desc).toHaveCount(1);
+    expect(await desc.innerHTML()).toBe('<p>Повдигнати мигли до 8 седмици.<br>Без удължаване.</p>');
     await expect(page.locator('#panel-brows')).toBeHidden();
     // a category without groups says so instead of showing an empty table
     await page.getByRole('tab', { name: 'Премахване на стар пигмент' }).click();
@@ -254,6 +286,99 @@ test.describe('admin page: content', () => {
     });
     expect(groups[0]!.items[1]).toEqual({ name: 'Ретуш', price: '79 €' });
     expect(groups[1]!.items[0]).toEqual({ name: 'Ламиниране + боядисване', price: '59 €' });
+  });
+
+  test('procedure photos: upload, reorder and remove, then save with the price list', async ({
+    page,
+  }) => {
+    const A = 'uploads/0123456789abcdef0123456789abcdef';
+    const B = 'uploads/fedcba9876543210fedcba9876543210';
+    const c = demoContent();
+    (c.prices[0]!.items[0] as { photos?: string[] }).photos = [A, B];
+    const calls = await mockSupabase(page, {
+      user: ADMIN,
+      handler: ({ path }) =>
+        path.startsWith('/rest/v1/rpc/site_content') ? { status: 200, body: c } : undefined,
+    });
+    await page.goto('/account.html#prices');
+    const form = page.locator('form[data-content-editor="prices"]');
+    const row = form.locator('.edit-row').first();
+    await expect(row.getByText('Снимки (2 от 12)')).toBeVisible();
+    await expect(row.locator('.proc-photos__img')).toHaveCount(2);
+    await expect(row.locator('.proc-photos__img').first()).toHaveAttribute(
+      'src',
+      `${SUPABASE_URL}/storage/v1/object/public/site-photos/${A}-800.jpg`,
+    );
+
+    // reorder: the second photo goes first
+    await row.getByRole('button', { name: 'Премести наляво: снимка 2' }).click();
+    // the moved photo is now first, so focus goes to its enabled "right" arrow
+    await expect(
+      form.getByRole('button', { name: 'Премести надясно: снимка 1' }).first(),
+    ).toBeFocused();
+
+    // upload one more: two framed JPEGs go to Storage at once
+    await form
+      .locator('[data-procedure-photo-input="groups.0.items.0.photos"]')
+      .setInputFiles(resolve(__dirname, '../../frontend/public/icon-512.png'));
+    await expect(form.locator('[data-photo-status="groups.0.items.0.photos"]')).toHaveText(
+      'Снимката е добавена. Запази ценоразписа, за да се покаже на сайта.',
+    );
+    await expect(row.getByText('Снимки (3 от 12)')).toBeVisible();
+    const uploads = calls.filter(
+      (x) => x.method === 'POST' && x.path.includes('/storage/v1/object/'),
+    );
+    expect(uploads.map((x) => x.path)).toEqual([
+      expect.stringMatching(/^\/storage\/v1\/object\/site-photos\/uploads\/[0-9a-f]{32}-800\.jpg$/),
+      expect.stringMatching(
+        /^\/storage\/v1\/object\/site-photos\/uploads\/[0-9a-f]{32}-1600\.jpg$/,
+      ),
+    ]);
+    const added = uploads[0]!.path.match(/uploads\/[0-9a-f]{32}/)![0];
+
+    // a file that is not a photo is explained, nothing changes
+    await form.locator('[data-procedure-photo-input="groups.0.items.0.photos"]').setInputFiles({
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('not a photo'),
+    });
+    await expect(form.locator('[data-photo-status="groups.0.items.0.photos"]')).toHaveText(
+      '„notes.txt“ не е снимка.',
+    );
+    await expect(row.getByText('Снимки (3 от 12)')).toBeVisible();
+
+    // remove the first one (B)
+    await row.getByRole('button', { name: 'Махни снимка 1' }).click();
+    await expect(row.getByText('Снимки (2 от 12)')).toBeVisible();
+    expect(calls.filter((x) => x.method === 'DELETE')).toHaveLength(0);
+
+    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await expect(form.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
+    const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
+      items: { photos?: string[] }[];
+    }[];
+    expect(groups[0]!.items[0]!.photos).toEqual([A, added]);
+    expect(groups[0]!.items[1]!.photos).toBeUndefined();
+    // only after the save is the removed photo deleted from Storage
+    await expect
+      .poll(() => calls.filter((x) => x.method === 'DELETE').map((x) => JSON.stringify(x.body)))
+      .toEqual([JSON.stringify({ prefixes: [`${B}-800.jpg`, `${B}-1600.jpg`] })]);
+  });
+
+  test('procedure photos: "Отмени промените" deletes the photos uploaded since', async ({
+    page,
+  }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#prices');
+    const form = page.locator('form[data-content-editor="prices"]');
+    await form
+      .locator('[data-procedure-photo-input="groups.0.items.1.photos"]')
+      .setInputFiles(resolve(__dirname, '../../frontend/public/icon-512.png'));
+    await expect(form.locator('.edit-row').nth(1).getByText('Снимки (1 от 12)')).toBeVisible();
+    await form.getByRole('button', { name: 'Отмени промените' }).click();
+    await expect(form.locator('.proc-photos__img')).toHaveCount(0);
+    await expect.poll(() => calls.filter((x) => x.method === 'DELETE').length).toBe(1);
+    expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
   });
 
   test('price list: an unexpected server error shows its code, the edits stay', async ({
