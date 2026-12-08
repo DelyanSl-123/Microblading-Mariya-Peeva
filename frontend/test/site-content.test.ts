@@ -147,7 +147,7 @@ describe('rendering', () => {
     })!;
     expect(c.prices.map((g) => g.category)).toEqual(['lashes', 'brows', 'removal']);
   });
-  it('procedures page: names and texts, no prices; price page: names and prices, no texts', () => {
+  it('procedures page: names, no prices or texts; price page: names, texts and prices', () => {
     const groups = [
       {
         title: 'Мигли',
@@ -160,9 +160,9 @@ describe('rendering', () => {
     ];
     const info = renderProcedureTabs(groups);
     expect(info).toContain(
-      '<li class="procedures__item"><h4 class="procedures__name">Ламиниране</h4>' +
-        '<div class="procedures__desc"><p>Ред 1<br />&lt;b&gt;Ред 2&lt;/b&gt;</p><p>Абзац 2</p></div></li>',
+      '<li class="procedures__item"><h4 class="procedures__name">Ламиниране</h4></li>',
     );
+    expect(info).not.toContain('Ред 1');
     expect(info).toContain(
       '<li class="procedures__item"><h4 class="procedures__name">Lash Filler</h4></li>',
     );
@@ -170,9 +170,11 @@ describe('rendering', () => {
     expect(info).not.toContain('€');
     expect(info).not.toContain('<table');
     const prices = renderPriceTabs(groups);
-    expect(prices).toContain('<th scope="row">Ламиниране</th>');
+    expect(prices).toContain(
+      '<th scope="row">Ламиниране<div class="pricelist__desc"><p>Ред 1<br />&lt;b&gt;Ред 2&lt;/b&gt;</p><p>Абзац 2</p></div></th>',
+    );
+    expect(prices).toContain('<th scope="row">Lash Filler</th>');
     expect(prices).toContain('59 €');
-    expect(prices).not.toContain('Ред 1');
     expect(renderProcedureTabs(groups).match(/data-panel=/g)).toHaveLength(3);
   });
   it('reads the description of a procedure; an empty or too long one is dropped', () => {

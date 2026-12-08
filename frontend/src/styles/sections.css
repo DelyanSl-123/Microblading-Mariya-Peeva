@@ -1055,7 +1055,20 @@
   gap: 16px;
   margin-top: 24px;
 }
-.procedures__foot .pricelist__vat {
+.procedures__foot /* the admin's text about a procedure, under its name */
+.pricelist__desc {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+  margin-top: 8px;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.pricelist__desc p {
+  margin: 0;
+}
+.pricelist__vat {
   margin-top: 0;
 }
 @media (max-width: 767px) {
@@ -1101,17 +1114,6 @@
   font-weight: 600;
   line-height: 1.35;
   color: var(--ink);
-}
-.procedures__desc p {
-  margin: 0;
-}
-.procedures__desc {
-  display: grid;
-  gap: 8px;
-  max-width: 68ch;
-  margin-top: 8px;
-  line-height: 1.6;
-  color: var(--ink-2);
 }
 
 /* photos of a procedure: a small carousel under its text (same parts as the home one) */

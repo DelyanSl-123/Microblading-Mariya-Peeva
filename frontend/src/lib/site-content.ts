@@ -559,11 +559,15 @@ export function renderPrices(groups: PriceGroup[], caption = 'Цени на пр
       (g) =>
         `<tbody><tr class="pricelist__group"><th scope="rowgroup" colspan="2">${escapeHtml(g.title)}</th></tr>` +
         g.items
-          .map(
-            (i) =>
-              `<tr><th scope="row">${escapeHtml(i.name)}</th>` +
-              `<td class="pricelist__price">${escapeHtml(i.price)}</td></tr>`,
-          )
+          .map((i) => {
+            const desc = descriptionHtml(i.description);
+            return (
+              `<tr><th scope="row">${escapeHtml(i.name)}` +
+              (desc ? `<div class="pricelist__desc">${desc}</div>` : '') +
+              `</th>` +
+              `<td class="pricelist__price">${escapeHtml(i.price)}</td></tr>`
+            );
+          })
           .join('') +
         `</tbody>`,
     )
@@ -635,7 +639,7 @@ function procedurePhotos(name: string, paths: string[], supabaseUrl: string, id:
   );
 }
 
-/** Price page (prices.html): the procedures of each category with their prices only. */
+/** Price page (prices.html): the procedures of each category with their prices and texts. */
 export function renderPriceTabs(groups: PriceGroup[]): string {
   return categoryPanels(
     groups,
@@ -645,8 +649,8 @@ export function renderPriceTabs(groups: PriceGroup[]): string {
 }
 
 /**
- * Procedures page (services.html): the same procedures, only the information – the name and
- * the admin's text about it, no prices.
+ * Procedures page (services.html): the same procedures with their photos – no prices and no
+ * texts (the texts are on the price page).
  */
 export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): string {
   let n = 0;
@@ -658,10 +662,8 @@ export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): str
           `<ul class="procedures__list">` +
           g.items
             .map((i) => {
-              const desc = descriptionHtml(i.description);
               return (
                 `<li class="procedures__item"><h4 class="procedures__name">${escapeHtml(i.name)}</h4>` +
-                (desc ? `<div class="procedures__desc">${desc}</div>` : '') +
                 (urls?.supabaseUrl && i.photos?.length
                   ? procedurePhotos(i.name, i.photos, urls.supabaseUrl, `procedure-photos-${++n}`)
                   : '') +

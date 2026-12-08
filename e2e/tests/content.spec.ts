@@ -99,16 +99,14 @@ test.describe('home page shows the admin content', () => {
 });
 
 test.describe('procedures and price pages show the admin price list', () => {
-  test('procedures page: the admin texts, no prices', async ({ page }) => {
+  test('procedures page: the procedure names, no prices and no texts', async ({ page }) => {
     await routeContent(page, demoContent());
     await page.goto('/services.html#lashes');
     const lashes = page.locator('#panel-lashes');
     await expect(lashes).toBeVisible();
-    // the admin's text about the procedure, with its line break
-    const desc = lashes.locator('.procedures__desc');
-    await expect(desc).toHaveCount(1);
-    expect(await desc.innerHTML()).toBe('<p>Повдигнати мигли до 8 седмици.<br>Без удължаване.</p>');
-    await expect(page.locator('#panel-brows .procedures__desc')).toHaveCount(0);
+    await expect(lashes).toContainText('Ламиниране');
+    // the texts are on the price page now
+    await expect(lashes).not.toContainText('Повдигнати мигли');
     await expect(page.locator('#panel-brows')).toHaveText(/PhiBrows микроблейдинг/);
     await expect(page.locator('main')).not.toContainText('€');
   });
@@ -142,7 +140,9 @@ test.describe('procedures and price pages show the admin price list', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 
-  test('price page: the latest prices, each group under its tab, no texts', async ({ page }) => {
+  test('price page: the latest prices, each group under its tab, with the texts', async ({
+    page,
+  }) => {
     const c = demoContent();
     c.prices[1]!.items[0]!.price = '65 €';
     await routeContent(page, c);
@@ -150,7 +150,10 @@ test.describe('procedures and price pages show the admin price list', () => {
     const lashes = page.locator('#panel-lashes');
     await expect(lashes).toBeVisible();
     await expect(lashes).toContainText('65 €');
-    await expect(lashes).not.toContainText('Повдигнати мигли');
+    // the admin's text about the procedure, with its line break, under the name
+    const desc = lashes.locator('.pricelist__desc');
+    await expect(desc).toHaveCount(1);
+    expect(await desc.innerHTML()).toBe('<p>Повдигнати мигли до 8 седмици.<br>Без удължаване.</p>');
     await expect(page.locator('#panel-brows')).toBeHidden();
     // a category without groups says so instead of showing an empty table
     await page.getByRole('tab', { name: 'Премахване на стар пигмент' }).click();

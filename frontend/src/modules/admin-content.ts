@@ -633,7 +633,7 @@ function descriptionEditor(
       max: LIMITS.itemDescription,
       multiline: true,
       rows: 3,
-      hint: 'Текст под процедурата на страница „Процедури“.',
+      hint: 'Текст под процедурата на страница „Цени“.',
       onInput: (v) => api.edit((s) => (s[gi]!.items[ii]!.description = v)),
     }),
     remove,
