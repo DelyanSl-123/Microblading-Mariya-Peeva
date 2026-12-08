@@ -146,6 +146,46 @@ describe('rendering', () => {
     })!;
     expect(c.prices.map((g) => g.category)).toEqual(['lashes', 'brows', 'removal']);
   });
+  it('shows the optional text under a procedure, escaped and with its line breaks', () => {
+    const html = renderPrices([
+      {
+        title: 'Мигли',
+        category: 'lashes',
+        items: [
+          { name: 'Ламиниране', price: '59 €', description: 'Ред 1\n<b>Ред 2</b>' },
+          { name: 'Lash Filler', price: '15 €', description: '   ' },
+        ],
+      },
+    ]);
+    expect(html).toContain(
+      '<th scope="row">Ламиниране<span class="pricelist__desc">Ред 1<br />&lt;b&gt;Ред 2&lt;/b&gt;</span></th>',
+    );
+    expect(html).toContain('<th scope="row">Lash Filler</th>');
+  });
+  it('reads the description of a procedure; an empty or too long one is dropped', () => {
+    const c = parseSiteContent({
+      photos: [],
+      faq: [],
+      prices: [
+        {
+          title: 'Мигли',
+          category: 'lashes',
+          items: [
+            { name: 'А', price: '1 €', description: '  Текст  ' },
+            { name: 'Б', price: '1 €', description: '' },
+            { name: 'В', price: '1 €', description: 'х'.repeat(601) },
+            { name: 'Г', price: '1 €' },
+          ],
+        },
+      ],
+    })!;
+    expect(c.prices[0]!.items).toEqual([
+      { name: 'А', price: '1 €', description: 'Текст' },
+      { name: 'Б', price: '1 €' },
+      { name: 'В', price: '1 €' },
+      { name: 'Г', price: '1 €' },
+    ]);
+  });
   it('renders one tbody per price group', () => {
     const html = renderPrices(DEFAULT_CONTENT.prices);
     expect(html.match(/<tbody>/g)).toHaveLength(3);

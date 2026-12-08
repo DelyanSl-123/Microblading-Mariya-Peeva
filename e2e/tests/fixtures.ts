@@ -361,7 +361,13 @@ export function demoContent() {
       {
         title: 'Процедури за мигли',
         category: 'lashes',
-        items: [{ name: 'Ламиниране + боядисване', price: '59 €' }],
+        items: [
+          {
+            name: 'Ламиниране + боядисване',
+            price: '59 €',
+            description: 'Повдигнати мигли до 8 седмици.\nБез удължаване.',
+          },
+        ],
       },
     ],
     about: {

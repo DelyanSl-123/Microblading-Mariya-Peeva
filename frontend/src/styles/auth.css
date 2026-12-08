@@ -612,6 +612,15 @@
 .edit-row--price {
   grid-template-columns: minmax(0, 1fr) minmax(0, 150px) auto;
 }
+.edit-row__desc {
+  display: grid;
+  grid-column: 1 / -1;
+  justify-items: start;
+  gap: 10px;
+}
+.edit-row__desc .field {
+  justify-self: stretch;
+}
 .edit-row--point {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
 }

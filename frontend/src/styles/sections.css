@@ -1089,6 +1089,19 @@
 .pricelist__table th[scope='row'] {
   padding-right: 16px;
 }
+/* a price stays on the first line of its procedure, also when a text follows the name */
+.pricelist__table tr > * {
+  vertical-align: baseline;
+}
+/* optional text under a procedure (admin) */
+.pricelist__desc {
+  display: block;
+  max-width: 62ch;
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
 /* group heading: "Перманентен грим", "Процедури за мигли", "Nano Removal" */
 .pricelist__table .pricelist__group {
   border-bottom: 1px solid var(--line-2);

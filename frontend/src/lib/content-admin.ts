@@ -171,6 +171,11 @@ export function validatePrices(groups: PriceGroup[]): ContentErrors {
     g.items.forEach((it, ii) => {
       check(e, `groups.${gi}.items.${ii}.name`, it.name, { min: 1, max: LIMITS.itemName });
       check(e, `groups.${gi}.items.${ii}.price`, it.price, { min: 1, max: LIMITS.price });
+      check(e, `groups.${gi}.items.${ii}.description`, it.description ?? '', {
+        min: 0,
+        max: LIMITS.itemDescription,
+        multiline: true,
+      });
     });
   });
   return e;
