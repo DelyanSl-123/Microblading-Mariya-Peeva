@@ -26,6 +26,16 @@ import { contentErrorMessage } from '../lib/content-admin.ts';
 import { supabaseConfig } from '../lib/supabase.ts';
 import { aalFromToken, mfaStep, verifiedTotpFactors } from '../lib/mfa.ts';
 import { codeStep, enrollStep, initSecurityPanel } from './admin-mfa.ts';
+import { AUTH_STORAGE_KEY } from '../lib/auth-storage.ts';
+import { parseStoredSession } from '../lib/admin-session.ts';
+import {
+  clearActivity,
+  idleLoginUrl,
+  isIdle,
+  markActivity,
+  readLastActivity,
+  watchIdle,
+} from '../lib/idle-session.ts';
 
 export type AuthPage = 'login' | 'account';
 
@@ -102,6 +112,8 @@ function initLogin(supabase: SupabaseClient): void {
 
   const linkError = errorFromUrlHash(window.location.hash);
   if (linkError) setStatus(form, linkError);
+  const idleNotice = document.querySelector<HTMLElement>('[data-idle-notice]');
+  if (idleNotice && params.get('reason') === 'idle') idleNotice.hidden = false;
 
   form.addEventListener('submit', async () => {
     setStatus(form, '');
@@ -123,6 +135,8 @@ function initLogin(supabase: SupabaseClient): void {
     const { data } = await supabase.auth.mfa.listFactors();
     const factor = data?.totp[0];
     setBusy(form, false);
+    // The 30-minute idle limit counts from this sign-in, not from an old session.
+    markActivity();
     if (!factor) {
       window.location.assign(pageUrl(next));
       return;
@@ -132,6 +146,7 @@ function initLogin(supabase: SupabaseClient): void {
     showPanel('[data-view="mfa"]');
     codeForm.querySelector<HTMLInputElement>('input[name="code"]')?.focus();
     await codeStep(supabase, codeForm, factor.id);
+    markActivity();
     window.location.assign(pageUrl(next));
   });
 }
@@ -140,6 +155,7 @@ function initSignOut(supabase: SupabaseClient): void {
   document.querySelectorAll('[data-sign-out]').forEach((b) =>
     b.addEventListener('click', async () => {
       await supabase.auth.signOut({ scope: 'local' });
+      clearActivity();
       window.location.assign(BASE);
     }),
   );
@@ -156,6 +172,13 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
 
   initSignOut(supabase);
 
+  // Back after more than 30 minutes without activity (closed tab, sleeping computer): the old
+  // session is not continued, not even renewed.
+  if (hasStoredSession() && isIdle(readLastActivity(), Date.now())) {
+    await signOutIdle(supabase);
+    return;
+  }
+
   // getUser() asks the Auth server, so a revoked or expired session is not trusted.
   const { data: userData, error: userError } = await supabase.auth.getUser();
   const user = userData?.user;
@@ -164,6 +187,8 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
     window.location.replace(`${pageUrl('login.html')}?next=account.html`);
     return;
   }
+
+  watchIdle({ onIdle: () => void signOutIdle(supabase) });
 
   const { data: profile, error } = await supabase
     .from('profiles')
@@ -207,6 +232,31 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
   initAdminPassword(supabase, user.email ?? '');
   initSecurityPanel(supabase, fresh);
   await Promise.all([initAdminWorkDays(supabase), initContentAdmin(supabase)]);
+}
+
+function hasStoredSession(): boolean {
+  try {
+    return parseStoredSession(window.localStorage.getItem(AUTH_STORAGE_KEY)) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Ends the session after 30 idle minutes and opens the login page with a notice. */
+async function signOutIdle(supabase: SupabaseClient): Promise<void> {
+  try {
+    await supabase.auth.signOut({ scope: 'local' });
+  } catch {
+    /* offline */
+  }
+  // The SDK keeps the session when the server cannot be reached; it must go anyway.
+  try {
+    window.localStorage.removeItem(AUTH_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+  clearActivity();
+  window.location.replace(idleLoginUrl(BASE));
 }
 
 /** Photos, prices, "Коя съм аз" and FAQ: loaded once, then each part is edited on its own. */

@@ -81,3 +81,31 @@ export async function usableToken(
     return null;
   }
 }
+
+/**
+ * Signs the stored session out without the SDK (home page): the session is ended on the
+ * Supabase Auth server when possible (renewing an expired token first), and always removed
+ * from this browser.
+ */
+export async function signOutStored(
+  config: { url: string; key: string },
+  storageKey: string,
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  nowMs: number = Date.now(),
+): Promise<void> {
+  const token = await usableToken(config, storageKey, fetchImpl, nowMs);
+  if (token)
+    try {
+      await fetchImpl(`${config.url}/auth/v1/logout?scope=local`, {
+        method: 'POST',
+        headers: { apikey: config.key, Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      /* offline: the local copy is removed below anyway */
+    }
+  try {
+    localStorage.removeItem(storageKey);
+  } catch {
+    /* ignore */
+  }
+}
