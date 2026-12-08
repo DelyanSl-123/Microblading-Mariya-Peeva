@@ -107,6 +107,11 @@ test.describe('procedures page shows the admin price list', () => {
     const lashes = page.locator('#panel-lashes');
     await expect(lashes).toBeVisible();
     await expect(lashes).toContainText('65 €');
+    // the admin's text under the procedure, with its line break
+    const desc = lashes.locator('.pricelist__desc');
+    await expect(desc).toHaveCount(1);
+    expect(await desc.innerHTML()).toBe('Повдигнати мигли до 8 седмици.<br>Без удължаване.');
+    await expect(page.locator('#panel-brows .pricelist__desc')).toHaveCount(0);
     await expect(page.locator('#panel-brows')).toBeHidden();
     // a category without groups says so instead of showing an empty table
     await page.getByRole('tab', { name: 'Премахване на стар пигмент' }).click();
@@ -197,6 +202,48 @@ test.describe('admin page: content', () => {
         },
       ],
     });
+  });
+
+  test('price list: add, edit and remove the text under a procedure', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#prices');
+    const form = page.locator('form[data-content-editor="prices"]');
+    const desc = form.getByRole('textbox', { name: 'Описание', exact: true });
+    // only the lash procedure has a text yet; the others offer to add one
+    await expect(desc).toHaveCount(1);
+    await expect(desc).toHaveValue('Повдигнати мигли до 8 седмици.\nБез удължаване.');
+    await expect(form.getByRole('button', { name: 'Добави описание' })).toHaveCount(2);
+
+    // add a text to the first procedure (brows)
+    await form.getByRole('button', { name: 'Добави описание' }).first().click();
+    await expect(desc.first()).toBeFocused();
+    await desc.first().fill('Естествен ефект косъм по косъм.');
+    // too long: nothing is sent, the field says why
+    await desc.nth(1).fill('х'.repeat(601));
+    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await expect(desc.nth(1)).toBeFocused();
+    await expect(
+      form.locator('.field__error').filter({ hasText: 'Най-много 600 знака.' }),
+    ).toHaveCount(1);
+    expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
+    // edit it back, then remove it
+    await desc.nth(1).fill('Ново описание');
+    await form.getByRole('button', { name: 'Махни описанието' }).nth(1).click();
+    await expect(desc).toHaveCount(1);
+    await expect(form.getByRole('button', { name: 'Добави описание' }).nth(1)).toBeFocused();
+
+    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await expect(form.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
+    const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
+      items: { name: string; description?: string }[];
+    }[];
+    expect(groups[0]!.items[0]).toEqual({
+      name: 'PhiBrows микроблейдинг',
+      price: '249 €',
+      description: 'Естествен ефект косъм по косъм.',
+    });
+    expect(groups[0]!.items[1]).toEqual({ name: 'Ретуш', price: '79 €' });
+    expect(groups[1]!.items[0]).toEqual({ name: 'Ламиниране + боядисване', price: '59 €' });
   });
 
   test('price list: an unexpected server error shows its code, the edits stay', async ({

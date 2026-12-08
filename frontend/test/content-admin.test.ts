@@ -41,6 +41,17 @@ describe('validation (mirrors the database)', () => {
       'groups.1.items': 'Добави поне един ред или изтрий групата.',
     });
   });
+  it('prices: the description is optional and at most 600 characters', () => {
+    const row = (description?: string) => [
+      { title: 'Г', category: 'brows' as const, items: [{ name: 'Р', price: '1 €', description }] },
+    ];
+    expect(validatePrices(row())).toEqual({});
+    expect(validatePrices(row(''))).toEqual({});
+    expect(validatePrices(row('х'.repeat(LIMITS.itemDescription)))).toEqual({});
+    expect(validatePrices(row('х'.repeat(LIMITS.itemDescription + 1)))).toEqual({
+      'groups.0.items.0.description': `Най-много ${LIMITS.itemDescription} знака.`,
+    });
+  });
   it('prices: the boundary length is allowed', () => {
     expect(
       validatePrices([

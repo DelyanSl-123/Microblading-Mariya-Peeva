@@ -33,6 +33,8 @@ export interface SitePhoto {
 export interface PriceItem {
   name: string;
   price: string;
+  /** Optional text under the procedure on the procedures page (line breaks kept). */
+  description?: string;
 }
 /** Tabs of the procedures page (services.html); every price group belongs to one. */
 export const PRICE_CATEGORIES = [
@@ -202,6 +204,7 @@ export const LIMITS = {
   groupTitle: 80,
   itemName: 160,
   price: 30,
+  itemDescription: 600,
   quote: 300,
   intro: 1500,
   points: 6,
@@ -368,7 +371,9 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
       const it = rec(i);
       const name = str(it.name, LIMITS.itemName);
       const price = str(it.price, LIMITS.price);
-      return name && price ? [{ name, price }] : [];
+      if (!name || !price) return [];
+      const description = str(it.description, LIMITS.itemDescription)?.trim();
+      return [description ? { name, price, description } : { name, price }];
     });
     if (!title || !items.length) return [];
     const category = isPriceCategory(o.category) ? o.category : guessCategory(title);
@@ -517,6 +522,13 @@ export function shownPhotoCount(photos: SitePhoto[], urls: PhotoUrls): number {
   return photos.filter((p) => photoPicture(p, urls)).length;
 }
 
+/** The text under a procedure: escaped, line breaks kept, nothing when empty. */
+function descriptionHtml(text = ''): string {
+  const t = text.trim();
+  if (!t) return '';
+  return `<span class="pricelist__desc">${t.split('\n').map(escapeHtml).join('<br />')}</span>`;
+}
+
 /** The inside of a price table: caption, header and one <tbody> per group. */
 export function renderPrices(groups: PriceGroup[], caption = 'Цени на процедурите'): string {
   const head =
@@ -529,7 +541,8 @@ export function renderPrices(groups: PriceGroup[], caption = 'Цени на пр
         g.items
           .map(
             (i) =>
-              `<tr><th scope="row">${escapeHtml(i.name)}</th><td class="pricelist__price">${escapeHtml(i.price)}</td></tr>`,
+              `<tr><th scope="row">${escapeHtml(i.name)}${descriptionHtml(i.description)}</th>` +
+              `<td class="pricelist__price">${escapeHtml(i.price)}</td></tr>`,
           )
           .join('') +
         `</tbody>`,

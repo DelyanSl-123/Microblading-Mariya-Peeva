@@ -16,6 +16,7 @@ import {
   type AboutContent,
   type FaqItem,
   type PriceGroup,
+  type PriceItem,
   type SectionKey,
   type SiteContent,
 } from '../lib/site-content.ts';
@@ -575,6 +576,58 @@ function categoryField(
   );
 }
 
+/**
+ * The optional text under a procedure: "Добави описание" opens the field, "Махни описанието"
+ * removes it (the procedures page then shows only the name and the price).
+ */
+function descriptionEditor(
+  api: EditorApi<PriceGroup[]>,
+  gi: number,
+  ii: number,
+  item: PriceItem,
+  items: PriceItem[],
+  setItems: (items: PriceItem[], focusKey?: string) => void,
+): HTMLElement {
+  const key = `groups.${gi}.items.${ii}.description`;
+  const box = el('div', { class: 'edit-row__desc' });
+  if (item.description === undefined) {
+    box.append(
+      addButton('Добави описание', `${key}.add`, () =>
+        setItems(
+          items.map((x, j) => (j === ii ? { ...x, description: '' } : x)),
+          key,
+        ),
+      ),
+    );
+    return box;
+  }
+  const remove = el('button', {
+    class: 'btn btn--outline-ink btn--sm',
+    type: 'button',
+    text: 'Махни описанието',
+  });
+  remove.addEventListener('click', () =>
+    setItems(
+      items.map((x, j) => (j === ii ? { name: x.name, price: x.price } : x)),
+      `${key}.add`,
+    ),
+  );
+  box.append(
+    textField({
+      key,
+      label: 'Описание',
+      value: item.description,
+      max: LIMITS.itemDescription,
+      multiline: true,
+      rows: 3,
+      hint: 'Текст под процедурата на страница „Процедури“.',
+      onInput: (v) => api.edit((s) => (s[gi]!.items[ii]!.description = v)),
+    }),
+    remove,
+  );
+  return box;
+}
+
 const pricesSpec: EditorSpec<PriceGroup[]> = {
   from: (c) => clone(c.prices),
   saveLabel: 'Запази ценоразписа',
@@ -640,6 +693,7 @@ const pricesSpec: EditorSpec<PriceGroup[]> = {
                 `ред ${ii + 1} от група ${gi + 1}`,
                 `groups.${gi}.items`,
               ),
+              descriptionEditor(api, gi, ii, it, g.items, setItems),
             ),
           ),
         ),
