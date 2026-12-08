@@ -228,6 +228,24 @@
               decoding="async"
             />
           </picture>
+          <!-- Short silent clip (head tilt + smile) over the photo. Nothing is downloaded
+               until modules/hero-video.ts starts it after the page has loaded; it stays off
+               for reduced motion and data saver, so the photo above remains the fallback. -->
+          <video
+            class="hero__video"
+            data-hero-video
+            muted
+            playsinline
+            preload="none"
+            disablepictureinpicture
+            aria-hidden="true"
+            tabindex="-1"
+            width="720"
+            height="900"
+          >
+            <source src="/video/hero-maria-smile-720.mp4" type="video/mp4" />
+            <source src="/video/hero-maria-smile-720.webm" type="video/webm" />
+          </video>
         </div>
       </section>
 

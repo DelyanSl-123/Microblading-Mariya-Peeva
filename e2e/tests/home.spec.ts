@@ -347,13 +347,32 @@ test.describe('Home page', () => {
     }
   });
 
-  test('hero photo stays still (client removed the head-turn animation)', async ({ page }) => {
+  test('hero clip plays over the still photo and holds the smile', async ({ page }) => {
     await page.goto('/');
     const img = page.locator('.hero__media img');
-    await expect(img).toBeVisible();
     await expect(img).toHaveAttribute('src', /hero-maria-smile-934\.webp$/);
+    // The photo itself never moves (client removed the CSS head-turn).
     await expect(img).toHaveCSS('transform', 'none');
-    expect(await img.evaluate((el) => el.getAnimations().length)).toBe(0);
+    const video = page.locator('[data-hero-video]');
+    await expect(video).toHaveJSProperty('muted', true);
+    await expect(video).toHaveAttribute('aria-hidden', 'true');
+    await expect(video).toHaveClass(/is-playing/, { timeout: 15_000 });
+    await expect(video).toHaveCSS('opacity', '1');
+    await expect(video).toHaveJSProperty('loop', false);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test('hero clip is not loaded for people who prefer less motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const videoRequests: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('/video/')) videoRequests.push(r.url());
+    });
+    await page.goto('/');
+    await page.waitForLoadState('load');
+    await expect(page.locator('.hero__media img')).toBeVisible();
+    await expect(page.locator('[data-hero-video]')).toHaveCount(0);
+    expect(videoRequests).toEqual([]);
   });
 
   test('hero follows the client mockup: slogan, two buttons and facts row', async ({ page }) => {
