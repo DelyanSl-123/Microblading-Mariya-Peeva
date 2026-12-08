@@ -22,7 +22,8 @@ import {
   renderFaq,
   renderPhotos,
   renderPrices,
-  renderProcedures,
+  renderPriceTabs,
+  renderProcedureTabs,
   guessCategory,
   type SiteContent,
 } from '../src/lib/site-content';
@@ -51,7 +52,7 @@ describe('escaping', () => {
       renderPrices([{ title: evil, category: 'brows', items: [{ name: evil, price: evil }] }]),
     ).not.toContain('<script>');
     expect(
-      renderProcedures([{ title: evil, category: 'lashes', items: [{ name: evil, price: evil }] }]),
+      renderPriceTabs([{ title: evil, category: 'lashes', items: [{ name: evil, price: evil }] }]),
     ).not.toContain('<script>');
     expect(
       renderAbout({ quote: evil, intro: evil, points: [{ title: evil, text: evil }] }),
@@ -116,7 +117,7 @@ describe('rendering', () => {
     ).toBe(true);
   });
   it('puts every price group in the tab of its category', () => {
-    const html = renderProcedures(DEFAULT_CONTENT.prices);
+    const html = renderPriceTabs(DEFAULT_CONTENT.prices);
     const panels = [...html.matchAll(/<section[^>]*data-panel="([a-z]+)"[\s\S]*?<\/section>/g)];
     expect(panels.map((m) => m[1])).toEqual(['brows', 'lashes', 'removal']);
     expect(panels[0]![0]).toContain('PhiBrows микроблейдинг');
@@ -125,7 +126,7 @@ describe('rendering', () => {
     expect(panels[2]![0]).toContain('SOS премахване');
     expect(html).toContain('aria-labelledby="tab-lashes"');
     // a category without groups still has its panel, with a note
-    const only = renderProcedures([DEFAULT_CONTENT.prices[0]!]);
+    const only = renderPriceTabs([DEFAULT_CONTENT.prices[0]!]);
     expect(only.match(/procedures__empty/g)).toHaveLength(2);
     expect(isRegionEmpty('prices', { ...DEFAULT_CONTENT, prices: [] }, urls)).toBe(false);
   });
@@ -146,21 +147,33 @@ describe('rendering', () => {
     })!;
     expect(c.prices.map((g) => g.category)).toEqual(['lashes', 'brows', 'removal']);
   });
-  it('shows the optional text under a procedure, escaped and with its line breaks', () => {
-    const html = renderPrices([
+  it('procedures page: names and texts, no prices; price page: names and prices, no texts', () => {
+    const groups = [
       {
         title: 'Мигли',
-        category: 'lashes',
+        category: 'lashes' as const,
         items: [
-          { name: 'Ламиниране', price: '59 €', description: 'Ред 1\n<b>Ред 2</b>' },
+          { name: 'Ламиниране', price: '59 €', description: 'Ред 1\n<b>Ред 2</b>\n\nАбзац 2' },
           { name: 'Lash Filler', price: '15 €', description: '   ' },
         ],
       },
-    ]);
-    expect(html).toContain(
-      '<th scope="row">Ламиниране<span class="pricelist__desc">Ред 1<br />&lt;b&gt;Ред 2&lt;/b&gt;</span></th>',
+    ];
+    const info = renderProcedureTabs(groups);
+    expect(info).toContain(
+      '<li class="procedures__item"><h4 class="procedures__name">Ламиниране</h4>' +
+        '<div class="procedures__desc"><p>Ред 1<br />&lt;b&gt;Ред 2&lt;/b&gt;</p><p>Абзац 2</p></div></li>',
     );
-    expect(html).toContain('<th scope="row">Lash Filler</th>');
+    expect(info).toContain(
+      '<li class="procedures__item"><h4 class="procedures__name">Lash Filler</h4></li>',
+    );
+    expect(info).toContain('<h3 class="procedures__group">Мигли</h3>');
+    expect(info).not.toContain('€');
+    expect(info).not.toContain('<table');
+    const prices = renderPriceTabs(groups);
+    expect(prices).toContain('<th scope="row">Ламиниране</th>');
+    expect(prices).toContain('59 €');
+    expect(prices).not.toContain('Ред 1');
+    expect(renderProcedureTabs(groups).match(/data-panel=/g)).toHaveLength(3);
   });
   it('reads the description of a procedure; an empty or too long one is dropped', () => {
     const c = parseSiteContent({
@@ -216,6 +229,7 @@ describe('rendering', () => {
 describe('fillContentMarkers', () => {
   const page = readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf8');
   const servicesPage = readFileSync(resolve(import.meta.dirname, '../services.html'), 'utf8');
+  const pricesPage = readFileSync(resolve(import.meta.dirname, '../prices.html'), 'utf8');
   it('fills every region of the home page and stamps its signature', () => {
     const html = fillContentMarkers(page, DEFAULT_CONTENT, urls);
     for (const r of ['photos', 'about', 'faq'] as const)
@@ -226,8 +240,17 @@ describe('fillContentMarkers', () => {
     expect(html).toContain('1 / 9');
     expect(html).not.toMatch(/data-content-section="\w+" hidden/);
   });
-  it('fills the tab panels of the procedures page', () => {
+  it('fills the tab panels of the procedures page (no prices)', () => {
     const html = fillContentMarkers(servicesPage, DEFAULT_CONTENT, urls);
+    expect(html).toContain(
+      `data-content="procedures" data-content-sig="${regionSignature('procedures', DEFAULT_CONTENT)}"`,
+    );
+    expect(html.match(/role="tabpanel"/g)).toHaveLength(3);
+    expect(html).toContain('<h4 class="procedures__name">Lash Filler + боядисване</h4>');
+    expect(html).not.toContain('pricelist__price');
+  });
+  it('fills the tab panels of the price page', () => {
+    const html = fillContentMarkers(pricesPage, DEFAULT_CONTENT, urls);
     expect(html).toContain(
       `data-content="prices" data-content-sig="${regionSignature('prices', DEFAULT_CONTENT)}"`,
     );

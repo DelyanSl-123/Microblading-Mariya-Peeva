@@ -45,7 +45,7 @@ test.describe('home page shows the admin content', () => {
     await expect(page.locator('[data-carousel-count]').first()).toHaveText('1 / 9');
     await expect(page.locator('#faq .faq-item')).toHaveCount(6);
     expect(await faqSchema(page)).toContain('Боли ли процедурата?');
-    await page.goto('/services.html');
+    await page.goto('/prices.html');
     await expect(page.locator('[data-panel] tbody')).toHaveCount(3);
   });
 
@@ -98,20 +98,30 @@ test.describe('home page shows the admin content', () => {
   });
 });
 
-test.describe('procedures page shows the admin price list', () => {
-  test('the latest prices replace the built ones, each group under its tab', async ({ page }) => {
-    const c = demoContent();
-    c.prices[1]!.items[0]!.price = '65 €';
-    await routeContent(page, c);
+test.describe('procedures and price pages show the admin price list', () => {
+  test('procedures page: the admin texts, no prices', async ({ page }) => {
+    await routeContent(page, demoContent());
     await page.goto('/services.html#lashes');
     const lashes = page.locator('#panel-lashes');
     await expect(lashes).toBeVisible();
-    await expect(lashes).toContainText('65 €');
-    // the admin's text under the procedure, with its line break
-    const desc = lashes.locator('.pricelist__desc');
+    // the admin's text about the procedure, with its line break
+    const desc = lashes.locator('.procedures__desc');
     await expect(desc).toHaveCount(1);
-    expect(await desc.innerHTML()).toBe('Повдигнати мигли до 8 седмици.<br>Без удължаване.');
-    await expect(page.locator('#panel-brows .pricelist__desc')).toHaveCount(0);
+    expect(await desc.innerHTML()).toBe('<p>Повдигнати мигли до 8 седмици.<br>Без удължаване.</p>');
+    await expect(page.locator('#panel-brows .procedures__desc')).toHaveCount(0);
+    await expect(page.locator('#panel-brows')).toHaveText(/PhiBrows микроблейдинг/);
+    await expect(page.locator('main')).not.toContainText('€');
+  });
+
+  test('price page: the latest prices, each group under its tab, no texts', async ({ page }) => {
+    const c = demoContent();
+    c.prices[1]!.items[0]!.price = '65 €';
+    await routeContent(page, c);
+    await page.goto('/prices.html#lashes');
+    const lashes = page.locator('#panel-lashes');
+    await expect(lashes).toBeVisible();
+    await expect(lashes).toContainText('65 €');
+    await expect(lashes).not.toContainText('Повдигнати мигли');
     await expect(page.locator('#panel-brows')).toBeHidden();
     // a category without groups says so instead of showing an empty table
     await page.getByRole('tab', { name: 'Премахване на стар пигмент' }).click();

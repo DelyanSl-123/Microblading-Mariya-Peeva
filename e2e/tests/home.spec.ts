@@ -233,8 +233,15 @@ test.describe('Home page', () => {
     // Menu = every section of the page, in page order, plus "Процедури" (own page since
     // 2026-12-08); the desktop bar shows the main ones (same as the footer), the hamburger
     // menu shows all of them.
-    const all = ['Реални резултати', 'Процедури', 'За мен', 'Често задавани въпроси', 'Контакти'];
-    const main = ['Реални резултати', 'Процедури', 'За мен', 'Контакти'];
+    const all = [
+      'Реални резултати',
+      'Процедури',
+      'Цени',
+      'За мен',
+      'Често задавани въпроси',
+      'Контакти',
+    ];
+    const main = ['Реални резултати', 'Процедури', 'Цени', 'За мен', 'Контакти'];
     await expect(page.locator('.site-nav__list a')).toHaveText(all);
     await expect(page.locator('.site-footer__nav a')).toHaveText(main);
     const ids: string[] = [];

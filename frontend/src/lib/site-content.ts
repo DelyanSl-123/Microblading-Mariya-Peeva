@@ -178,12 +178,14 @@ export interface SiteContent {
   about: AboutContent;
   faq: FaqItem[];
 }
-export type ContentRegion = 'hero' | 'reviews' | 'photos' | 'prices' | 'about' | 'faq';
+export type ContentRegion =
+  'hero' | 'reviews' | 'photos' | 'prices' | 'procedures' | 'about' | 'faq';
 export const CONTENT_REGIONS: ContentRegion[] = [
   'hero',
   'reviews',
   'photos',
   'prices',
+  'procedures',
   'about',
   'faq',
 ];
@@ -522,11 +524,14 @@ export function shownPhotoCount(photos: SitePhoto[], urls: PhotoUrls): number {
   return photos.filter((p) => photoPicture(p, urls)).length;
 }
 
-/** The text under a procedure: escaped, line breaks kept, nothing when empty. */
+/** The text about a procedure: paragraphs (empty line) and line breaks kept, escaped. */
 function descriptionHtml(text = ''): string {
-  const t = text.trim();
-  if (!t) return '';
-  return `<span class="pricelist__desc">${t.split('\n').map(escapeHtml).join('<br />')}</span>`;
+  return text
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${p.split('\n').map(escapeHtml).join('<br />')}</p>`)
+    .join('');
 }
 
 /** The inside of a price table: caption, header and one <tbody> per group. */
@@ -541,7 +546,7 @@ export function renderPrices(groups: PriceGroup[], caption = 'Цени на пр
         g.items
           .map(
             (i) =>
-              `<tr><th scope="row">${escapeHtml(i.name)}${descriptionHtml(i.description)}</th>` +
+              `<tr><th scope="row">${escapeHtml(i.name)}</th>` +
               `<td class="pricelist__price">${escapeHtml(i.price)}</td></tr>`,
           )
           .join('') +
@@ -551,25 +556,62 @@ export function renderPrices(groups: PriceGroup[], caption = 'Цени на пр
   return head + body;
 }
 
-/** Address of the procedures page, relative so it works under any base path. */
+/** Addresses of the procedures and price pages, relative so they work under any base path. */
 export const PROCEDURES_PAGE = 'services.html';
+export const PRICES_PAGE = 'prices.html';
 
 /**
- * The tab panels of the procedures page: one per category, with the price groups of that
- * category (in the admin's order) or a short note when it has none yet. The tabs themselves
- * are in services.html; modules/procedure-tabs.ts shows one panel at a time.
+ * One tab panel per category (Вежди / Мигли / Премахване на стар пигмент) with the price
+ * groups of that category, in the admin's order, or a short note when it has none yet. The
+ * tabs themselves are in the page; modules/procedure-tabs.ts shows one panel at a time.
  */
-export function renderProcedures(groups: PriceGroup[]): string {
+function categoryPanels(groups: PriceGroup[], body: (own: PriceGroup[], label: string) => string) {
   return PRICE_CATEGORIES.map(({ key, label }) => {
     const own = groups.filter((g) => g.category === key);
-    const body = own.length
-      ? `<table class="pricelist__table procedures__table">${renderPrices(own, `${label}: цени`)}</table>`
+    const inner = own.length
+      ? body(own, label)
       : `<p class="procedures__empty">Скоро ще добавим процедури в тази категория.</p>`;
     return (
       `<section class="procedures__panel" id="panel-${key}" role="tabpanel" aria-labelledby="tab-${key}" tabindex="0" data-panel="${key}">` +
-      `<h2 class="procedures__panel-title">${escapeHtml(label)}</h2>${body}</section>`
+      `<h2 class="procedures__panel-title">${escapeHtml(label)}</h2>${inner}</section>`
     );
   }).join('');
+}
+
+/** Price page (prices.html): the procedures of each category with their prices only. */
+export function renderPriceTabs(groups: PriceGroup[]): string {
+  return categoryPanels(
+    groups,
+    (own, label) =>
+      `<table class="pricelist__table procedures__table">${renderPrices(own, `${label}: цени`)}</table>`,
+  );
+}
+
+/**
+ * Procedures page (services.html): the same procedures, only the information – the name and
+ * the admin's text about it, no prices.
+ */
+export function renderProcedureTabs(groups: PriceGroup[]): string {
+  return categoryPanels(groups, (own) =>
+    own
+      .map(
+        (g) =>
+          `<h3 class="procedures__group">${escapeHtml(g.title)}</h3>` +
+          `<ul class="procedures__list">` +
+          g.items
+            .map((i) => {
+              const desc = descriptionHtml(i.description);
+              return (
+                `<li class="procedures__item"><h4 class="procedures__name">${escapeHtml(i.name)}</h4>` +
+                (desc ? `<div class="procedures__desc">${desc}</div>` : '') +
+                `</li>`
+              );
+            })
+            .join('') +
+          `</ul>`,
+      )
+      .join(''),
+  );
 }
 
 /**
@@ -654,7 +696,9 @@ export function renderRegion(region: ContentRegion, c: SiteContent, urls: PhotoU
     case 'photos':
       return renderPhotos(c.photos, urls);
     case 'prices':
-      return renderProcedures(c.prices);
+      return renderPriceTabs(c.prices);
+    case 'procedures':
+      return renderProcedureTabs(c.prices);
     case 'about':
       return renderAbout(c.about);
     case 'faq':
@@ -672,7 +716,8 @@ export function isRegionEmpty(region: ContentRegion, c: SiteContent, urls: Photo
     case 'photos':
       return shownPhotoCount(c.photos, urls) === 0;
     case 'prices':
-      return false; // the procedures page always shows its tabs
+    case 'procedures':
+      return false; // the pages always show their tabs
     case 'about':
       return false;
     case 'faq':
@@ -687,7 +732,9 @@ export function regionSignature(region: ContentRegion, c: SiteContent): string {
       ? c.photos.map(({ path, alt }) => ({ path, alt }))
       : region === 'hero'
         ? { ...c.hero, layout: c.heroLayout }
-        : (c[region] as unknown);
+        : region === 'procedures'
+          ? c.prices
+          : (c[region] as unknown);
   const s = JSON.stringify(data);
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {

@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-// Procedures moved from the home page to their own page (client, 2026-12-08): three tabs –
-// Вежди, Мигли, Премахване на стар пигмент – each shows the procedures of its category.
+// Procedures moved from the home page to their own pages (client, 2026-12-08): "Процедури"
+// (information only, no prices) and "Цени" (the same procedures, prices only). Both have three
+// tabs – Вежди, Мигли, Премахване на стар пигмент – each shows the procedures of its category.
 
 test.describe('Procedures page', () => {
   test('menu and hero lead to the page', async ({ page }) => {
@@ -12,15 +13,43 @@ test.describe('Procedures page', () => {
       'href',
       /services\.html$/,
     );
-    await expect(nav.locator('a', { hasText: /^(Услуги|Цени)$/ })).toHaveCount(0);
+    await expect(nav.locator('a', { hasText: /^Цени$/ })).toHaveAttribute('href', /prices\.html$/);
+    await expect(nav.locator('a', { hasText: /^Услуги$/ })).toHaveCount(0);
     await page.locator('.hero').getByRole('link', { name: 'Процедури' }).click();
     await expect(page).toHaveURL(/\/services\.html$/);
-    await expect(page).toHaveTitle(/Процедури и цени/);
+    await expect(page).toHaveTitle(/^Процедури – /);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Процедури');
   });
 
-  test('three tabs; a click shows only that category', async ({ page }) => {
+  test('procedures page: names only, no prices', async ({ page }) => {
     await page.goto('/services.html');
+    await expect(page.getByRole('tab')).toHaveText([
+      'Вежди',
+      'Мигли',
+      'Премахване на стар пигмент',
+    ]);
+    const brows = page.getByRole('tabpanel', { name: 'Вежди' });
+    await expect(
+      brows.getByRole('heading', { level: 4, name: 'PhiBrows микроблейдинг' }),
+    ).toBeVisible();
+    await page.getByRole('tab', { name: 'Мигли' }).click();
+    const lashes = page.getByRole('tabpanel', { name: 'Мигли' });
+    await expect(lashes.getByRole('heading', { level: 4 })).toHaveText([
+      'Ламиниране + боядисване',
+      'Кератинова терапия Lash Filler',
+      'Lash Filler + боядисване',
+    ]);
+    await expect(page.locator('main')).not.toContainText('€');
+    await expect(page.locator('main table')).toHaveCount(0);
+    // from the information to the prices
+    await page.getByRole('link', { name: 'Виж цените' }).click();
+    await expect(page).toHaveURL(/\/prices\.html$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Цени');
+  });
+
+  test('price page: three tabs; a click shows only that category', async ({ page }) => {
+    await page.goto('/prices.html');
+    await expect(page).toHaveTitle(/^Цени – /);
     const tabs = page.getByRole('tab');
     await expect(tabs).toHaveText(['Вежди', 'Мигли', 'Премахване на стар пигмент']);
     await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');

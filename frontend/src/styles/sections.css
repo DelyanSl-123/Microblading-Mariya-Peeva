@@ -1069,7 +1069,52 @@
   }
 }
 
-/* Price table (procedures page) */
+/* Procedures page: the information about each procedure, no prices */
+.procedures__group {
+  margin: 32px 0 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-2);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.procedures__group:first-of-type {
+  margin-top: 0;
+}
+.procedures__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.procedures__item {
+  padding: 18px 0;
+  border-bottom: 1px dashed var(--line-2);
+}
+.procedures__name {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.procedures__desc p {
+  margin: 0;
+}
+.procedures__desc {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+  margin-top: 8px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+/* Price table (price page) */
 .pricelist__table {
   width: 100%;
   border-collapse: collapse;
@@ -1092,15 +1137,6 @@
 /* a price stays on the first line of its procedure, also when a text follows the name */
 .pricelist__table tr > * {
   vertical-align: baseline;
-}
-/* optional text under a procedure (admin) */
-.pricelist__desc {
-  display: block;
-  max-width: 62ch;
-  margin-top: 6px;
-  font-size: 0.9375rem;
-  line-height: 1.55;
-  color: var(--muted);
 }
 /* group heading: "Перманентен грим", "Процедури за мигли", "Nano Removal" */
 .pricelist__table .pricelist__group {
