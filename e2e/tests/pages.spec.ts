@@ -35,7 +35,7 @@ test.describe('GitHub Pages build', () => {
     const font = await page.locator('h1').evaluate((h) => getComputedStyle(h).fontFamily);
     expect(font).toMatch(/Ysabeau Office/);
     const h2Font = await page
-      .locator('#services h2')
+      .locator('#results h2')
       .evaluate((h) => getComputedStyle(h).fontFamily);
     expect(h2Font).toMatch(/Ysabeau Office/);
     expect(
@@ -73,6 +73,17 @@ test.describe('GitHub Pages build', () => {
     await expect(page.locator('h1')).toBeVisible();
     await page.getByRole('link', { name: 'Към началото' }).click();
     await expect(page).toHaveURL(/\/Microblading-Mariya-Peeva\/$/);
+  });
+
+  test('the procedures page stays inside the sub-path and shows its tabs', async ({ page }) => {
+    await page.goto('./');
+    await page.locator('.hero').getByRole('link', { name: 'Процедури' }).click();
+    await expect(page).toHaveURL(/\/Microblading-Mariya-Peeva\/services\.html$/);
+    await page.getByRole('tab', { name: 'Мигли' }).click();
+    await expect(page.getByRole('tabpanel', { name: 'Мигли' })).toContainText('Lash Filler');
+    await expectNoHorizontalScroll(page);
+    await page.locator('main').getByRole('link', { name: 'Запази час' }).click();
+    await expect(page).toHaveURL(/\/Microblading-Mariya-Peeva\/#booking$/);
   });
 });
 

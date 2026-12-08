@@ -33,7 +33,7 @@ const sections = (page: Page) => keys(page, 'main [data-section]', 'data-section
 const saves = (calls: SupabaseCall[]) =>
   calls.filter((c) => c.path.startsWith('/rest/v1/rpc/admin_save_layout'));
 
-const DEFAULT_SECTIONS = ['results', 'reviews', 'marquee', 'services', 'about', 'faq', 'booking'];
+const DEFAULT_SECTIONS = ['results', 'reviews', 'marquee', 'about', 'faq', 'booking'];
 
 async function openAsAdmin(page: Page) {
   const calls = await mockSupabase(page, { user: ADMIN });
@@ -77,7 +77,7 @@ test.describe('arrange mode on the home page', () => {
 
     // a section moves up with the keyboard
     await handle(page, 'Често задавани въпроси').press('ArrowUp');
-    const order = ['results', 'reviews', 'marquee', 'services', 'faq', 'about', 'booking'];
+    const order = ['results', 'reviews', 'marquee', 'faq', 'about', 'booking'];
     expect(await sections(page)).toEqual(order);
 
     // links do nothing while arranging
@@ -179,16 +179,16 @@ test.describe('arrange mode on the home page', () => {
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
     await page.mouse.move(from.x + 10, 8, { steps: 12 });
-    // hold it there until it has passed "Услуги и ценоразпис" (at most 8 s)
+    // hold it there until it has passed the moving strip (at most 8 s)
     for (let i = 0; i < 80; i++) {
       const now = await sections(page);
-      if (now.indexOf('about') < now.indexOf('services')) break;
+      if (now.indexOf('about') < now.indexOf('marquee')) break;
       await page.mouse.move(from.x + 10 + (i % 2), 6);
       await page.waitForTimeout(100);
     }
     await page.mouse.up();
     const order = await sections(page);
-    expect(order.indexOf('about')).toBeLessThan(order.indexOf('services'));
+    expect(order.indexOf('about')).toBeLessThan(order.indexOf('marquee'));
     await expect(page.locator('[data-arrange-save]')).toBeEnabled();
   });
 

@@ -969,150 +969,107 @@
   }
 }
 
-/* ================= Services ================= */
-.services-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
+/* ================= Procedures page (services.html) ================= */
+.procedures {
+  padding-top: clamp(40px, 2rem + 3vw, 80px);
 }
-.service-card {
+.procedures__title {
+  margin-bottom: clamp(24px, 1rem + 1.5vw, 40px);
+}
+.procedures__tabs {
   display: flex;
-  flex-direction: column;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  overflow: hidden;
-}
-.service-card__photo {
-  position: relative;
-  height: 300px;
-  overflow: hidden;
-  background: var(--ph-a);
-}
-.service-card__img {
-  position: absolute;
-  inset: 0;
-}
-.service-card__body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 10px;
-  padding: 26px;
+  margin-bottom: clamp(24px, 1rem + 1.5vw, 40px);
 }
-.service-card__title {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: var(--fs-h3);
-  line-height: 1.2;
+.procedures__tabs[hidden] {
+  display: none;
 }
-.service-card__text {
-  flex: 1;
-  font-size: 0.9375rem;
-  color: var(--muted);
-}
-.service-card__meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}
-.service-card__time {
-  font-size: var(--fs-small);
-  color: var(--muted);
-}
-.service-card__price {
-  font-size: 1.25rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.service-card__soon {
-  font-size: var(--fs-small);
+.procedures__tab {
+  min-height: 48px;
+  padding: 10px 24px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.0625rem;
   font-weight: 600;
-  color: var(--primary);
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
-.service-card--soon .service-card__img {
-  opacity: 0.6;
+.procedures__tab:hover {
+  border-color: var(--primary);
+  color: var(--accent-text);
 }
-.service-card--soon .tag {
+.procedures__tab[aria-selected='true'] {
+  border-color: var(--primary);
   background: var(--primary);
   color: var(--on-primary);
 }
-@media (max-width: 1099px) {
-  .services-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.procedures__tab:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
-@media (max-width: 767px) {
-  .services-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .service-card {
-    flex-direction: row;
-    align-items: center;
-    gap: 16px;
-    padding: 12px;
-    border-radius: var(--r-md);
-  }
-  .service-card__photo {
-    flex: 0 0 96px;
-    height: 110px;
-    border-radius: var(--r-sm);
-  }
-  .service-card__photo .tag {
-    display: none;
-  }
-  .service-card__body {
-    padding: 0;
-    gap: 4px;
-  }
-  .service-card__text {
-    font-size: 0.875rem;
-    line-height: 1.5;
-  }
-  .service-card__meta {
-    justify-content: flex-start;
-    padding-top: 6px;
-    border-top: 0;
-  }
-  .service-card__price {
-    font-size: 1rem;
-  }
+.procedures__panels {
+  display: grid;
+  gap: var(--space-7);
 }
-
-/* Price list */
-.pricelist-toggle {
-  display: none;
-  margin-top: 20px;
-}
-.pricelist {
-  display: flex;
-  gap: 80px;
-  margin-top: var(--space-7);
-  padding: 48px 56px;
+.procedures__panel {
+  padding: clamp(28px, 1rem + 2.5vw, 48px) clamp(20px, 1rem + 3vw, 56px);
   border-radius: var(--r-xl);
   background: var(--bg-tint);
 }
-.pricelist__intro {
-  display: flex;
-  flex: 0 0 320px;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
+.procedures__panel:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
-.pricelist__title {
-  font-family: var(--font-serif);
+.procedures__panel-title {
+  margin-bottom: 20px;
+  font-family: var(--font-hero);
   font-weight: 400;
-  font-size: clamp(1.75rem, 1.5rem + 0.8vw, 2.125rem);
-  line-height: 1.05;
+  font-size: var(--fs-h3);
+  color: var(--ink);
 }
-.pricelist__body {
-  flex: 1;
-  min-width: 0;
+/* With tabs the chosen tab already names the panel. */
+.procedures__panels.has-tabs .procedures__panel-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
+.procedures__empty {
+  color: var(--muted);
+}
+.procedures__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+}
+.procedures__foot .pricelist__vat {
+  margin-top: 0;
+}
+@media (max-width: 767px) {
+  .procedures__tab {
+    flex: 1 1 auto;
+    padding-inline: 18px;
+    font-size: 1rem;
+  }
+  .procedures__foot .btn {
+    width: 100%;
+  }
+}
+
+/* Price table (procedures page) */
 .pricelist__table {
   width: 100%;
   border-collapse: collapse;
@@ -1160,26 +1117,7 @@
   white-space: nowrap;
   text-align: right !important;
 }
-@media (max-width: 1099px) {
-  .pricelist {
-    flex-direction: column;
-    gap: 32px;
-  }
-  .pricelist__intro {
-    flex-basis: auto;
-  }
-}
 @media (max-width: 767px) {
-  .js .pricelist-toggle {
-    display: flex;
-  }
-  .js .pricelist:not(.is-open) {
-    display: none;
-  }
-  .pricelist {
-    margin-top: 20px;
-    padding: 28px 20px;
-  }
   .pricelist__table th {
     font-size: 1rem;
   }

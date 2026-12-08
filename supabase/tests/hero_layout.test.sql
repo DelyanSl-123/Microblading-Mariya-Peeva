@@ -31,17 +31,17 @@ reset role;
 
 select pg_temp.login('22222222-2222-2222-2222-222222222222');
 select throws_ok($$select public.admin_save_layout(
-  array['results', 'reviews', 'marquee', 'services', 'about', 'faq', 'booking'],
+  array['results', 'reviews', 'marquee', 'about', 'faq', 'booking'],
   array['slogan', 'actions', 'facts'], array['award', 'years'])$$, '42501', 'admin_only',
   'a non-admin cannot change the layout');
 reset role;
 
 select pg_temp.login('33333333-3333-3333-3333-333333333333');
 select public.admin_save_sections(
-  array['results', 'reviews', 'marquee', 'services', 'about', 'faq', 'booking'],
+  array['results', 'reviews', 'marquee', 'about', 'faq', 'booking'],
   '{"faq": "Въпроси"}');
 select lives_ok($$select public.admin_save_layout(
-  array['faq', 'results', 'reviews', 'marquee', 'services', 'about', 'booking'],
+  array['faq', 'results', 'reviews', 'marquee', 'about', 'booking'],
   array['facts', 'slogan', 'actions'], array['years', 'award'])$$,
   'the admin saves a new layout');
 select is(public.site_content() -> 'heroLayout',
@@ -51,15 +51,15 @@ select is(public.site_content() #>> '{sections,0}', 'faq', 'and so is the sectio
 select is(public.site_content() -> 'titles', '{"faq": "Въпроси"}'::jsonb,
   'the section titles are kept');
 select throws_ok($$select public.admin_save_layout(
-  array['faq', 'results', 'reviews', 'marquee', 'services', 'about', 'booking'],
+  array['faq', 'results', 'reviews', 'marquee', 'about', 'booking'],
   array['slogan', 'slogan', 'actions'], array['years', 'award'])$$, '22023', 'invalid_input',
   'a hero block cannot appear twice');
 select throws_ok($$select public.admin_save_layout(
-  array['faq', 'results', 'reviews', 'marquee', 'services', 'about', 'booking'],
+  array['faq', 'results', 'reviews', 'marquee', 'about', 'booking'],
   array['slogan', 'actions'], array['years', 'award'])$$, '22023', 'invalid_input',
   'no hero block can be left out');
 select throws_ok($$select public.admin_save_layout(
-  array['faq', 'results', 'reviews', 'marquee', 'services', 'about', 'booking'],
+  array['faq', 'results', 'reviews', 'marquee', 'about', 'booking'],
   array['slogan', 'actions', 'facts'], array['years', 'photo'])$$, '22023', 'invalid_input',
   'unknown facts are refused');
 select throws_ok($$select public.admin_save_layout(

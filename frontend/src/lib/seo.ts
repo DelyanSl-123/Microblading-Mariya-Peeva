@@ -6,6 +6,7 @@
 /** Pages that search engines should index; everything else carries <meta name="robots" content="noindex">. */
 export const INDEXABLE_PAGES = [
   '/',
+  '/services.html',
   '/procedures.html',
   '/terms.html',
   '/privacy.html',

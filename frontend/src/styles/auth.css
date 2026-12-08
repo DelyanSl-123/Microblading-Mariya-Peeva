@@ -593,6 +593,9 @@
 .edit-group__title {
   flex: 1;
 }
+.edit-group__category {
+  flex: 0 0 260px;
+}
 .edit-rows {
   display: grid;
   gap: 10px;

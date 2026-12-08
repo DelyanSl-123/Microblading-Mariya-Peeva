@@ -43,7 +43,7 @@ select is(public.site_content() #>> '{hero,line1}', 'Не за да бъдеш �
   'the hero starts with the current slogan');
 select is(public.site_content() #>> '{hero,ctaMain}', 'Запиши час', 'and the current buttons');
 select is(public.site_content() -> 'sections',
-  '["results", "reviews", "marquee", "services", "about", "faq", "booking"]'::jsonb,
+  '["results", "reviews", "marquee", "about", "faq", "booking"]'::jsonb,
   'sections start in the site''s order');
 select is(jsonb_array_length(public.site_content() -> 'reviews'), 10, 'the 10 reviews are seeded');
 select is(public.site_content() #>> '{reviews,0,author}', 'Кристина Асенова',
@@ -51,7 +51,7 @@ select is(public.site_content() #>> '{reviews,0,author}', 'Кристина Ас
 select is(public.site_content() -> 'titles', '{}'::jsonb, 'no own titles at first');
 select is(jsonb_array_length(public.site_content() -> 'faq'), 6,
   'the rest of the document is unchanged');
-select throws_ok($$select public.admin_save_sections(array['results', 'reviews', 'marquee', 'services', 'about', 'faq', 'booking'], '{}')$$, '42501',
+select throws_ok($$select public.admin_save_sections(array['results', 'reviews', 'marquee', 'about', 'faq', 'booking'], '{}')$$, '42501',
   null, 'anon cannot call an admin function');
 reset role;
 
@@ -59,7 +59,7 @@ reset role;
 select pg_temp.login('22222222-2222-2222-2222-222222222222');
 select throws_ok($$select public.admin_save_hero('{"line1": "x"}')$$, '42501', 'admin_only',
   'a non-admin cannot change the hero');
-select throws_ok($$select public.admin_save_sections(array['results', 'reviews', 'marquee', 'services', 'about', 'faq', 'booking'], '{}')$$, '42501',
+select throws_ok($$select public.admin_save_sections(array['results', 'reviews', 'marquee', 'about', 'faq', 'booking'], '{}')$$, '42501',
   'admin_only', 'a non-admin cannot reorder the sections');
 reset role;
 
@@ -83,7 +83,7 @@ select throws_ok($$select public.admin_save_hero('[]')$$, '22023', 'invalid_inpu
 
 -- ---------------------------------------------------------------- admin: section order
 select lives_ok($$select public.admin_save_sections(
-  array['about', 'results', 'reviews', 'marquee', 'services', 'faq', 'booking'],
+  array['about', 'results', 'reviews', 'marquee', 'faq', 'booking'],
   '{"faq": "  Въпроси  и  отговори ", "about": "", "results": "[b]Преди[/b] и след"}')$$,
   'the admin reorders the sections and renames some');
 select is(public.site_content() #>> '{sections,0}', 'about', 'the new order is public');
@@ -91,16 +91,16 @@ select is(public.site_content() -> 'titles',
   '{"faq": "Въпроси и отговори", "results": "[b]Преди[/b] и след"}'::jsonb,
   'titles are cleaned; an empty title means the site''s own one');
 select throws_ok($$select public.admin_save_sections(
-  array['about', 'about', 'reviews', 'marquee', 'services', 'faq', 'booking'], '{}')$$,
+  array['about', 'about', 'reviews', 'marquee', 'faq', 'booking'], '{}')$$,
   '22023', 'invalid_input', 'a section cannot appear twice');
-select throws_ok($$select public.admin_save_sections(array['results', 'reviews', 'marquee', 'services', 'about', 'faq', 'booking'],
+select throws_ok($$select public.admin_save_sections(array['results', 'reviews', 'marquee', 'about', 'faq', 'booking'],
   '{"marquee": "Лента"}')$$, '22023', 'invalid_input', 'the marquee has no title');
-select throws_ok($$select public.admin_save_sections(array['results', 'reviews', 'marquee', 'services', 'about', 'faq', 'booking'],
+select throws_ok($$select public.admin_save_sections(array['results', 'reviews', 'marquee', 'about', 'faq', 'booking'],
   jsonb_build_object('faq', repeat('x', 121)))$$, '22023', 'text_too_long', 'titles are short');
 select throws_ok($$select public.admin_save_sections(array['about', 'results'], '{}')$$,
   '22023', 'invalid_input', 'no section can be left out');
 select throws_ok($$select public.admin_save_sections(
-  array['hero', 'results', 'reviews', 'marquee', 'services', 'faq', 'booking'], '{}')$$,
+  array['hero', 'results', 'reviews', 'marquee', 'faq', 'booking'], '{}')$$,
   '22023', 'invalid_input', 'unknown sections are refused');
 
 -- ---------------------------------------------------------------- admin: reviews

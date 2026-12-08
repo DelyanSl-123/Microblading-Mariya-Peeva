@@ -117,7 +117,7 @@ test.describe('Home page', () => {
     }
     // Headings over a full-width block start on the section's left edge, with the cards below
     // them, on every screen.
-    for (const id of ['#results-title', '#reviews-title', '#services-title']) {
+    for (const id of ['#results-title', '#reviews-title']) {
       const title = page.locator(id);
       await expect(title).toHaveCSS('text-align', 'left');
       const box = title.locator('xpath=ancestor::section').locator('.container').first();
@@ -143,7 +143,9 @@ test.describe('Home page', () => {
   test('sections follow the client-approved order', async ({ page }) => {
     await page.goto('/');
     const ids = await page.locator('main > section').evaluateAll((els) => els.map((e) => e.id));
-    expect(ids).toEqual(['top', 'results', 'reviews', 'services', 'about', 'faq', 'booking']);
+    expect(ids).toEqual(['top', 'results', 'reviews', 'about', 'faq', 'booking']);
+    // the procedures have their own page now
+    await expect(page.locator('#services, #prices, .service-card')).toHaveCount(0);
   });
 
   test('"about": phones show their own title, the first paragraph, then the photo', async ({
@@ -228,21 +230,15 @@ test.describe('Home page', () => {
     await page.goto('/');
     // The old stats row stays removed; the hero now has the client's own facts row.
     await expect(page.locator('.hero__stats, .stat__value')).toHaveCount(0);
-    // Menu = every section of the page, in page order; the desktop bar shows the main five
-    // (same as the footer), the hamburger menu shows all of them.
-    const all = [
-      'Реални резултати',
-      'Услуги',
-      'Цени',
-      'За мен',
-      'Често задавани въпроси',
-      'Контакти',
-    ];
-    const main = ['Реални резултати', 'Услуги', 'Цени', 'За мен', 'Контакти'];
+    // Menu = every section of the page, in page order, plus "Процедури" (own page since
+    // 2026-12-08); the desktop bar shows the main ones (same as the footer), the hamburger
+    // menu shows all of them.
+    const all = ['Реални резултати', 'Процедури', 'За мен', 'Често задавани въпроси', 'Контакти'];
+    const main = ['Реални резултати', 'Процедури', 'За мен', 'Контакти'];
     await expect(page.locator('.site-nav__list a')).toHaveText(all);
     await expect(page.locator('.site-footer__nav a')).toHaveText(main);
     const ids: string[] = [];
-    for (const link of await page.locator('.site-nav__list a').all()) {
+    for (const link of await page.locator('.site-nav__list a[href^="#"]').all()) {
       const id = (await link.getAttribute('href'))!.slice(1);
       await expect(page.locator(`#${id}`)).toHaveCount(1);
       ids.push(id);
@@ -251,10 +247,7 @@ test.describe('Home page', () => {
     const tops = await page.evaluate(
       (list) =>
         list.map((id) => {
-          // the price list is collapsed on phones until opened; use its toggle button there
-          let el = document.getElementById(id)!;
-          if (!el.getClientRects().length) el = el.previousElementSibling as HTMLElement;
-          return el.getBoundingClientRect().top + scrollY;
+          return document.getElementById(id)!.getBoundingClientRect().top + scrollY;
         }),
       ids,
     );
@@ -298,7 +291,7 @@ test.describe('Home page', () => {
     await expect(
       page.locator('main .section-lead, .booking__lead, .about__text, .pricelist__text'),
     ).toHaveCount(0);
-    for (const id of ['results', 'reviews', 'services', 'about', 'faq', 'booking']) {
+    for (const id of ['results', 'reviews', 'about', 'faq', 'booking']) {
       await expect(page.locator(`#${id} h2`)).toHaveCount(1);
     }
     await expect(page.locator('#about .credentials strong')).toHaveText([
@@ -310,17 +303,8 @@ test.describe('Home page', () => {
     await expect(page.locator('main')).not.toContainText(/1 200|8 години|4\.9/);
   });
 
-  test('services: brows and lash lamination now, brow lamination coming soon', async ({ page }) => {
+  test('no removed services and no free correction', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#services .service-card__title')).toHaveText([
-      'Микроблейдинг на вежди',
-      'Ламиниране на мигли',
-      'Ламиниране на вежди',
-    ]);
-    const soon = page.locator('#services .service-card--soon');
-    await expect(soon).toHaveCount(1);
-    await expect(soon).toContainText('Очаквай скоро');
-    await expect(soon.locator('.service-card__price')).toHaveCount(0);
     // removed services are gone from the page
     await expect(page.locator('main')).not.toContainText(/Акварелни устни|Очна линия|Пудрови/);
     // the retouch (correction) is paid – 79 € – so nothing promises it for free
@@ -334,9 +318,9 @@ test.describe('Home page', () => {
 
   test('result and service photos load', async ({ page }) => {
     await page.goto('/');
-    const imgs = page.locator('#results .ba-photo img, #services .service-card__img img');
-    // 9 real before/after photos + 3 service cards.
-    await expect(imgs).toHaveCount(12);
+    const imgs = page.locator('#results .ba-photo img');
+    // 9 real before/after photos.
+    await expect(imgs).toHaveCount(9);
     for (const img of await imgs.all()) {
       await img.scrollIntoViewIfNeeded();
       await expect(img).toHaveAttribute('loading', 'lazy');
@@ -384,7 +368,7 @@ test.describe('Home page', () => {
     const links = hero.getByRole('link');
     await expect(links).toHaveText(['Запиши час', 'Процедури']);
     await expect(links.nth(0)).toHaveAttribute('href', '#booking');
-    await expect(links.nth(1)).toHaveAttribute('href', '#services');
+    await expect(links.nth(1)).toHaveAttribute('href', 'services.html');
     await expect(hero.locator('.hero__title em')).toHaveCSS('font-style', 'normal');
     await expect(hero.locator('.hero__fact')).toHaveText([/^\s*$/, /^\s*\d+\s+години опит\s*$/]);
     // The divider between the facts lines up with the gap between the two buttons.
