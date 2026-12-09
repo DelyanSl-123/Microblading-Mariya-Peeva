@@ -21,10 +21,10 @@ select is(public.site_content() #> '{prices,0,items,0}' -> 'cover', 'null'::json
 select pg_temp.login('77777777-7777-7777-7777-777777777777');
 select lives_ok($$select public.admin_save_prices('[{"title": "Вежди", "items": [{"name": "PhiBrows", "price": "249 €", "details": "Ред 1\nРед 2", "cover": "uploads/0123456789abcdef0123456789abcdef"}]}]')$$,
   'admin saves the text and the main photo of a procedure');
-select is(public.site_content() #> '{prices,0,items,0}' -> 'details', to_jsonb(E'Ред 1\nРед 2'),
+select is(public.site_content() #> '{prices,0,items,0}' -> 'details', to_jsonb(E'Ред 1\nРед 2'::text),
   'the text keeps its line break');
 select is(public.site_content() #> '{prices,0,items,0}' ->> 'cover',
-  'uploads/0123456789abcdef0123456789abcdef', 'the main photo is kept');
+  'uploads/0123456789abcdef0123456789abcdef'::text, 'the main photo is kept');
 
 select throws_ok($$select public.admin_save_prices('[{"title": "Вежди", "items": [{"name": "PhiBrows", "price": "249 €", "cover": "https://evil.example/x.jpg"}]}]')$$,
   '22023', 'invalid_input', 'a foreign address as main photo is refused');
