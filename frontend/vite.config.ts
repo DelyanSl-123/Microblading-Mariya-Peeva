@@ -2,14 +2,18 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { resolve } from 'node:path';
 import { readSupabaseConfig } from './src/lib/supabase-config.ts';
 import {
+  breadcrumbJsonLd,
   extractFaq,
   faqJsonLd,
   isValidVerificationToken,
   jsonLdScript,
+  llmsTxt,
+  priceCatalogJsonLd,
   robotsTxt,
   sitemapXml,
 } from './src/lib/seo.ts';
-import { fillContactMarkers } from './src/lib/contacts.ts';
+import { CONTACTS, fillContactMarkers } from './src/lib/contacts.ts';
+import { CAREER_START } from './src/lib/studio-time.ts';
 import { REVIEWS, safeProfileUrl } from './src/lib/reviews.ts';
 import {
   DEFAULT_CONTENT,
@@ -19,12 +23,49 @@ import {
 } from './src/lib/site-content.ts';
 import type { SupabaseConfig } from './src/lib/supabase-config.ts';
 
-/** Generates robots.txt and sitemap.xml (indexable pages only) with the configured public URL. */
-function seoFiles(siteUrl: string): Plugin {
+/**
+ * Loads what the admin saved in Supabase once per build (shared by the plugins below). When the
+ * database cannot be reached (CI with a fake project, no Supabase yet) the built-in defaults are
+ * used; the browser then loads the latest content itself (modules/site-content.ts).
+ */
+function contentLoader(config: SupabaseConfig | null): () => Promise<SiteContent> {
+  let content: Promise<SiteContent> | undefined;
+  return () =>
+    (content ??= (async () => {
+      if (!config) return DEFAULT_CONTENT;
+      try {
+        return await fetchSiteContent(config, { signal: AbortSignal.timeout(8000) });
+      } catch (err) {
+        console.warn(`[site-content] using the built-in content: ${(err as Error).message}`);
+        return DEFAULT_CONTENT;
+      }
+    })());
+}
+
+/**
+ * Generates robots.txt, sitemap.xml (indexable pages only) and llms.txt (a plain summary for AI
+ * assistants: facts, prices and FAQ from the saved content) with the configured public URL.
+ */
+function seoFiles(siteUrl: string, load: () => Promise<SiteContent>): Plugin {
   return {
     name: 'seo-files',
-    generateBundle() {
+    async generateBundle() {
       const lastmod = new Date().toISOString().slice(0, 10);
+      const content = await load();
+      this.emitFile({
+        type: 'asset',
+        fileName: 'llms.txt',
+        source: llmsTxt(siteUrl, {
+          phoneDisplay: CONTACTS.phoneDisplay,
+          instagram: CONTACTS.instagram,
+          prices: content.prices,
+          faq: content.faq,
+          highlights: [
+            'Отличие: 1-во място, Hairstroke Bulgaria 2026',
+            `Практикува от ${CAREER_START.slice(0, 4)} г.`,
+          ],
+        }),
+      });
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt(siteUrl) });
       this.emitFile({
         type: 'asset',
@@ -40,13 +81,20 @@ function seoFiles(siteUrl: string): Plugin {
  * FAQ accordion, so questions in search results can never drift from the page.
  * Also adds the Google Search Console tag when VITE_GOOGLE_SITE_VERIFICATION is set (free).
  */
-function seoHead(siteUrl: string, verification: string): Plugin {
+/** Inner pages that get a "Начало › <page>" breadcrumb in their structured data. */
+const BREADCRUMBS: Record<string, string> = {
+  '/services.html': 'Процедури',
+  '/prices.html': 'Цени',
+  '/procedures.html': 'Информация за процедурите',
+};
+
+function seoHead(siteUrl: string, verification: string, load: () => Promise<SiteContent>): Plugin {
   const pageUrl = `${siteUrl.replace(/\/$/, '')}/`;
   return {
     name: 'seo-head',
     transformIndexHtml: {
       order: 'post',
-      handler(html, ctx) {
+      async handler(html, ctx) {
         const tags: {
           tag: string;
           attrs?: Record<string, string>;
@@ -64,6 +112,20 @@ function seoHead(siteUrl: string, verification: string): Plugin {
             });
           }
         }
+        const ld = (data: unknown) =>
+          tags.push({
+            tag: 'script',
+            attrs: { type: 'application/ld+json' },
+            children: jsonLdScript(data),
+            injectTo: 'head',
+          });
+        // The price list as Offers with prices, so search and AI answers can quote them.
+        if (ctx.path === '/prices.html' || ctx.path === '/index.html') {
+          const catalog = priceCatalogJsonLd((await load()).prices, siteUrl);
+          if (catalog) ld(catalog);
+        }
+        const crumb = BREADCRUMBS[ctx.path];
+        if (crumb) ld(breadcrumbJsonLd(siteUrl, ctx.path.slice(1), crumb));
         if (verification) {
           if (!isValidVerificationToken(verification)) {
             throw new Error(
@@ -99,22 +161,9 @@ function reviewsHtml(): Plugin {
 /**
  * Fills the hero, section order and titles, reviews, photos, price list, "Коя съм аз" and FAQ
  * from Supabase (what the admin saved), so
- * search engines and the first paint see the real content. When the database cannot be reached
- * (CI with a fake project, no Supabase yet) the built-in defaults are used; the browser then
- * loads the latest content itself (modules/site-content.ts).
+ * search engines and the first paint see the real content (see contentLoader for the fallback).
  */
-function siteContentHtml(config: SupabaseConfig | null): Plugin {
-  let content: Promise<SiteContent> | undefined;
-  const load = () =>
-    (content ??= (async () => {
-      if (!config) return DEFAULT_CONTENT;
-      try {
-        return await fetchSiteContent(config, { signal: AbortSignal.timeout(8000) });
-      } catch (err) {
-        console.warn(`[site-content] using the built-in content: ${(err as Error).message}`);
-        return DEFAULT_CONTENT;
-      }
-    })());
+function siteContentHtml(config: SupabaseConfig | null, load: () => Promise<SiteContent>): Plugin {
   return {
     name: 'site-content-html',
     transformIndexHtml: {
@@ -178,16 +227,18 @@ export default defineConfig(({ mode }) => {
     VITE_SUPABASE_PUBLISHABLE_KEY:
       env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   });
+  const loadContent = contentLoader(supabase);
   return {
     base,
     plugins: [
       contactHtml(),
       reviewsHtml(),
-      siteContentHtml(supabase),
-      seoFiles(siteUrl),
+      siteContentHtml(supabase, loadContent),
+      seoFiles(siteUrl, loadContent),
       seoHead(
         siteUrl,
         env.VITE_GOOGLE_SITE_VERIFICATION ?? process.env.VITE_GOOGLE_SITE_VERIFICATION ?? '',
+        loadContent,
       ),
       preloadFonts(
         [

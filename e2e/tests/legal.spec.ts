@@ -9,6 +9,8 @@ const LEGAL_PAGES = [
     path: '/procedures.html',
     h1: 'Процедури и информирано съгласие',
     nav: 'Процедури и съгласие',
+    // The search title names what people look for; the h1 stays the page's own heading.
+    title: 'Противопоказания, подготовка и грижа след перманентен грим',
   },
 ] as const;
 
@@ -18,7 +20,8 @@ for (const p of LEGAL_PAGES) {
       page,
     }) => {
       await page.goto(p.path);
-      await expect(page).toHaveTitle(`${p.h1} | Mariya Peeva PMU Studio`);
+      const title = 'title' in p ? p.title : p.h1;
+      await expect(page).toHaveTitle(`${title} | Mariya Peeva PMU Studio`);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         'href',
         new RegExp(`${p.path.replace('.', '\\.')}$`),
@@ -30,7 +33,10 @@ for (const p of LEGAL_PAGES) {
       await expect(menu.locator('[aria-current]')).toHaveCount(1);
       // Draft notice until a lawyer has reviewed the text.
       await expect(page.getByText(/Проект на текст/)).toBeVisible();
-      await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+        'content',
+        /^index, follow/,
+      );
       // No build markers left in the HTML.
       expect(await page.content()).not.toMatch(/__(CONTACT|LEGAL)_[A-Z]+__/);
     });

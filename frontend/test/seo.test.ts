@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  AI_CRAWLERS,
+  breadcrumbJsonLd,
   extractFaq,
+  llmsTxt,
+  parsePrice,
+  priceCatalogJsonLd,
   faqJsonLd,
   htmlToText,
   isValidVerificationToken,
@@ -15,6 +20,9 @@ import { DEFAULT_CONTENT, fillContentMarkers } from '../src/lib/site-content';
 describe('htmlToText', () => {
   it('strips tags, decodes entities and collapses whitespace', () => {
     expect(htmlToText('<p>\n  Да &amp; не <em>сега</em> .\n</p>')).toBe('Да & не сега.');
+  });
+  it('keeps the space before a dash', () => {
+    expect(htmlToText('12 и 24 месеца — зависи')).toBe('12 и 24 месеца — зависи');
   });
   it('returns an empty string for markup without text', () => {
     expect(htmlToText('<div> <br /> </div>')).toBe('');
@@ -93,6 +101,125 @@ describe('sitemap and robots', () => {
     const txt = robotsTxt('https://studio.bg');
     expect(txt).toContain('Sitemap: https://studio.bg/sitemap.xml');
     expect(txt).toContain('Disallow: /api/');
+  });
+  it('lets AI search crawlers in by name, with the same API rule', () => {
+    const txt = robotsTxt('https://studio.bg');
+    for (const bot of AI_CRAWLERS) expect(txt).toContain(`User-agent: ${bot}\n`);
+    expect(txt.match(/Disallow: \/api\//g)).toHaveLength(2);
+    expect(txt).not.toMatch(/Disallow: \/\n/);
+  });
+  it('ranks the main pages above the legal ones', () => {
+    const xml = sitemapXml('https://studio.bg', '2026-12-09');
+    const prio = (p: string) =>
+      xml.match(new RegExp(`${p}</loc>\\s*<lastmod>[^<]+</lastmod>\\s*<priority>([\\d.]+)`))?.[1];
+    expect(prio('studio.bg/')).toBe('1.0');
+    expect(prio('prices.html')).toBe('0.8');
+    expect(prio('services.html')).toBe('0.8');
+    expect(prio('terms.html')).toBe('0.3');
+  });
+});
+
+describe('parsePrice', () => {
+  it.each([
+    ['249 €', { kind: 'fixed', price: '249' }],
+    ['12€', { kind: 'fixed', price: '12' }],
+    ['19,50 €', { kind: 'fixed', price: '19.50' }],
+    ['89 евро', { kind: 'fixed', price: '89' }],
+    ['89–139 €', { kind: 'range', min: '89', max: '139' }],
+    ['89 - 139 €', { kind: 'range', min: '89', max: '139' }],
+    ['от 89 — 139 €', { kind: 'range', min: '89', max: '139' }],
+  ])('reads %j', (text, want) => expect(parsePrice(text)).toEqual(want));
+  it.each(['', 'по договаряне', '249', '249 лв.', '139–89 €', 'безплатно', '€', '1 2 €'])(
+    'gives no price for %j',
+    (text) => expect(parsePrice(text)).toBeNull(),
+  );
+});
+
+describe('priceCatalogJsonLd', () => {
+  const groups = [
+    {
+      title: 'Перманентен грим',
+      items: [
+        { name: 'PhiBrows микроблейдинг', price: '249 €', description: 'Косъм по <b>косъм</b>.' },
+        { name: 'Консултация', price: 'по договаряне' },
+      ],
+    },
+    { title: 'Nano Removal', items: [{ name: 'Татуировка 10–20 см', price: '89–139 €' }] },
+    { title: 'Празна', items: [] },
+  ];
+  const ld = priceCatalogJsonLd(groups, 'https://x.github.io/Repo/') as Record<string, any>;
+
+  it('lists each group with its services and euro prices', () => {
+    expect(ld['@id']).toBe('https://x.github.io/Repo/prices.html#catalog');
+    expect(ld.itemListElement).toHaveLength(2);
+    const [brow, other] = ld.itemListElement[0].itemListElement;
+    expect(brow).toMatchObject({
+      '@type': 'Offer',
+      price: '249',
+      priceCurrency: 'EUR',
+      itemOffered: {
+        '@type': 'Service',
+        name: 'PhiBrows микроблейдинг',
+        description: 'Косъм по косъм.',
+        provider: { '@id': 'https://x.github.io/Repo/#studio' },
+      },
+    });
+    expect(other.price).toBeUndefined();
+    expect(other.itemOffered.name).toBe('Консултация');
+  });
+  it('writes a price range as a price specification', () => {
+    const offer = ld.itemListElement[1].itemListElement[0];
+    expect(offer.price).toBeUndefined();
+    expect(offer.priceSpecification).toMatchObject({ minPrice: '89', maxPrice: '139' });
+  });
+  it('returns null for an empty price list', () => {
+    expect(priceCatalogJsonLd([], 'https://x.bg')).toBeNull();
+    expect(priceCatalogJsonLd([{ title: 'A', items: [] }], 'https://x.bg')).toBeNull();
+  });
+  it('builds the same catalog from the real default prices', () => {
+    const real = priceCatalogJsonLd(DEFAULT_CONTENT.prices, 'https://x.bg') as Record<string, any>;
+    const offers = real.itemListElement.flatMap((c: any) => c.itemListElement);
+    const count = DEFAULT_CONTENT.prices.reduce((n, g) => n + g.items.length, 0);
+    expect(offers).toHaveLength(count);
+    for (const o of offers) expect(o.price ?? o.priceSpecification).toBeDefined();
+  });
+});
+
+describe('breadcrumbJsonLd', () => {
+  it('links the home page and the inner page', () => {
+    expect(breadcrumbJsonLd('https://x.bg/', 'prices.html', 'Цени').itemListElement).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Начало', item: 'https://x.bg/' },
+      { '@type': 'ListItem', position: 2, name: 'Цени', item: 'https://x.bg/prices.html' },
+    ]);
+  });
+});
+
+describe('llmsTxt', () => {
+  const txt = llmsTxt('https://x.github.io/Repo', {
+    phoneDisplay: '+359 894 434 053',
+    instagram: 'studio',
+    prices: DEFAULT_CONTENT.prices,
+    faq: [{ question: 'Боли ли?', answer: '<p>Почти   не.</p>' }],
+    highlights: ['Отличие: 1-во място'],
+  });
+  it('starts with the llmstxt.org header and summary', () => {
+    expect(txt).toMatch(/^# Mariya Peeva PMU Studio\n\n> .+София/);
+  });
+  it('carries the contacts, prices, FAQ and page links', () => {
+    expect(txt).toContain('- Телефон за записване: +359 894 434 053');
+    expect(txt).toContain('- Instagram: https://www.instagram.com/studio/');
+    expect(txt).toContain('- Отличие: 1-во място');
+    expect(txt).toContain('- PhiBrows микроблейдинг: 249 €');
+    expect(txt).toContain('### Боли ли?\n\nПочти не.');
+    expect(txt).toContain('(https://x.github.io/Repo/prices.html)');
+    expect(txt).not.toContain('Repo//');
+  });
+  it('leaves out empty sections and a missing Instagram', () => {
+    const bare = llmsTxt('https://x.bg', { phoneDisplay: '1', instagram: '', prices: [], faq: [] });
+    expect(bare).not.toMatch(/Instagram|## Цени|## Често/);
+  });
+  it('never invents a street address', () => {
+    expect(txt).not.toMatch(/ул\.|Примерна/);
   });
 });
 

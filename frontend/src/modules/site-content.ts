@@ -5,7 +5,7 @@
  */
 import { supabaseConfig } from '../lib/supabase.ts';
 import type { SupabaseConfig } from '../lib/supabase-config.ts';
-import { faqJsonLd, jsonLdScript } from '../lib/seo.ts';
+import { faqJsonLd, jsonLdScript, priceCatalogJsonLd } from '../lib/seo.ts';
 import { plainText } from '../lib/rich-text.ts';
 import { renderReviewsSummary, validReviews } from '../lib/reviews.ts';
 import {
@@ -56,6 +56,7 @@ export function applySiteContent(root: Document, content: SiteContent, urls: Pho
     const section = root.querySelector<HTMLElement>(`[data-content-section="${region}"]`);
     if (section) section.hidden = isRegionEmpty(region, content, urls);
     if (region === 'faq') updateFaqSchema(root, content.faq);
+    if (region === 'prices') updatePriceSchema(root, content.prices);
     if (region === 'reviews') {
       const summary = root.querySelector<HTMLElement>('.reviews__summary');
       if (summary) summary.innerHTML = renderReviewsSummary(validReviews(content.reviews));
@@ -97,6 +98,25 @@ export function applySectionOrder(root: Document, order: SectionKey[]): boolean 
   if (wanted.every((el, i) => el === current[i])) return false;
   anchor.after(...wanted);
   return true;
+}
+
+/** Keeps the price catalog in the structured data in step with the visible price list. */
+function updatePriceSchema(root: Document, groups: SiteContent['prices']): void {
+  const script = [
+    ...root.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]'),
+  ].find((s) => s.textContent?.includes('#catalog"'));
+  if (!script) return;
+  let id = '';
+  try {
+    id = (JSON.parse(script.textContent ?? '') as { '@id'?: string })['@id'] ?? '';
+  } catch {
+    return;
+  }
+  const m = id.match(/^(.*\/)([^/]+)#catalog$/);
+  if (!m) return;
+  const data = priceCatalogJsonLd(groups, m[1]!, m[2]!);
+  if (data) script.textContent = jsonLdScript(data);
+  else script.remove();
 }
 
 /** Keeps the FAQPage structured data in step with the visible questions. */
