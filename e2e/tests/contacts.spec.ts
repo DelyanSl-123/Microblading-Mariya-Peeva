@@ -7,14 +7,16 @@ test.describe('Contacts', () => {
     await expect(page.getByRole('button', { name: 'Бърза връзка' })).toHaveCount(0);
   });
 
-  test('Instagram profile button sits at the bottom of the contacts, under the address', async ({
+  test('Instagram sits right under the phone; the address is the last row, above the map', async ({
     page,
   }) => {
     await page.goto('/');
     const profile = 'https://www.instagram.com/mariyapeeva_browartist';
     const rows = page.locator('#contact .contacts > li');
-    const row = rows.last();
-    // last contact row, built like the others: round icon, label and value
+    // Delyan, 9 Dec: address and Instagram swapped, so the address is next to the map.
+    await expect(rows.last().locator('.contacts__label')).toHaveText('Адрес');
+    const row = rows.nth(1);
+    // second contact row, built like the others: round icon, label and value
     await expect(row.locator('.contacts__icon svg')).toHaveCount(1);
     await expect(row.locator('.contacts__label')).toHaveText('Instagram');
     const link = row.getByRole('link', { name: /mariyapeeva_browartist/ });
@@ -25,7 +27,7 @@ test.describe('Contacts', () => {
     const address = page.locator('#contact .contacts li', { hasText: 'Адрес' });
     const a = await address.boundingBox();
     const r = await row.boundingBox();
-    expect(r!.y).toBeGreaterThan(a!.y + a!.height);
+    expect(a!.y).toBeGreaterThan(r!.y + r!.height);
     expect(r!.height).toBeGreaterThanOrEqual(44);
     // the whole row is the tap target
     await expect(row.locator('.contacts__icon')).toBeVisible();

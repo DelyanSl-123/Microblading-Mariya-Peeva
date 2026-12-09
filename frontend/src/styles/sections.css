@@ -1603,6 +1603,11 @@ a.contacts__value::after {
   text-transform: uppercase;
   text-decoration: none;
 }
+/* Once the map is loaded it has Google's own "Open in Maps" and its credits at the bottom,
+   which must stay visible; the address row above links to Google Maps as well. */
+.map-card[data-map-loaded] .map-card__open {
+  display: none;
+}
 .map-card__open:hover {
   background: rgba(30, 11, 25, 0.9);
 }

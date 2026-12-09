@@ -138,6 +138,7 @@ test.describe('Home page', () => {
     );
     const map = page.locator('[data-map]');
     await expect(map).toContainText('Студио Amaya');
+    await expect(map.getByRole('link', { name: /Отвори в Google Maps/ })).toBeVisible();
     await expect(map.locator('iframe')).toHaveCount(0);
     expect(google).toEqual([]);
 
@@ -147,7 +148,8 @@ test.describe('Home page', () => {
     await expect(frame).toHaveAttribute('title', /Студио Amaya/);
     await expect(map.locator('[data-map-cover]')).toBeHidden();
     await expect.poll(() => google.length).toBeGreaterThan(0);
-    await expect(map.getByRole('link', { name: /Отвори в Google Maps/ })).toBeVisible();
+    // Google's own controls and credits take over; ours must not cover them.
+    await expect(map.getByRole('link', { name: /Отвори в Google Maps/ })).toBeHidden();
     await expectNoHorizontalScroll(page);
   });
 
