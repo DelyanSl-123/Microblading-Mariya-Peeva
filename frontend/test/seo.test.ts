@@ -117,6 +117,17 @@ describe('sitemap and robots', () => {
     expect(prio('services.html')).toBe('0.8');
     expect(prio('terms.html')).toBe('0.3');
   });
+  it('lists the page of every procedure after the main pages', () => {
+    const xml = sitemapXml('https://studio.bg/', '2026-12-09', undefined, [
+      '/procedure.html?p=retush',
+      '/procedure.html?p=a&b',
+    ]);
+    expect(xml).toContain(
+      '<loc>https://studio.bg/procedure.html?p=retush</loc>\n    <lastmod>2026-12-09</lastmod>\n    <priority>0.6</priority>',
+    );
+    expect(xml).toContain('<loc>https://studio.bg/procedure.html?p=a&amp;b</loc>');
+    expect(xml.indexOf('cookies.html')).toBeLessThan(xml.indexOf('retush'));
+  });
 });
 
 describe('parsePrice', () => {

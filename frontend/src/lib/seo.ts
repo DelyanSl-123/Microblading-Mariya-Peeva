@@ -83,14 +83,23 @@ const PRIORITY: Record<string, string> = {
   '/procedures.html': '0.5',
 };
 
-/** sitemap.xml listing only the indexable pages. */
-export function sitemapXml(siteUrl: string, lastmod: string, pages = INDEXABLE_PAGES): string {
+/**
+ * sitemap.xml listing only the indexable pages, then `extra` ones such as the page of each
+ * procedure ('/procedure.html?p=…').
+ */
+export function sitemapXml(
+  siteUrl: string,
+  lastmod: string,
+  pages: readonly string[] = INDEXABLE_PAGES,
+  extra: readonly string[] = [],
+): string {
   const base = trimSlash(siteUrl);
-  const urls = pages
+  const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const urls = [...pages, ...extra]
     .map(
       (p) =>
-        `  <url>\n    <loc>${base}${p}</loc>\n    <lastmod>${lastmod}</lastmod>\n` +
-        `    <priority>${PRIORITY[p] ?? '0.3'}</priority>\n  </url>`,
+        `  <url>\n    <loc>${xml(`${base}${p}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n` +
+        `    <priority>${PRIORITY[p] ?? (p.startsWith('/procedure.html') ? '0.6' : '0.3')}</priority>\n  </url>`,
     )
     .join('\n');
   return (

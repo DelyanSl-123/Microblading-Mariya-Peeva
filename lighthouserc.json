@@ -7,6 +7,7 @@
         "http://localhost:3000/",
         "http://localhost:3000/services.html",
         "http://localhost:3000/prices.html",
+        "http://localhost:3000/procedure.html?p=phibrows-mikrobleyding",
         "http://localhost:3000/privacy.html",
         "http://localhost:3000/procedures.html",
         "http://localhost:3000/cookies.html",
@@ -22,7 +23,7 @@
     "assert": {
       "assertMatrix": [
         {
-          "matchingUrlPattern": "^http://localhost:3000/((services|prices|privacy|terms|cookies|procedures)\\.html)?$",
+          "matchingUrlPattern": "^http://localhost:3000/((services|prices|privacy|terms|cookies|procedures)\\.html|procedure\\.html\\?p=[a-z0-9-]+)?$",
           "assertions": {
             "categories:accessibility": [
               "error",

@@ -176,6 +176,11 @@ export function validatePrices(groups: PriceGroup[]): ContentErrors {
         max: LIMITS.itemDescription,
         multiline: true,
       });
+      check(e, `groups.${gi}.items.${ii}.details`, it.details ?? '', {
+        min: 0,
+        max: LIMITS.itemDetails,
+        multiline: true,
+      });
     });
   });
   return e;
