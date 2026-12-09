@@ -33,6 +33,7 @@ import { initFitTitle } from './modules/fit-title.ts';
 import { initExperience } from './modules/experience.ts';
 import { initHeroVideo } from './modules/hero-video.ts';
 import { initMapEmbed } from './modules/map-embed.ts';
+import { initConsentBanner } from './modules/consent-banner.ts';
 
 initTheme();
 initNav();
@@ -53,6 +54,7 @@ initExperience();
 initFitTitle();
 initHeroVideo();
 initMapEmbed();
+initConsentBanner();
 
 const year = document.querySelector('[data-year]');
 if (year) year.textContent = String(new Date().getFullYear());

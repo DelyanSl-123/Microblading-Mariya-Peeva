@@ -218,7 +218,8 @@
   cursor: grabbing !important;
   user-select: none;
 }
-.is-arranging .sticky-cta {
+.is-arranging .sticky-cta,
+.is-arranging .consent {
   display: none !important;
 }
 .arrange-bar {
@@ -2137,4 +2138,56 @@ a.contacts__value::after {
   display: flex;
   justify-content: center;
   margin: var(--space-6) 0 0;
+}
+
+/* ================= Consent banner (Google map) ================= */
+.consent {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(420px, calc(100% - 32px));
+  padding: 20px 22px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-bar);
+}
+.consent[hidden] {
+  display: none;
+}
+.consent__title {
+  font-family: var(--font-hero);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.consent__text {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-2, var(--ink));
+}
+.consent__text a {
+  color: inherit;
+  text-decoration: underline;
+}
+.consent__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.consent__actions .btn {
+  min-height: 44px;
+}
+@media (max-width: 767px) {
+  /* Sits above the phone booking bar (64px + gap), which stays usable. */
+  .consent {
+    right: 12px;
+    left: 12px;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px);
+    width: auto;
+  }
 }

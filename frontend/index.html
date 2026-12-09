@@ -706,6 +706,21 @@
       </div>
     </footer>
 
+    <!-- Asked once; see modules/consent-banner.ts and the cookie policy. -->
+    <section class="consent" data-consent aria-labelledby="consent-title" hidden>
+      <h2 class="consent__title" id="consent-title">Карта в „Контакти“</h2>
+      <p class="consent__text">
+        Картата е от Google Maps, който поставя свои бисквитки. Да я показваме ли?
+        <a href="%BASE_URL%cookies.html">Повече</a>
+      </p>
+      <div class="consent__actions">
+        <button class="btn btn--primary btn--sm" type="button" data-consent-accept>Приемам</button>
+        <button class="btn btn--outline-ink btn--sm" type="button" data-consent-decline>
+          Само необходимите
+        </button>
+      </div>
+    </section>
+
     <div class="sticky-cta" data-sticky-cta hidden>
       <p class="sticky-cta__text">Запази час <strong>по телефона</strong></p>
       <a class="btn btn--pink btn--sm" href="__CONTACT_TEL__">Обади се</a>

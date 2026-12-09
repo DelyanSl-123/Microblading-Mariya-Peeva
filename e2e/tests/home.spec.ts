@@ -113,13 +113,23 @@ test.describe('Home page', () => {
     }
   });
 
-  test('contacts show the studio address and load the map only on click', async ({ page }) => {
+  const routeGoogle = async (page: Page) => {
     const google: string[] = [];
     await page.route(/^https:\/\/(www|maps)\.google\.com\//, (route) => {
       google.push(route.request().url());
       return route.fulfill({ contentType: 'text/html', body: '<p>map</p>' });
     });
+    return google;
+  };
+
+  test('contacts show the address; without consent the map waits for a click', async ({ page }) => {
+    const google = await routeGoogle(page);
     await page.goto('/');
+    const banner = page.getByRole('region', { name: 'Карта в „Контакти“' });
+    await expect(banner).toBeVisible();
+    await banner.getByRole('button', { name: 'Само необходимите' }).click();
+    await expect(banner).toBeHidden();
+
     const contacts = page.locator('#contact');
     await contacts.scrollIntoViewIfNeeded();
     await expect(contacts.getByRole('link', { name: /Тодор Колев/ })).toHaveAttribute(
@@ -127,7 +137,6 @@ test.describe('Home page', () => {
       /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/,
     );
     const map = page.locator('[data-map]');
-    await expect(map).toBeVisible();
     await expect(map).toContainText('Студио Amaya');
     await expect(map.locator('iframe')).toHaveCount(0);
     expect(google).toEqual([]);
@@ -140,6 +149,29 @@ test.describe('Home page', () => {
     await expect.poll(() => google.length).toBeGreaterThan(0);
     await expect(map.getByRole('link', { name: /Отвори в Google Maps/ })).toBeVisible();
     await expectNoHorizontalScroll(page);
+  });
+
+  test('after "Приемам" the map loads by itself, also on the next visit', async ({ page }) => {
+    const google = await routeGoogle(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Приемам' }).click();
+    await expect(page.locator('[data-map] iframe')).toHaveCount(1);
+    await page.locator('[data-map]').scrollIntoViewIfNeeded();
+    await expect.poll(() => google.length).toBeGreaterThan(0);
+
+    await page.reload();
+    await expect(page.locator('[data-consent]')).toBeHidden();
+    await expect(page.locator('[data-map] iframe')).toHaveCount(1);
+    await expect(page.locator('[data-map-cover]')).toBeHidden();
+
+    // The cookie policy can take the choice back.
+    await page.goto('/cookies.html');
+    await expect(page.locator('[data-consent-status]')).toContainText('зарежда сама');
+    await page.getByRole('button', { name: 'Промени избора' }).click();
+    await expect(page.locator('[data-consent-status]')).toContainText('Още не си избрала');
+    await page.goto('/');
+    await expect(page.locator('[data-consent]')).toBeVisible();
+    await expect(page.locator('[data-map] iframe')).toHaveCount(0);
   });
 
   test('private pages are kept out of search results', async ({ page }) => {
