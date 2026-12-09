@@ -32,6 +32,7 @@ import { initStickyCta } from './modules/sticky.ts';
 import { initFitTitle } from './modules/fit-title.ts';
 import { initExperience } from './modules/experience.ts';
 import { initHeroVideo } from './modules/hero-video.ts';
+import { initMapEmbed } from './modules/map-embed.ts';
 
 initTheme();
 initNav();
@@ -51,6 +52,7 @@ initStickyCta();
 initExperience();
 initFitTitle();
 initHeroVideo();
+initMapEmbed();
 
 const year = document.querySelector('[data-year]');
 if (year) year.textContent = String(new Date().getFullYear());

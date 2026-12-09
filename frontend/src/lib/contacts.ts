@@ -14,6 +14,14 @@ export interface StudioContacts {
   instagram: string;
   /** Text prefilled in the WhatsApp chat. */
   whatsappText: string;
+  /** Where the studio is (shown in Контакти, on the map and in the structured data). */
+  studio: {
+    /** Name on the door, e.g. the salon the studio is in. */
+    name: string;
+    street: string;
+    district: string;
+    city: string;
+  };
   /** Details the legal pages must show (ЗЕТ чл. 4, ОРЗД чл. 13). Empty = shown as a placeholder. */
   legal: {
     /** Registered business, e.g. 'ЕТ „Мария Пеева“' or 'Мария Пеева ЕООД'. */
@@ -32,6 +40,13 @@ export const CONTACTS: StudioContacts = {
   phoneDisplay: '+359 894 434 053',
   instagram: 'mariyapeeva_browartist',
   whatsappText: 'Здравейте! Искам да попитам за процедура.',
+  // Given by Delyan on 2026-12-09.
+  studio: {
+    name: 'Студио Amaya',
+    street: 'ул. „Тодор Колев“ 5',
+    district: 'кв. Витоша',
+    city: 'София',
+  },
   legal: {
     entity: '', // PLACEHOLDER
     eik: '', // PLACEHOLDER
@@ -55,6 +70,39 @@ export interface ContactLinks {
   instagram: string;
   /** Public Instagram profile page. */
   instagramProfile: string;
+}
+
+/** "ул. „Тодор Колев“ 5, кв. Витоша, гр. София" – the address on one line, without the salon name. */
+export function studioAddress(c: StudioContacts = CONTACTS): string {
+  const { street, district, city } = c.studio;
+  return [street, district, city && `гр. ${city}`]
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join(', ');
+}
+
+/**
+ * Google Maps links for the studio: a search link that opens the app / site, and the free
+ * keyless embed (loaded only after a click, see modules/map-embed.ts).
+ */
+export function mapLinks(c: StudioContacts = CONTACTS): {
+  search: string;
+  link: string;
+  embed: string;
+} {
+  const { street, district, city } = c.studio;
+  const q = encodeURIComponent(
+    [street, district, city, 'България']
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .join(', '),
+  );
+  return {
+    search: `https://www.google.com/maps/search/?api=1&query=${q}`,
+    // Same place without "&", for JSON-LD where an HTML-escaped "&amp;" would stay literal.
+    link: `https://maps.google.com/?q=${q}`,
+    embed: `https://www.google.com/maps?q=${q}&z=16&hl=bg&output=embed`,
+  };
 }
 
 /** Deep links for each quick contact channel. */
@@ -86,6 +134,14 @@ export function fillContactMarkers(html: string, c: StudioContacts = CONTACTS): 
     __CONTACT_INSTAGRAM__: links.instagram,
     __CONTACT_INSTAGRAM_PROFILE__: links.instagramProfile,
     __CONTACT_INSTAGRAM_USER__: c.instagram.trim().replace(/^@/, ''),
+    __CONTACT_STUDIO__: c.studio.name.trim(),
+    __CONTACT_STREET__: c.studio.street.trim(),
+    __CONTACT_DISTRICT__: c.studio.district.trim(),
+    __CONTACT_CITY__: c.studio.city.trim(),
+    __CONTACT_ADDRESS__: studioAddress(c),
+    __CONTACT_MAP_URL__: mapLinks(c).search,
+    __CONTACT_MAP_EMBED__: mapLinks(c).embed,
+    __CONTACT_MAP_LINK__: mapLinks(c).link,
     __LEGAL_ENTITY__: c.legal.entity.trim() || LEGAL_PLACEHOLDERS.entity,
     __LEGAL_EIK__: c.legal.eik.trim() || LEGAL_PLACEHOLDERS.eik,
     __LEGAL_ADDRESS__: c.legal.address.trim() || LEGAL_PLACEHOLDERS.address,

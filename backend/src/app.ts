@@ -89,6 +89,8 @@ export function createApp({ config, db, logger, mailer, now = () => new Date() }
               ? [config.supabaseOrigin, config.supabaseOrigin.replace(/^http/, 'ws')]
               : []),
           ],
+          // Contacts map: Google Maps, created only after the visitor clicks "Покажи картата".
+          frameSrc: ['https://www.google.com', 'https://maps.google.com'],
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
           formAction: ["'self'"],

@@ -1535,16 +1535,79 @@ a.contacts__value::after {
 }
 .map-card {
   position: relative;
-  display: block;
-  height: 200px;
+  height: 260px;
   border-radius: 22px;
+  overflow: hidden;
   background: var(--map-bg);
+  color: #fff;
 }
-.map-card .tag {
-  background: rgba(30, 11, 25, 0.6);
+/* Before the click: a pin, the address and the button over the plum gradient. */
+.map-card__cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px 20px 52px;
+  text-align: center;
+  /* A faint street grid so the card reads as a map. */
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 44px);
 }
-.map-card:hover .tag {
-  background: rgba(30, 11, 25, 0.85);
+.map-card__pin {
+  color: #ff9ec7;
+  filter: drop-shadow(0 4px 10px rgba(30, 11, 25, 0.45));
+}
+.map-card__addr {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.4;
+}
+.map-card__addr strong {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.map-card__load {
+  min-height: 44px;
+}
+.map-card__note {
+  font-size: 0.8125rem;
+  opacity: 0.8;
+}
+.map-card iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.map-card__open {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: rgba(30, 11, 25, 0.72);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.map-card__open:hover {
+  background: rgba(30, 11, 25, 0.9);
+}
+.map-card__open:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 .booking-form {

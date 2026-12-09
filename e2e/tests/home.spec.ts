@@ -42,8 +42,10 @@ test.describe('Home page', () => {
     const salon = nodes.find((n) => n['@type'] === 'BeautySalon');
     expect(salon.telephone).toMatch(/^\+359\d{9}$/);
     expect(salon.address.addressCountry).toBe('BG');
-    // No invented street address in the schema until the owner gives the real one.
-    expect(salon.address.streetAddress).toBeUndefined();
+    // The real studio address (given 2026-12-09), as shown in Контакти.
+    expect(salon.address.streetAddress).toBe('ул. „Тодор Колев“ 5, кв. Витоша');
+    expect(salon.address.addressLocality).toBe('София');
+    expect(salon.hasMap).toMatch(/^https:\/\/maps\.google\.com\/\?q=[^&]+$/);
     expect(nodes.map((n) => n['@type'])).toEqual(
       expect.arrayContaining(['WebSite', 'BeautySalon', 'Person']),
     );
@@ -109,6 +111,35 @@ test.describe('Home page', () => {
       await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', /.{10,}/);
       await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /.+/);
     }
+  });
+
+  test('contacts show the studio address and load the map only on click', async ({ page }) => {
+    const google: string[] = [];
+    await page.route(/^https:\/\/(www|maps)\.google\.com\//, (route) => {
+      google.push(route.request().url());
+      return route.fulfill({ contentType: 'text/html', body: '<p>map</p>' });
+    });
+    await page.goto('/');
+    const contacts = page.locator('#contact');
+    await contacts.scrollIntoViewIfNeeded();
+    await expect(contacts.getByRole('link', { name: /Тодор Колев/ })).toHaveAttribute(
+      'href',
+      /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/,
+    );
+    const map = page.locator('[data-map]');
+    await expect(map).toBeVisible();
+    await expect(map).toContainText('Студио Amaya');
+    await expect(map.locator('iframe')).toHaveCount(0);
+    expect(google).toEqual([]);
+
+    await map.getByRole('button', { name: 'Покажи картата' }).click();
+    const frame = map.locator('iframe');
+    await expect(frame).toHaveAttribute('src', /output=embed$/);
+    await expect(frame).toHaveAttribute('title', /Студио Amaya/);
+    await expect(map.locator('[data-map-cover]')).toBeHidden();
+    await expect.poll(() => google.length).toBeGreaterThan(0);
+    await expect(map.getByRole('link', { name: /Отвори в Google Maps/ })).toBeVisible();
+    await expectNoHorizontalScroll(page);
   });
 
   test('private pages are kept out of search results', async ({ page }) => {

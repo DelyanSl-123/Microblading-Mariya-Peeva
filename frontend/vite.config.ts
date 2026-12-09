@@ -12,7 +12,7 @@ import {
   robotsTxt,
   sitemapXml,
 } from './src/lib/seo.ts';
-import { CONTACTS, fillContactMarkers } from './src/lib/contacts.ts';
+import { CONTACTS, fillContactMarkers, mapLinks, studioAddress } from './src/lib/contacts.ts';
 import { CAREER_START } from './src/lib/studio-time.ts';
 import { REVIEWS, safeProfileUrl } from './src/lib/reviews.ts';
 import {
@@ -57,6 +57,8 @@ function seoFiles(siteUrl: string, load: () => Promise<SiteContent>): Plugin {
         fileName: 'llms.txt',
         source: llmsTxt(siteUrl, {
           phoneDisplay: CONTACTS.phoneDisplay,
+          address: [CONTACTS.studio.name, studioAddress()].filter(Boolean).join(', '),
+          mapUrl: mapLinks().link,
           instagram: CONTACTS.instagram,
           prices: content.prices,
           faq: content.faq,

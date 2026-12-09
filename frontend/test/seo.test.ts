@@ -218,8 +218,20 @@ describe('llmsTxt', () => {
     const bare = llmsTxt('https://x.bg', { phoneDisplay: '1', instagram: '', prices: [], faq: [] });
     expect(bare).not.toMatch(/Instagram|## Цени|## Често/);
   });
-  it('never invents a street address', () => {
-    expect(txt).not.toMatch(/ул\.|Примерна/);
+  it('gives the address and map link only when they are passed', () => {
+    expect(txt).not.toMatch(/Адрес:|Карта:/);
+    const withAddress = llmsTxt('https://x.bg', {
+      phoneDisplay: '1',
+      instagram: '',
+      prices: [],
+      faq: [],
+      address: 'Студио Amaya, ул. „Тодор Колев“ 5, кв. Витоша, гр. София',
+      mapUrl: 'https://maps.google.com/?q=x',
+    });
+    expect(withAddress).toContain(
+      '- Адрес: Студио Amaya, ул. „Тодор Колев“ 5, кв. Витоша, гр. София',
+    );
+    expect(withAddress).toContain('- Карта: https://maps.google.com/?q=x');
   });
 });
 

@@ -25,6 +25,10 @@ describe('security headers', () => {
     const res = await request(app).get('/api/health');
     expect(res.headers['content-security-policy']).toContain("default-src 'self'");
     expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    // Only the contacts map may be framed, and only from Google Maps.
+    expect(res.headers['content-security-policy']).toContain(
+      'frame-src https://www.google.com https://maps.google.com;',
+    );
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['x-powered-by']).toBeUndefined();
     expect(res.headers['cache-control']).toBe('no-store');

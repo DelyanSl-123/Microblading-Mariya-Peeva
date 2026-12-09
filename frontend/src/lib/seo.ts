@@ -243,6 +243,10 @@ export function breadcrumbJsonLd(siteUrl: string, pagePath: string, name: string
 
 export interface LlmsFacts {
   phoneDisplay: string;
+  /** Studio address on one line; empty = left out. */
+  address?: string;
+  /** Google Maps link for the address. */
+  mapUrl?: string;
   instagram: string;
   prices: SeoPriceGroup[];
   faq: FaqEntry[];
@@ -270,6 +274,8 @@ export function llmsTxt(siteUrl: string, facts: LlmsFacts): string {
     '',
     '- Мастер: Мария Пеева, мастер по перманентен грим',
     '- Град: София, България',
+    ...(facts.address ? [`- Адрес: ${oneLine(facts.address)}`] : []),
+    ...(facts.mapUrl ? [`- Карта: ${facts.mapUrl}`] : []),
     '- Работно време: понеделник – събота, 09:00 – 19:00',
     `- Телефон за записване: ${facts.phoneDisplay}`,
   ];
