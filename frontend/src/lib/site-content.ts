@@ -757,7 +757,7 @@ export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): str
               (i) =>
                 `<li class="procedures__item"><h4 class="procedures__name">` +
                 `<a class="procedures__link" href="${procedureHref(slugs.get(i) ?? slugify(i.name))}">` +
-                `<span>${escapeHtml(i.name)}</span>${ARROW_NEXT}</a></h4>` +
+                `<span>${escapeHtml(i.name)}</span></a></h4>` +
                 (urls?.supabaseUrl && i.photos?.length
                   ? procedurePhotos(i.name, i.photos, urls.supabaseUrl, `procedure-photos-${++n}`)
                   : '') +

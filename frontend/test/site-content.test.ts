@@ -167,6 +167,9 @@ describe('rendering', () => {
       '<li class="procedures__item"><h4 class="procedures__name"><a class="procedures__link" href="procedure.html?p=laminirane"><span>Ламиниране</span>',
     );
     expect(info).not.toContain('Ред 1');
+    // the names are plain links, without an arrow icon
+    expect(info).toContain('<span>Ламиниране</span></a></h4>');
+    expect(info).not.toMatch(/procedures__link[^>]*>.*?<svg/);
     expect(info).toContain(
       '<a class="procedures__link" href="procedure.html?p=lash-filler"><span>Lash Filler</span>',
     );

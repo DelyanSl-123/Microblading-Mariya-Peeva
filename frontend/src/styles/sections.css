@@ -2305,17 +2305,9 @@ a.contacts__value::after {
 .procedures__link {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: 44px;
   color: inherit;
   text-decoration: none;
-}
-.procedures__link svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--accent-text);
-  transition: transform 0.2s ease;
 }
 .procedures__link span {
   text-decoration: underline;
@@ -2324,12 +2316,4 @@ a.contacts__value::after {
 }
 .procedures__link:hover span {
   text-decoration-color: currentColor;
-}
-.procedures__link:hover svg {
-  transform: translateX(3px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .procedures__link svg {
-    transition: none;
-  }
 }
