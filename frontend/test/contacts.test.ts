@@ -4,6 +4,8 @@ import {
   LEGAL_PLACEHOLDERS,
   contactLinks,
   fillContactMarkers,
+  mapLinks,
+  studioAddress,
 } from '../src/lib/contacts.ts';
 
 const base = { ...CONTACTS, phone: '+359 888 123 456', phoneDisplay: '+359 888 123 456' };
@@ -93,5 +95,38 @@ describe('quick contact links', () => {
     expect(out).toBe(
       'ЕТ „Мария Пеева“ 123456789 гр. София, ул. &lt;Примерна&gt; 1 studio@example.com',
     );
+  });
+});
+
+describe('studio address and map', () => {
+  it('has the real studio address (given 2026-12-09)', () => {
+    expect(CONTACTS.studio).toEqual({
+      name: 'Студио Amaya',
+      street: 'ул. „Тодор Колев“ 5',
+      district: 'кв. Витоша',
+      city: 'София',
+    });
+    expect(studioAddress()).toBe('ул. „Тодор Колев“ 5, кв. Витоша, гр. София');
+  });
+  it('skips empty parts of the address', () => {
+    const studio = { name: '', street: ' ул. А 1 ', district: '', city: 'София' };
+    expect(studioAddress({ ...base, studio })).toBe('ул. А 1, гр. София');
+  });
+  it('builds Google Maps links with the encoded address', () => {
+    const { search, link, embed } = mapLinks();
+    const q = encodeURIComponent('ул. „Тодор Колев“ 5, кв. Витоша, София, България');
+    expect(search).toBe(`https://www.google.com/maps/search/?api=1&query=${q}`);
+    expect(link).toBe(`https://maps.google.com/?q=${q}`);
+    expect(link).not.toContain('&');
+    expect(embed).toBe(`https://www.google.com/maps?q=${q}&z=16&hl=bg&output=embed`);
+  });
+  it('cannot break out of an attribute through the address', () => {
+    const studio = { name: '"><script>', street: 'ул. "Б" 2', district: '', city: 'София' };
+    const out = fillContactMarkers(
+      '<a title="__CONTACT_STUDIO__" href="__CONTACT_MAP_URL__">__CONTACT_ADDRESS__</a>',
+      { ...base, studio },
+    );
+    expect(out).not.toMatch(/<script>|"><|"Б"/);
+    expect(out).toContain('&amp;query=');
   });
 });

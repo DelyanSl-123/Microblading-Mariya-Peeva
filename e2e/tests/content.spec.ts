@@ -39,6 +39,31 @@ const faqSchema = (page: Page) =>
   );
 
 test.describe('home page shows the admin content', () => {
+  test('the price structured data follows the latest saved prices', async ({ page }) => {
+    const c = demoContent();
+    c.prices[0]!.items[0]!.price = '269 €';
+    await routeContent(page, c);
+    await page.goto('/prices.html');
+    await expect(page.locator('.pricelist__price').first()).toHaveText('269 €');
+    const catalog = await page.evaluate(() =>
+      [...document.querySelectorAll('script[type="application/ld+json"]')]
+        .map((s) => JSON.parse(s.textContent ?? '{}'))
+        .find((d) => d['@type'] === 'OfferCatalog'),
+    );
+    expect(catalog['@id']).toMatch(/\/prices\.html#catalog$/);
+    const offers = catalog.itemListElement.flatMap(
+      (g: { itemListElement: unknown[] }) => g.itemListElement,
+    );
+    expect(offers).toHaveLength(3);
+    expect(offers[0]).toMatchObject({
+      price: '269',
+      itemOffered: { name: 'PhiBrows микроблейдинг' },
+    });
+    expect(offers[2].itemOffered.description).toBe(
+      'Повдигнати мигли до 8 седмици. Без удължаване.',
+    );
+  });
+
   test('without an answer from Supabase the built content stays', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#results .ba-photo')).toHaveCount(9);

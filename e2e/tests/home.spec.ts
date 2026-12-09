@@ -42,8 +42,10 @@ test.describe('Home page', () => {
     const salon = nodes.find((n) => n['@type'] === 'BeautySalon');
     expect(salon.telephone).toMatch(/^\+359\d{9}$/);
     expect(salon.address.addressCountry).toBe('BG');
-    // No invented street address in the schema until the owner gives the real one.
-    expect(salon.address.streetAddress).toBeUndefined();
+    // The real studio address (given 2026-12-09), as shown in Контакти.
+    expect(salon.address.streetAddress).toBe('ул. „Тодор Колев“ 5, кв. Витоша');
+    expect(salon.address.addressLocality).toBe('София');
+    expect(salon.hasMap).toMatch(/^https:\/\/maps\.google\.com\/\?q=[^&]+$/);
     expect(nodes.map((n) => n['@type'])).toEqual(
       expect.arrayContaining(['WebSite', 'BeautySalon', 'Person']),
     );
@@ -55,6 +57,89 @@ test.describe('Home page', () => {
     expect(faq.mainEntity.map((q: { name: string }) => q.name)).toEqual(
       questions.map((q) => q.trim()),
     );
+  });
+
+  test('llms.txt sums up the studio, prices and FAQ for AI assistants', async ({ request }) => {
+    const res = await request.get('/llms.txt');
+    expect(res.ok()).toBe(true);
+    expect(res.headers()['content-type']).toMatch(/text\/plain/);
+    const txt = await res.text();
+    expect(txt).toMatch(/^# Mariya Peeva PMU Studio\n\n> /);
+    expect(txt).toMatch(/Телефон за записване: \+359/);
+    expect(txt).toContain('PhiBrows микроблейдинг: 249 €');
+    expect(txt).toContain('### Боли ли процедурата?');
+    expect(txt).toMatch(/\]\(https?:\/\/.+\/prices\.html\)/);
+  });
+
+  test('robots.txt names the AI search crawlers', async ({ request }) => {
+    const robots = await (await request.get('/robots.txt')).text();
+    for (const bot of ['OAI-SearchBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended']) {
+      expect(robots).toContain(`User-agent: ${bot}`);
+    }
+  });
+
+  test('the price page describes every visible price in its structured data', async ({ page }) => {
+    await page.goto('/prices.html');
+    const blocks = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((els) => els.map((e) => JSON.parse(e.textContent ?? '')));
+    const catalog = blocks.find((b) => b['@type'] === 'OfferCatalog');
+    const crumbs = blocks.find((b) => b['@type'] === 'BreadcrumbList');
+    expect(crumbs.itemListElement.map((i: { name: string }) => i.name)).toEqual(['Начало', 'Цени']);
+    const offers = catalog.itemListElement.flatMap(
+      (c: { itemListElement: unknown[] }) => c.itemListElement,
+    ) as { itemOffered: { name: string }; price?: string; priceCurrency?: string }[];
+    const names = await page
+      .locator('[data-panel] tbody tr th[scope="row"]')
+      .evaluateAll((ths) => ths.map((th) => th.firstChild?.textContent?.trim() ?? ''));
+    expect(offers.map((o) => o.itemOffered.name)).toEqual(names);
+    const phibrows = offers.find((o) => o.itemOffered.name === 'PhiBrows микроблейдинг');
+    expect(phibrows).toMatchObject({ price: '249', priceCurrency: 'EUR' });
+  });
+
+  test('inner pages carry their own social preview and index rules', async ({ page }) => {
+    for (const path of ['/services.html', '/prices.html', '/procedures.html', '/privacy.html']) {
+      await page.goto(path);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+        'content',
+        /^index, follow/,
+      );
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        new RegExp(`${path}$`),
+      );
+      await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', /.{10,}/);
+      await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /.+/);
+    }
+  });
+
+  test('contacts show the studio address and load the map only on click', async ({ page }) => {
+    const google: string[] = [];
+    await page.route(/^https:\/\/(www|maps)\.google\.com\//, (route) => {
+      google.push(route.request().url());
+      return route.fulfill({ contentType: 'text/html', body: '<p>map</p>' });
+    });
+    await page.goto('/');
+    const contacts = page.locator('#contact');
+    await contacts.scrollIntoViewIfNeeded();
+    await expect(contacts.getByRole('link', { name: /Тодор Колев/ })).toHaveAttribute(
+      'href',
+      /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/,
+    );
+    const map = page.locator('[data-map]');
+    await expect(map).toBeVisible();
+    await expect(map).toContainText('Студио Amaya');
+    await expect(map.locator('iframe')).toHaveCount(0);
+    expect(google).toEqual([]);
+
+    await map.getByRole('button', { name: 'Покажи картата' }).click();
+    const frame = map.locator('iframe');
+    await expect(frame).toHaveAttribute('src', /output=embed$/);
+    await expect(frame).toHaveAttribute('title', /Студио Amaya/);
+    await expect(map.locator('[data-map-cover]')).toBeHidden();
+    await expect.poll(() => google.length).toBeGreaterThan(0);
+    await expect(map.getByRole('link', { name: /Отвори в Google Maps/ })).toBeVisible();
+    await expectNoHorizontalScroll(page);
   });
 
   test('private pages are kept out of search results', async ({ page }) => {
