@@ -5,6 +5,7 @@ import {
   breadcrumbJsonLd,
   extractFaq,
   faqJsonLd,
+  INDEXABLE_PAGES,
   isValidVerificationToken,
   jsonLdScript,
   llmsTxt,
@@ -19,6 +20,8 @@ import {
   DEFAULT_CONTENT,
   fetchSiteContent,
   fillContentMarkers,
+  procedureHref,
+  procedureRefs,
   type SiteContent,
 } from './src/lib/site-content.ts';
 import type { SupabaseConfig } from './src/lib/supabase-config.ts';
@@ -72,7 +75,12 @@ function seoFiles(siteUrl: string, load: () => Promise<SiteContent>): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'sitemap.xml',
-        source: sitemapXml(siteUrl, lastmod),
+        source: sitemapXml(
+          siteUrl,
+          lastmod,
+          INDEXABLE_PAGES,
+          procedureRefs(content.prices).map((r) => `/${procedureHref(r.slug)}`),
+        ),
       });
     },
   };
@@ -259,6 +267,7 @@ export default defineConfig(({ mode }) => {
           main: resolve(import.meta.dirname, 'index.html'),
           services: resolve(import.meta.dirname, 'services.html'),
           prices: resolve(import.meta.dirname, 'prices.html'),
+          procedure: resolve(import.meta.dirname, 'procedure.html'),
           privacy: resolve(import.meta.dirname, 'privacy.html'),
           terms: resolve(import.meta.dirname, 'terms.html'),
           cookies: resolve(import.meta.dirname, 'cookies.html'),

@@ -1060,7 +1060,7 @@
   gap: 16px;
   margin-top: 24px;
 }
-.procedures__foot /* the admin's text about a procedure, under its name */
+/* the admin's text about a procedure, under its name (price page) */
 .pricelist__desc {
   display: grid;
   gap: 8px;
@@ -1073,7 +1073,7 @@
 .pricelist__desc p {
   margin: 0;
 }
-.pricelist__vat {
+.procedures__foot .pricelist__vat {
   margin-top: 0;
 }
 @media (max-width: 767px) {
@@ -2194,5 +2194,142 @@ a.contacts__value::after {
     left: 12px;
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px);
     width: auto;
+  }
+}
+
+/* ================= Page of one procedure (procedure.html) ================= */
+.procedure {
+  padding-top: clamp(28px, 1rem + 2vw, 56px);
+}
+.procedure__crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 0 clamp(20px, 1rem + 1vw, 32px);
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+.procedure__crumbs li + li::before {
+  content: '›';
+  margin-right: 8px;
+  color: var(--muted);
+}
+.procedure__crumbs a {
+  display: inline-block;
+  padding-block: 12px; /* 44px touch target with the line height */
+  margin-block: -12px;
+  color: var(--accent-text);
+  text-underline-offset: 3px;
+}
+.procedure__main {
+  display: grid;
+  gap: clamp(24px, 1rem + 2vw, 56px);
+  align-items: start;
+}
+.procedure__cover {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--r-xl, 24px);
+  background: var(--bg-tint);
+}
+.procedure__cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+}
+.procedure__title {
+  margin: 0;
+}
+.procedure__price {
+  margin: 14px 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+.procedure__text {
+  display: grid;
+  gap: 12px;
+  max-width: 68ch;
+  margin-top: 20px;
+  font-size: var(--fs-lead);
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.procedure__text p,
+.procedure__missing {
+  margin: 0;
+}
+.procedure__missing {
+  margin-top: 16px;
+  color: var(--ink-2);
+}
+.procedure__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.procedure__gallery {
+  margin-top: clamp(40px, 2rem + 2vw, 72px);
+}
+.procedure__subtitle {
+  margin: 0 0 18px;
+  font-family: var(--font-hero);
+  font-size: var(--fs-h3);
+  font-weight: 400;
+  color: var(--ink);
+}
+.procedure__gallery .procedures__photos {
+  margin-top: 0;
+}
+@media (min-width: 900px) {
+  .procedure__main {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+  .procedure__main--no-cover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 599px) {
+  .procedure__actions .btn {
+    width: 100%;
+  }
+}
+
+/* Procedures page: each name leads to the procedure's own page */
+.procedures__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.procedures__link svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--accent-text);
+  transition: transform 0.2s ease;
+}
+.procedures__link span {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 4px;
+}
+.procedures__link:hover span {
+  text-decoration-color: currentColor;
+}
+.procedures__link:hover svg {
+  transform: translateX(3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .procedures__link svg {
+    transition: none;
   }
 }

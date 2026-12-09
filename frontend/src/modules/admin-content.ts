@@ -12,6 +12,8 @@ import {
   LIMITS,
   PRICE_CATEGORIES,
   hasTitle,
+  procedureHref,
+  procedureRefs,
   uploadUrl,
   sectionLabel,
   type AboutContent,
@@ -621,7 +623,12 @@ function descriptionEditor(
   });
   remove.addEventListener('click', () =>
     setItems(
-      items.map((x, j) => (j === ii ? { name: x.name, price: x.price } : x)),
+      items.map((x, j) => {
+        if (j !== ii) return x;
+        const rest = { ...x };
+        delete rest.description;
+        return rest;
+      }),
       `${key}.add`,
     ),
   );
@@ -643,7 +650,11 @@ function descriptionEditor(
 
 /** Every photo path used by a price list. */
 const photoPaths = (groups: PriceGroup[]): Set<string> =>
-  new Set(groups.flatMap((g) => g.items.flatMap((i) => i.photos ?? [])));
+  new Set(
+    groups.flatMap((g) =>
+      g.items.flatMap((i) => [...(i.photos ?? []), ...(i.cover ? [i.cover] : [])]),
+    ),
+  );
 /** Photos in `a` that `b` no longer uses. */
 const droppedPhotos = (a: PriceGroup[], b: PriceGroup[]): string[] => {
   const keep = photoPaths(b);
@@ -791,6 +802,140 @@ function photosEditor(
   );
 }
 
+/**
+ * Main photo of the procedure's own page: one upload (whole photo in a 4:5 frame), replaced or
+ * taken out; saved with the price list like the other photos.
+ */
+function coverEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: PriceItem) {
+  const key = `groups.${gi}.items.${ii}.cover`;
+  const setCover = (cover: string | undefined, focusKey: string) => {
+    const state = clone(api.state);
+    const target = state[gi]?.items[ii];
+    if (!target) return;
+    if (cover) target.cover = cover;
+    else delete target.cover;
+    api.change(state, focusKey);
+  };
+  const status = el('p', {
+    class: 'form-status edit-row__photo-status',
+    role: 'status',
+    'aria-live': 'polite',
+    'data-photo-status': key,
+  });
+  const input = el('input', {
+    type: 'file',
+    accept: 'image/*',
+    class: 'visually-hidden',
+    tabindex: '-1',
+    'aria-hidden': 'true',
+    'data-procedure-cover-input': key,
+  });
+  const pick = addButton(
+    item.cover ? 'Смени главната снимка' : 'Добави главна снимка',
+    `${key}.add`,
+    () => input.click(),
+  );
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    pick.disabled = true;
+    setStatusLine(status, 'Качвам снимката…', 'info');
+    try {
+      const path = await uploadPhoto(api.supabase, file);
+      setCover(path, `${key}.add`);
+      const line =
+        document.querySelector<HTMLElement>(`[data-photo-status="${CSS.escape(key)}"]`) ?? status;
+      setStatusLine(
+        line,
+        'Главната снимка е добавена. Запази ценоразписа, за да се покаже на сайта.',
+      );
+    } catch (err) {
+      pick.disabled = false;
+      setStatusLine(
+        status,
+        err instanceof PhotoError ? err.message : contentErrorMessage(err as { message?: string }),
+        'error',
+      );
+    }
+  });
+  const base = supabaseConfig?.url ?? '';
+  return el(
+    'div',
+    { class: 'edit-row__cover' },
+    el('p', { class: 'field__label', text: 'Главна снимка' }),
+    item.cover
+      ? el(
+          'div',
+          { class: 'proc-photos__item proc-cover' },
+          el('img', {
+            class: 'proc-photos__img',
+            src: base ? uploadUrl(base, item.cover, 800) : '',
+            alt: `Главна снимка: ${item.name || 'процедура'}`,
+            width: '160',
+            height: '200',
+            loading: 'lazy',
+          }),
+          el(
+            'div',
+            { class: 'proc-photos__tools' },
+            iconButton('remove', 'Махни главната снимка', () => setCover(undefined, `${key}.add`), {
+              focusKey: `${key}.remove`,
+            }),
+          ),
+        )
+      : null,
+    pick,
+    input,
+    status,
+  );
+}
+
+/**
+ * Everything on the procedure's own page (procedure.html?p=…): main photo, its text and the
+ * photos (also shown on the procedures page). The page's title is the procedure's name.
+ */
+function pageEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: PriceItem) {
+  const slug = procedureRefs(api.state).find((r) => r.item === item)?.slug;
+  const link =
+    slug && item.name.trim()
+      ? el('a', {
+          class: 'edit-row__page-link',
+          href: `${import.meta.env.BASE_URL}${procedureHref(slug)}`,
+          target: '_blank',
+          rel: 'noopener',
+          text: 'Отвори страницата (нов прозорец)',
+        })
+      : null;
+  return el(
+    'fieldset',
+    { class: 'edit-row__page' },
+    el('legend', { class: 'edit-row__page-title', text: 'Страница на процедурата' }),
+    el('p', {
+      class: 'field__hint',
+      text: 'Отваря се при клик върху процедурата на страница „Процедури“. Заглавието е името на процедурата.',
+    }),
+    coverEditor(api, gi, ii, item),
+    textField({
+      key: `groups.${gi}.items.${ii}.details`,
+      label: 'Текст на страницата',
+      value: item.details ?? '',
+      max: LIMITS.itemDetails,
+      multiline: true,
+      rows: 6,
+      hint: 'Празен ред = нов абзац. Ако е празно, се показва описанието от „Цени“.',
+      onInput: (v) =>
+        api.edit((s) => {
+          const it = s[gi]!.items[ii]!;
+          if (v.trim()) it.details = v;
+          else delete it.details;
+        }),
+    }),
+    photosEditor(api, gi, ii, item),
+    link,
+  );
+}
+
 const pricesSpec: EditorSpec<PriceGroup[]> = {
   onSaved: (sb, before, after) => void removeUploads(sb, droppedPhotos(before, after)),
   onDiscard: (sb, discarded, kept) => void removeUploads(sb, droppedPhotos(discarded, kept)),
@@ -859,7 +1004,7 @@ const pricesSpec: EditorSpec<PriceGroup[]> = {
                 `groups.${gi}.items`,
               ),
               descriptionEditor(api, gi, ii, it, g.items, setItems),
-              photosEditor(api, gi, ii, it),
+              pageEditor(api, gi, ii, it),
             ),
           ),
         ),

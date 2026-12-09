@@ -25,6 +25,10 @@ import {
   renderPriceTabs,
   renderProcedureTabs,
   guessCategory,
+  procedureHref,
+  procedureRefs,
+  slugify,
+  type PriceGroup,
   type SiteContent,
 } from '../src/lib/site-content';
 
@@ -160,11 +164,11 @@ describe('rendering', () => {
     ];
     const info = renderProcedureTabs(groups);
     expect(info).toContain(
-      '<li class="procedures__item"><h4 class="procedures__name">Ламиниране</h4></li>',
+      '<li class="procedures__item"><h4 class="procedures__name"><a class="procedures__link" href="procedure.html?p=laminirane"><span>Ламиниране</span>',
     );
     expect(info).not.toContain('Ред 1');
     expect(info).toContain(
-      '<li class="procedures__item"><h4 class="procedures__name">Lash Filler</h4></li>',
+      '<a class="procedures__link" href="procedure.html?p=lash-filler"><span>Lash Filler</span>',
     );
     expect(info).toContain('<h3 class="procedures__group">Мигли</h3>');
     expect(info).not.toContain('€');
@@ -312,7 +316,9 @@ describe('fillContentMarkers', () => {
       `data-content="procedures" data-content-sig="${regionSignature('procedures', DEFAULT_CONTENT)}"`,
     );
     expect(html.match(/role="tabpanel"/g)).toHaveLength(3);
-    expect(html).toContain('<h4 class="procedures__name">Lash Filler + боядисване</h4>');
+    expect(html).toContain(
+      'href="procedure.html?p=lash-filler-boyadisvane"><span>Lash Filler + боядисване</span>',
+    );
     expect(html).not.toContain('pricelist__price');
   });
   it('fills the tab panels of the price page', () => {
@@ -513,5 +519,42 @@ describe('hero layout (arrange mode)', () => {
       heroLayout: { blocks: ['actions', 'slogan', 'facts'], facts: ['award', 'years'] },
     } as typeof DEFAULT_CONTENT;
     expect(regionSignature('hero', moved)).not.toBe(regionSignature('hero', DEFAULT_CONTENT));
+  });
+});
+
+describe('pages of the procedures', () => {
+  const groups: PriceGroup[] = [
+    {
+      title: 'Перманентен грим',
+      category: 'brows',
+      items: [
+        { name: 'PhiBrows микроблейдинг', price: '249 €' },
+        { name: 'Микроблейдинг + шейдинг', price: '249 €' },
+      ],
+    },
+    {
+      title: 'Nano Removal',
+      category: 'removal',
+      items: [
+        { name: 'Вежди/устни/очна линия', price: '89 €' },
+        { name: 'PhiBrows микроблейдинг', price: '1 €' },
+      ],
+    },
+  ];
+  it('makes an address in Latin letters from the name', () => {
+    expect(slugify('PhiBrows микроблейдинг')).toBe('phibrows-mikrobleyding');
+    expect(slugify('Щастие, ЮЖНО & Ъгъл')).toBe('shtastie-yuzhno-agal');
+    expect(slugify('Café   №1')).toBe('cafe-no1');
+    expect(slugify('!!!')).toBe('protsedura');
+    expect(slugify('а'.repeat(200))).toHaveLength(80);
+  });
+  it('gives every procedure its own address; the same name twice gets "-2"', () => {
+    expect(procedureRefs(groups).map((r) => r.slug)).toEqual([
+      'phibrows-mikrobleyding',
+      'mikrobleyding-sheyding',
+      'vezhdi-ustni-ochna-liniya',
+      'phibrows-mikrobleyding-2',
+    ]);
+    expect(procedureHref('a-b')).toBe('procedure.html?p=a-b');
   });
 });

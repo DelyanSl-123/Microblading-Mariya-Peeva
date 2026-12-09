@@ -33,10 +33,14 @@ export interface SitePhoto {
 export interface PriceItem {
   name: string;
   price: string;
-  /** Optional text under the procedure on the procedures page (line breaks kept). */
+  /** Optional short text under the procedure on the price page (line breaks kept). */
   description?: string;
-  /** Upload paths ('uploads/<32 hex>') of its photos, shown in a carousel on the page. */
+  /** Upload paths ('uploads/<32 hex>') of its photos, shown in a carousel. */
   photos?: string[];
+  /** Text of the procedure's own page (procedure.html), line breaks kept. */
+  details?: string;
+  /** Upload path of the main photo on the procedure's own page. */
+  cover?: string;
 }
 /** Tabs of the procedures page (services.html); every price group belongs to one. */
 export const PRICE_CATEGORIES = [
@@ -210,6 +214,7 @@ export const LIMITS = {
   price: 30,
   itemDescription: 600,
   itemPhotos: 12,
+  itemDetails: 4000,
   quote: 300,
   intro: 1500,
   points: 6,
@@ -378,6 +383,8 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
       const price = str(it.price, LIMITS.price);
       if (!name || !price) return [];
       const description = str(it.description, LIMITS.itemDescription)?.trim();
+      const details = str(it.details, LIMITS.itemDetails)?.trim();
+      const cover = typeof it.cover === 'string' && UPLOAD_PATH.test(it.cover) ? it.cover : '';
       const photos = [
         ...new Set(
           list(it.photos).filter((x): x is string => typeof x === 'string' && UPLOAD_PATH.test(x)),
@@ -389,6 +396,8 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
           price,
           ...(description ? { description } : {}),
           ...(photos.length ? { photos } : {}),
+          ...(details ? { details } : {}),
+          ...(cover ? { cover } : {}),
         },
       ];
     });
@@ -578,6 +587,83 @@ export function renderPrices(groups: PriceGroup[], caption = 'Цени на пр
 /** Addresses of the procedures and price pages, relative so they work under any base path. */
 export const PROCEDURES_PAGE = 'services.html';
 export const PRICES_PAGE = 'prices.html';
+/** The own page of a procedure: procedure.html?p=<slug>. */
+export const PROCEDURE_PAGE = 'procedure.html';
+
+const LATIN: Record<string, string> = {
+  а: 'a',
+  б: 'b',
+  в: 'v',
+  г: 'g',
+  д: 'd',
+  е: 'e',
+  ж: 'zh',
+  з: 'z',
+  и: 'i',
+  й: 'y',
+  к: 'k',
+  л: 'l',
+  м: 'm',
+  н: 'n',
+  о: 'o',
+  п: 'p',
+  р: 'r',
+  с: 's',
+  т: 't',
+  у: 'u',
+  ф: 'f',
+  х: 'h',
+  ц: 'ts',
+  ч: 'ch',
+  ш: 'sh',
+  щ: 'sht',
+  ъ: 'a',
+  ь: 'y',
+  ю: 'yu',
+  я: 'ya',
+};
+
+/** Address-friendly name in Latin letters (Bulgarian streamlined system): "phibrows-mikroblejding". */
+export function slugify(name: string): string {
+  const latin = [...name.normalize('NFKC').toLowerCase()]
+    .map((ch) => LATIN[ch] ?? ch)
+    .join('')
+    .toLowerCase();
+  return (
+    latin
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80)
+      .replace(/-+$/, '') || 'protsedura'
+  );
+}
+
+export interface ProcedureRef {
+  slug: string;
+  group: PriceGroup;
+  item: PriceItem;
+}
+
+/**
+ * Every procedure with the address of its own page, in the price list's order. The address comes
+ * from the name; a second procedure with the same name gets "-2", and so on.
+ */
+export function procedureRefs(groups: PriceGroup[]): ProcedureRef[] {
+  const seen = new Map<string, number>();
+  return groups.flatMap((group) =>
+    group.items.map((item) => {
+      const base = slugify(item.name);
+      const n = (seen.get(base) ?? 0) + 1;
+      seen.set(base, n);
+      return { slug: n === 1 ? base : `${base}-${n}`, group, item };
+    }),
+  );
+}
+
+export const procedureHref = (slug: string): string =>
+  `${PROCEDURE_PAGE}?p=${encodeURIComponent(slug)}`;
 
 /**
  * One tab panel per category (Вежди / Мигли / Премахване на стар пигмент) with the price
@@ -607,7 +693,12 @@ const ARROW_NEXT =
  * page, modules/ba-carousel.ts). Every photo is shown whole in a 4:5 frame; one photo needs no
  * buttons.
  */
-function procedurePhotos(name: string, paths: string[], supabaseUrl: string, id: string): string {
+export function procedurePhotos(
+  name: string,
+  paths: string[],
+  supabaseUrl: string,
+  id: string,
+): string {
   const total = paths.length;
   const slides = paths
     .map((path, i) => {
@@ -653,6 +744,7 @@ export function renderPriceTabs(groups: PriceGroup[]): string {
  * texts (the texts are on the price page).
  */
 export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): string {
+  const slugs = new Map(procedureRefs(groups).map((r) => [r.item, r.slug]));
   let n = 0;
   return categoryPanels(groups, (own) =>
     own
@@ -661,15 +753,16 @@ export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): str
           `<h3 class="procedures__group">${escapeHtml(g.title)}</h3>` +
           `<ul class="procedures__list">` +
           g.items
-            .map((i) => {
-              return (
-                `<li class="procedures__item"><h4 class="procedures__name">${escapeHtml(i.name)}</h4>` +
+            .map(
+              (i) =>
+                `<li class="procedures__item"><h4 class="procedures__name">` +
+                `<a class="procedures__link" href="${procedureHref(slugs.get(i) ?? slugify(i.name))}">` +
+                `<span>${escapeHtml(i.name)}</span>${ARROW_NEXT}</a></h4>` +
                 (urls?.supabaseUrl && i.photos?.length
                   ? procedurePhotos(i.name, i.photos, urls.supabaseUrl, `procedure-photos-${++n}`)
                   : '') +
-                `</li>`
-              );
-            })
+                `</li>`,
+            )
             .join('') +
           `</ul>`,
       )
@@ -811,6 +904,13 @@ export function regionSignature(region: ContentRegion, c: SiteContent): string {
  * Build time: fills the <!-- content:x --><!-- /content:x --> markers of index.html, stamps
  * data-content-sig on the region elements and hides the sections of empty regions.
  */
+/** JSON that is safe inside a <script> element (no "</script>" or "<!--" can occur). */
+export const scriptJson = (data: unknown): string =>
+  JSON.stringify(data)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+
 export function fillContentMarkers(html: string, c: SiteContent, urls: PhotoUrls): string {
   let out = html;
   for (const region of CONTENT_REGIONS) {
@@ -830,6 +930,8 @@ export function fillContentMarkers(html: string, c: SiteContent, urls: PhotoUrls
         `data-content-section="${region}" hidden`,
       );
   }
+  // The price list as JSON for the page of a procedure (procedure.html), so it shows at once.
+  out = out.replace('<!-- content:price-data -->', () => scriptJson(c.prices));
   out = out.replace(
     '<!-- content:photo-count -->',
     `1 / ${Math.max(1, shownPhotoCount(c.photos, urls))}`,
