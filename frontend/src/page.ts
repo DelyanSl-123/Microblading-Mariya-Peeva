@@ -15,5 +15,7 @@ import './styles/components.css';
 import './styles/sections.css';
 import './styles/page.css';
 import { initTheme } from './modules/theme.ts';
+import { initConsentReset } from './modules/consent-banner.ts';
 
 initTheme();
+initConsentReset();
