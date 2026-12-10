@@ -124,7 +124,7 @@ test.describe('home page shows the admin content', () => {
 });
 
 test.describe('procedures and price pages show the admin price list', () => {
-  test('procedures page: the procedure names, no prices and no texts', async ({ page }) => {
+  test('procedures page: the procedure names and prices, no texts', async ({ page }) => {
     await routeContent(page, demoContent());
     await page.goto('/services.html#lashes');
     const lashes = page.locator('#panel-lashes');
@@ -133,10 +133,11 @@ test.describe('procedures and price pages show the admin price list', () => {
     // the texts are on the price page now
     await expect(lashes).not.toContainText('Повдигнати мигли');
     await expect(page.locator('#panel-brows')).toHaveText(/PhiBrows микроблейдинг/);
-    await expect(page.locator('main')).not.toContainText('€');
+    // each card shows its price (the saved one)
+    await expect(lashes.locator('.procedure-card__price').first()).toHaveText('59 €');
   });
 
-  test('procedures page: the first photo of a procedure as a small icon', async ({ page }) => {
+  test('procedures page: each procedure is a card with its first photo', async ({ page }) => {
     const c = demoContent();
     (c.prices[0]!.items[0] as { photos?: string[] }).photos = [
       'uploads/0123456789abcdef0123456789abcdef',
@@ -144,15 +145,30 @@ test.describe('procedures and price pages show the admin price list', () => {
     ];
     await routeContent(page, c);
     await page.goto('/services.html');
-    // no carousels and no arrows: only the first photo, inside the procedure's link
+    // no carousels: every procedure is a card with only its first photo on top
     await expect(page.locator('#panel-brows [data-ba-carousel]')).toHaveCount(0);
     const imgs = page.locator('#panel-brows img');
     await expect(imgs).toHaveCount(1);
-    const icon = page.locator('#panel-brows a.procedures__link .procedures__icon img');
-    await expect(icon).toHaveAttribute('src', /0123456789abcdef0123456789abcdef-800\.jpg$/);
-    await expect(icon).toHaveCSS('object-fit', 'contain');
-    const box = await icon.boundingBox();
-    expect(box?.width).toBeLessThanOrEqual(72);
+    const card = page.locator('#panel-brows .procedure-card').first();
+    const photo = card.locator('.procedure-card__photo img');
+    await expect(photo).toHaveAttribute('src', /0123456789abcdef0123456789abcdef-800\.jpg$/);
+    await expect(photo).toHaveCSS('object-fit', 'contain');
+    // name, price, "Запиши час" to the booking form and "Виж детайли" to its own page
+    await expect(card.locator('.procedure-card__price')).toHaveText(c.prices[0]!.items[0]!.price);
+    await expect(card.getByRole('link', { name: /^Запиши час/ })).toHaveAttribute(
+      'href',
+      './#booking',
+    );
+    await expect(card.getByRole('link', { name: /^Виж детайли/ })).toHaveAttribute(
+      'href',
+      /^procedure\.html\?p=/,
+    );
+    // two cards side by side, also on phones
+    const boxes = await page
+      .locator('#panel-brows .procedure-card')
+      .evaluateAll((els) => els.slice(0, 2).map((e) => e.getBoundingClientRect().top));
+    expect(boxes[0]).toBe(boxes[1]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     // photos are only on the information page, not with the prices
     await page.goto('/prices.html');
     await expect(page.locator('[data-ba-carousel]')).toHaveCount(0);
