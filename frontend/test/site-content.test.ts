@@ -452,7 +452,8 @@ describe('hero, sections, titles and reviews', () => {
     );
     expect(html).not.toContain('<em class="hero__line">');
     expect(html).toContain('href="#booking">&lt;b&gt;</a>');
-    expect(html).toContain('src="/base/images/award-hairstroke-2026-80.webp"');
+    expect(html).toContain('<strong>1<sup>-во</sup></strong>');
+    expect(html).toContain('<span>The Queen’s Nights</span>');
     expect(html).toMatch(/data-years-since="2022-12-04">4<\/strong> <span>години<\/span>/);
   });
 

@@ -95,6 +95,14 @@ export interface HeroContent {
 
 /** Parts of the first section the admin can rearrange (arrange mode on the home page). */
 export const HERO_BLOCKS = ['slogan', 'actions', 'facts'] as const;
+/** The 1st-place award, shown as text under a big "1" (client's request, 10 Dec). */
+export const AWARD_LINES = [
+  'място Hairstrokes',
+  'България 2026',
+  'The Queen’s Nights',
+  'Balkan States',
+] as const;
+
 export const HERO_FACTS = ['award', 'years'] as const;
 export type HeroBlock = (typeof HERO_BLOCKS)[number];
 export type HeroFact = (typeof HERO_FACTS)[number];
@@ -815,17 +823,15 @@ export function renderHero(
   now: Date = new Date(),
   layout: HeroLayout = DEFAULT_HERO_LAYOUT,
 ): string {
-  const img = `${assetBase}images/award-hairstroke-2026`;
   const line2 = hero.line2.trim()
     ? `<em class="hero__line">${renderRich(hero.line2.trim())}</em>`
     : '';
   const facts: Record<HeroFact, string> = {
     award:
-      `<li class="hero__fact hero__fact--award" data-fact="award"><picture>` +
-      `<source type="image/avif" srcset="${img}-80.avif 1x, ${img}-160.avif 2x" />` +
-      `<img class="hero__award" src="${img}-80.webp" srcset="${img}-80.webp 1x, ${img}-160.webp 2x" ` +
-      `width="77" height="80" alt="Отличие: 1-во място, Hairstroke Bulgaria 2026" decoding="async" />` +
-      `</picture></li>`,
+      `<li class="hero__fact hero__fact--award" data-fact="award">` +
+      `<strong>1<sup>-во</sup></strong><span class="hero__award-text">` +
+      AWARD_LINES.map((l) => `<span>${escapeHtml(l)}</span>`).join('') +
+      `</span></li>`,
     years:
       `<li class="hero__fact hero__fact--years" data-fact="years">` +
       `<strong data-years-since="${CAREER_START}">${yearsSince(CAREER_START, now)}</strong> ` +
