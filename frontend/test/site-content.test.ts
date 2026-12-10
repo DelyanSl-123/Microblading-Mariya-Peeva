@@ -453,7 +453,7 @@ describe('hero, sections, titles and reviews', () => {
     expect(html).not.toContain('<em class="hero__line">');
     expect(html).toContain('href="#booking">&lt;b&gt;</a>');
     expect(html).toContain('<strong>1<sup>-во</sup></strong>');
-    expect(html).toContain('<span>Шампионат “The Queen’s Night”</span>');
+    expect(html).toContain('<span>Шампионат “The\u00a0Queen’s\u00a0Night”</span>');
     expect(html).toMatch(/data-years-since="2022-12-04">4<\/strong> <span>години<\/span>/);
   });
 

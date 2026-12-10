@@ -96,7 +96,7 @@ export interface HeroContent {
 /** Parts of the first section the admin can rearrange (arrange mode on the home page). */
 export const HERO_BLOCKS = ['slogan', 'actions', 'facts'] as const;
 /** The 1st-place award, shown as text under a big "1" (client's request, 10 Dec). */
-export const AWARD_LINES = ['място за България', 'Шампионат “The Queen’s Night”'] as const;
+export const AWARD_LINES = ['място за България', 'Шампионат “The\u00a0Queen’s\u00a0Night”'] as const;
 
 export const HERO_FACTS = ['award', 'years'] as const;
 export type HeroBlock = (typeof HERO_BLOCKS)[number];
