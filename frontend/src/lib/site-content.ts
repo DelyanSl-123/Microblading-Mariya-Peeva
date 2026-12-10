@@ -790,7 +790,8 @@ export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): str
                 procedureCardPhoto(i, urls) +
                 `</a>` +
                 `<div class="procedure-card__body">` +
-                `<h4 class="procedure-card__name"><a href="${href}">${name}</a></h4>` +
+                // a long name like "PhiBrows/Boldbrows" may wrap after the slash, not inside a word
+                `<h4 class="procedure-card__name"><a href="${href}">${name.replace(/\//g, '/<wbr>')}</a></h4>` +
                 price +
                 `<div class="procedure-card__actions">` +
                 `<a class="btn btn--primary procedure-card__book" href="${booking}">Запиши час<span class="visually-hidden"> – ${name}</span></a>` +

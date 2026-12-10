@@ -152,7 +152,10 @@ test.describe('procedures and price pages show the admin price list', () => {
     const card = page.locator('#panel-brows .procedure-card').first();
     const photo = card.locator('.procedure-card__photo img');
     await expect(photo).toHaveAttribute('src', /0123456789abcdef0123456789abcdef-800\.jpg$/);
-    await expect(photo).toHaveCSS('object-fit', 'contain');
+    // a short preview: the frame is half as tall as the 4:5 photo, filled by its middle
+    await expect(photo).toHaveCSS('object-fit', 'cover');
+    const frame = await card.locator('.procedure-card__photo').boundingBox();
+    expect(Math.abs(frame!.height - (frame!.width * 5) / 8)).toBeLessThanOrEqual(1);
     // name, price, "Запиши час" to the booking form and "Виж детайли" to its own page
     await expect(card.locator('.procedure-card__price')).toHaveText(c.prices[0]!.items[0]!.price);
     await expect(card.getByRole('link', { name: /^Запиши час/ })).toHaveAttribute(
