@@ -2172,24 +2172,6 @@ a.contacts__value::after {
   color: var(--accent-text);
   text-underline-offset: 3px;
 }
-.procedure__main {
-  display: grid;
-  gap: clamp(24px, 1rem + 2vw, 56px);
-  align-items: start;
-}
-.procedure__cover {
-  margin: 0;
-  overflow: hidden;
-  border-radius: var(--r-xl, 24px);
-  background: var(--bg-tint);
-}
-.procedure__cover img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 5;
-  object-fit: contain;
-}
 .procedure__title {
   margin: 0;
 }
@@ -2223,25 +2205,19 @@ a.contacts__value::after {
   gap: 12px;
   margin-top: 28px;
 }
+/* The photos at the very top of the page, the main photo first (client, 10 Dec). */
 .procedure__gallery {
-  margin-top: clamp(40px, 2rem + 2vw, 72px);
-}
-.procedure__subtitle {
-  margin: 0 0 18px;
-  font-family: var(--font-hero);
-  font-size: var(--fs-h3);
-  font-weight: 400;
-  color: var(--ink);
+  margin-bottom: clamp(24px, 1rem + 1.5vw, 40px);
 }
 .procedure__gallery .procedures__photos {
   margin-top: 0;
 }
-@media (min-width: 900px) {
-  .procedure__main {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  }
-  .procedure__main--no-cover {
-    grid-template-columns: minmax(0, 1fr);
+.procedure__gallery .ba-carousel__track > .ba-photo {
+  flex-basis: clamp(240px, 28vw, 360px);
+}
+@media (max-width: 639px) {
+  .procedure__gallery .ba-carousel__track > .ba-photo {
+    flex-basis: 85%;
   }
 }
 @media (max-width: 599px) {

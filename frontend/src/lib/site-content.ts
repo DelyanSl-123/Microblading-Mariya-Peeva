@@ -705,18 +705,22 @@ export function procedurePhotos(
   paths: string[],
   supabaseUrl: string,
   id: string,
+  { coverFirst = false, sizes = '(max-width: 639px) 75vw, 300px' } = {},
 ): string {
   const total = paths.length;
   const slides = paths
     .map((path, i) => {
-      const alt = escapeHtml(`${name} – снимка ${i + 1}`);
+      // with coverFirst the first slide is the main photo: named so, and loaded at once
+      const main = coverFirst && i === 0;
+      const alt = escapeHtml(main ? `${name} – главна снимка` : `${name} – снимка ${i + 1}`);
+      const load = main ? 'fetchpriority="high"' : 'loading="lazy"';
       const s800 = uploadUrl(supabaseUrl, path, 800);
       const s1600 = uploadUrl(supabaseUrl, path, 1600);
       return (
         `<li class="ba-photo" aria-label="${i + 1} от ${total}">` +
         `<a class="ba-photo__link" href="${escapeHtml(s1600)}">` +
         `<img src="${escapeHtml(s800)}" srcset="${escapeHtml(s800)} 800w, ${escapeHtml(s1600)} 1600w" ` +
-        `sizes="(max-width: 639px) 75vw, 300px" width="800" height="1000" loading="lazy" decoding="async" alt="${alt}" />` +
+        `sizes="${escapeHtml(sizes)}" width="800" height="1000" ${load} decoding="async" alt="${alt}" />` +
         `<span class="visually-hidden">(отвори снимката в цял размер)</span></a></li>`
       );
     })
