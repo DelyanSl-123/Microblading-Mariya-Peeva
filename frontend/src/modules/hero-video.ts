@@ -5,6 +5,9 @@
  * - Starts as soon as that still is on screen (not after the whole page), so the clip begins
  *   almost at once, while the still stays the fast first paint (LCP).
  * - Skipped for prefers-reduced-motion and for data saver; the still first frame then stays.
+ * - Each round fades out into the plum hero background over its last 2 s and fades back in
+ *   from the start (client's request), so the restart is never a hard cut. The very first
+ *   round starts on the still without a fade-in.
  * - Loops endlessly; the clip itself ends with a short fade back to its first frame, so the
  *   loop has no visible jump. Paused while the hero is scrolled out of view (saves battery).
  */
@@ -15,6 +18,26 @@ export function shouldPlayHeroVideo(
   connection: NetworkInfo | undefined,
 ): boolean {
   return !reducedMotion && connection?.saveData !== true;
+}
+
+/** Seconds of the fade-out at the end of each round and of the fade-in after a restart. */
+export const HERO_FADE_OUT = 2;
+export const HERO_FADE_IN = 0.8;
+
+const smooth = (x: number) => {
+  const c = Math.min(1, Math.max(0, x));
+  return c * c * (3 - 2 * c);
+};
+
+/**
+ * How visible the portrait is (1 = fully, 0 = only the plum background) at `time` seconds into
+ * a clip of `duration` seconds. `restarted` is false for the first round, which needs no fade-in.
+ */
+export function heroFadeOpacity(time: number, duration: number, restarted: boolean): number {
+  if (!Number.isFinite(duration) || duration <= HERO_FADE_OUT + HERO_FADE_IN) return 1;
+  const fadeOut = smooth((duration - time) / HERO_FADE_OUT);
+  const fadeIn = restarted ? smooth(time / HERO_FADE_IN) : 1;
+  return Math.min(fadeOut, fadeIn);
 }
 
 export function initHeroVideo(): void {
@@ -40,10 +63,35 @@ export function initHeroVideo(): void {
     });
   };
 
+  // The fade is set on the hero media (photo + clip together), so the still underneath
+  // fades too and only the plum background shows at the dip.
+  const media = video.closest<HTMLElement>('.hero__media') ?? video;
+  let lastTime = 0;
+  let restarted = false;
+  let ticking = false;
+  const setFade = (value: number) => media.style.setProperty('--hero-fade', value.toFixed(3));
+  const tick = () => {
+    const t = video.currentTime;
+    if (t + 1 < lastTime) restarted = true; // the loop jumped back to the start
+    lastTime = t;
+    setFade(heroFadeOpacity(t, video.duration, restarted));
+    if (video.paused || video.ended) {
+      ticking = false;
+      return;
+    }
+    requestAnimationFrame(tick);
+  };
+  video.addEventListener('playing', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(tick);
+  });
+
   motion.addEventListener('change', () => {
     if (motion.matches) {
       video.pause();
       video.classList.remove('is-playing');
+      setFade(1);
     }
   });
 

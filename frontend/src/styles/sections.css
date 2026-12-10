@@ -598,6 +598,8 @@
 .hero__media picture {
   display: block;
   height: 100%;
+  /* End-of-round fade into the plum background (with the clip); set by modules/hero-video.ts. */
+  opacity: var(--hero-fade, 1);
 }
 .hero__media img {
   /* Fills the right half; anchored at the top so the head is never cut. */
@@ -621,7 +623,7 @@
   opacity: 0;
 }
 .hero__video.is-playing {
-  opacity: 1;
+  opacity: var(--hero-fade, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .hero__video {
