@@ -163,11 +163,14 @@ describe('rendering', () => {
       },
     ];
     const info = renderProcedureTabs(groups);
-    expect(info).toContain('<h3 class="procedures__group">Мигли</h3><ul class="procedure-cards">');
+    // no group headings: the tab names the category; the panel title (h2) is followed by the cards
+    expect(info).not.toContain('procedures__group');
+    expect(info).not.toContain('>Мигли</h3>');
+    expect(info).toContain('</h2><ul class="procedure-cards">');
     expect(info.match(/<li class="procedure-card">/g)).toHaveLength(2);
     // the name leads to the procedure's own page, the price is shown, the text is not
     expect(info).toContain(
-      '<h4 class="procedure-card__name"><a href="procedure.html?p=laminirane">Ламиниране</a></h4><p class="procedure-card__price">59 €</p>',
+      '<h3 class="procedure-card__name"><a href="procedure.html?p=laminirane">Ламиниране</a></h3><p class="procedure-card__price">59 €</p>',
     );
     expect(info).not.toContain('Ред 1');
     // "Запиши час" goes to the booking form, "Виж детайли" to the procedure's page; both name it
@@ -244,11 +247,11 @@ describe('rendering', () => {
       /<span class="procedure-card__photo"><img [^>]*srcset="[^"]*-800\.jpg 800w, [^"]*-1600\.jpg 1600w"[^>]*loading="lazy"[^>]*alt="" \/><\/span>/,
     );
     // the name is escaped; an empty price is left out
-    expect(html).toContain('>PhiBrows &lt;x&gt;</a></h4>');
+    expect(html).toContain('>PhiBrows &lt;x&gt;</a></h3>');
     // a long name with a slash may wrap after it
     expect(
       renderProcedureTabs([{ ...groups[0]!, items: [{ name: 'PhiBrows/Boldbrows', price: '' }] }]),
-    ).toContain('>PhiBrows/<wbr>Boldbrows</a></h4>');
+    ).toContain('>PhiBrows/<wbr>Boldbrows</a></h3>');
     expect(html.match(/procedure-card__price/g)).toHaveLength(2);
     // without a photo: the first letter, capitalised, inside the hidden photo link
     expect(html).toContain(
@@ -290,9 +293,11 @@ describe('rendering', () => {
     expect(new Set(photos).size).toBe(12);
     expect(c.prices[0]!.items[1]).toEqual({ name: 'Б', price: '1 €' });
   });
-  it('renders one tbody per price group', () => {
+  it('renders one tbody per price group, without the group titles', () => {
     const html = renderPrices(DEFAULT_CONTENT.prices);
     expect(html.match(/<tbody>/g)).toHaveLength(3);
+    expect(html).not.toContain('pricelist__group');
+    expect(html).not.toContain('Перманентен грим');
     expect(html).toContain('<td class="pricelist__price">89–139 €</td>');
   });
   it('leaves out an empty quote and an empty text', () => {
@@ -338,7 +343,7 @@ describe('fillContentMarkers', () => {
     );
     expect(html.match(/role="tabpanel"/g)).toHaveLength(3);
     expect(html).toContain(
-      '<a href="procedure.html?p=lash-filler-boyadisvane">Lash Filler + боядисване</a></h4>',
+      '<a href="procedure.html?p=lash-filler-boyadisvane">Lash Filler + боядисване</a></h3>',
     );
     expect(html).not.toContain('pricelist__price');
   });

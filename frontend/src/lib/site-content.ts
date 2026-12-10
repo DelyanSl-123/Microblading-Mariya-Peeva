@@ -564,7 +564,7 @@ function descriptionHtml(text = ''): string {
     .join('');
 }
 
-/** The inside of a price table: caption, header and one <tbody> per group. */
+/** The inside of a price table: caption, header and one <tbody> per group (without its title). */
 export function renderPrices(groups: PriceGroup[], caption = 'Цени на процедурите'): string {
   const head =
     `<caption class="visually-hidden">${escapeHtml(caption)} в евро, с включено ДДС</caption>` +
@@ -572,7 +572,8 @@ export function renderPrices(groups: PriceGroup[], caption = 'Цени на пр
   const body = groups
     .map(
       (g) =>
-        `<tbody><tr class="pricelist__group"><th scope="rowgroup" colspan="2">${escapeHtml(g.title)}</th></tr>` +
+        // no group heading: the tab above the table names the category
+        `<tbody>` +
         g.items
           .map((i) => {
             const desc = descriptionHtml(i.description);
@@ -777,38 +778,36 @@ export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): str
   const slugs = new Map(procedureRefs(groups).map((r) => [r.item, r.slug]));
   // relative, like the procedure links: services.html sits next to the home page
   const booking = './#booking';
-  return categoryPanels(groups, (own) =>
-    own
-      .map(
-        (g) =>
-          `<h3 class="procedures__group">${escapeHtml(g.title)}</h3>` +
-          `<ul class="procedure-cards">` +
-          g.items
-            .map((i) => {
-              const href = escapeHtml(procedureHref(slugs.get(i) ?? slugify(i.name)));
-              const name = escapeHtml(i.name);
-              const price = i.price.trim()
-                ? `<p class="procedure-card__price">${escapeHtml(i.price)}</p>`
-                : '';
-              return (
-                `<li class="procedure-card">` +
-                `<a class="procedure-card__media" href="${href}" tabindex="-1" aria-hidden="true">` +
-                procedureCardPhoto(i, urls) +
-                `</a>` +
-                `<div class="procedure-card__body">` +
-                // a long name like "PhiBrows/Boldbrows" may wrap after the slash, not inside a word
-                `<h4 class="procedure-card__name"><a href="${href}">${name.replace(/\//g, '/<wbr>')}</a></h4>` +
-                price +
-                `<div class="procedure-card__actions">` +
-                `<a class="btn btn--primary procedure-card__book" href="${booking}">Запиши час<span class="visually-hidden"> – ${name}</span></a>` +
-                `<a class="procedure-card__more" href="${href}">Виж детайли<span class="visually-hidden"> – ${name}</span>${ARROW_NEXT}</a>` +
-                `</div></div></li>`
-              );
-            })
-            .join('') +
-          `</ul>`,
-      )
-      .join(''),
+  // one grid per category: the tab names it, so the groups get no headings of their own
+  return categoryPanels(
+    groups,
+    (own) =>
+      `<ul class="procedure-cards">` +
+      own
+        .flatMap((g) => g.items)
+        .map((i) => {
+          const href = escapeHtml(procedureHref(slugs.get(i) ?? slugify(i.name)));
+          const name = escapeHtml(i.name);
+          const price = i.price.trim()
+            ? `<p class="procedure-card__price">${escapeHtml(i.price)}</p>`
+            : '';
+          return (
+            `<li class="procedure-card">` +
+            `<a class="procedure-card__media" href="${href}" tabindex="-1" aria-hidden="true">` +
+            procedureCardPhoto(i, urls) +
+            `</a>` +
+            `<div class="procedure-card__body">` +
+            // a long name like "PhiBrows/Boldbrows" may wrap after the slash, not inside a word
+            `<h3 class="procedure-card__name"><a href="${href}">${name.replace(/\//g, '/<wbr>')}</a></h3>` +
+            price +
+            `<div class="procedure-card__actions">` +
+            `<a class="btn btn--primary procedure-card__book" href="${booking}">Запиши час<span class="visually-hidden"> – ${name}</span></a>` +
+            `<a class="procedure-card__more" href="${href}">Виж детайли<span class="visually-hidden"> – ${name}</span>${ARROW_NEXT}</a>` +
+            `</div></div></li>`
+          );
+        })
+        .join('') +
+      `</ul>`,
   );
 }
 
