@@ -66,17 +66,24 @@ test.describe('page of a procedure', () => {
       'href',
       /\/procedure\.html\?p=phibrows-mikrobleyding$/,
     );
-    await expect(page.locator('.procedure__cover img')).toHaveAttribute(
-      'src',
-      `${SUPABASE_URL}/storage/v1/object/public/site-photos/${A}-800.jpg`,
-    );
     await expect(page.locator('.procedure__price')).toHaveText('Цена: 249 €');
     expect(await page.locator('.procedure__text').innerHTML()).toBe(
       '<p>Косъм по косъм.<br>До 18 месеца.</p><p>Втори абзац.</p>',
     );
-    // the photos in a carousel
+    // the photos in a carousel at the very top: the main photo first, not shown twice
     const carousel = page.locator('.procedure__gallery [data-ba-carousel]');
     await expect(carousel.locator('img')).toHaveCount(2);
+    await expect(carousel.locator('img').first()).toHaveAttribute(
+      'src',
+      `${SUPABASE_URL}/storage/v1/object/public/site-photos/${A}-800.jpg`,
+    );
+    await expect(carousel.locator('img').first()).toHaveAttribute(
+      'alt',
+      'PhiBrows микроблейдинг – главна снимка',
+    );
+    const top = async (sel: string) => (await page.locator(sel).boundingBox())!.y;
+    expect(await top('.procedure__gallery')).toBeLessThan(await top('.procedure__crumbs'));
+    expect(await top('.procedure__crumbs')).toBeLessThan(await top('h1'));
     // the way back
     await page
       .getByRole('navigation', { name: 'Път до страницата' })
@@ -91,7 +98,6 @@ test.describe('page of a procedure', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Ретуш (до 8 седмици след процедура)',
     );
-    await expect(page.locator('.procedure__cover')).toHaveCount(0);
     await expect(page.locator('[data-ba-carousel]')).toHaveCount(0);
   });
 
@@ -109,7 +115,7 @@ test.describe('page of a procedure', () => {
       await routeContent(page, content());
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       await page.goto('/procedure.html?p=phibrows-mikrobleyding');
-      await expect(page.locator('.procedure__cover img')).toBeVisible();
+      await expect(page.locator('.procedure__gallery img').first()).toBeVisible();
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();

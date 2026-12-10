@@ -72,15 +72,48 @@ describe('the page of a procedure', () => {
     expect(html).toContain('href="/b/prices.html#brows">Всички цени</a>');
     expect(html).toContain('href="/b/#booking">Запази час</a>');
     expect(html).toContain('data-ba-carousel');
+    // the main photo is the first slide and is not shown twice
     expect(html.match(/class="ba-photo"/g)).toHaveLength(2);
-    expect(html).not.toContain('procedure__main--no-cover');
+    expect(html.match(/главна снимка/g)).toHaveLength(1);
+    // the carousel is at the very top, before the breadcrumb and the name
+    expect(html.indexOf('data-ba-carousel')).toBeLessThan(html.indexOf('procedure__crumbs'));
+  });
+  it('the main photo is the first slide, loaded at once; the others follow', () => {
+    const ref = findProcedure(groups(), 'phibrows-mikrobleyding')!;
+    const C = 'uploads/00000000000000000000000000000000';
+    ref.item.cover = C;
+    const html = renderProcedurePage(ref, { base: '/', supabaseUrl: SB });
+    const srcs = [...html.matchAll(/<img src="[^"]*(uploads\/[0-9a-f]{32})-800\.jpg"/g)].map(
+      (m) => m[1],
+    );
+    expect(srcs).toEqual([C, A, B]);
+    const imgs = html.match(/<img [^>]*>/g)!;
+    expect(imgs[0]).toContain('fetchpriority="high"');
+    expect(imgs[0]).toContain('alt="PhiBrows &lt;микроблейдинг&gt; – главна снимка"');
+    expect(imgs[0]).not.toContain('loading="lazy"');
+    expect(imgs[1]).toContain('loading="lazy"');
+    expect(imgs[1]).toContain('– снимка 2"');
+  });
+  it('only a main photo: a carousel of one, without buttons', () => {
+    const ref = findProcedure(groups(), 'phibrows-mikrobleyding')!;
+    delete ref.item.photos;
+    const html = renderProcedurePage(ref, { base: '/', supabaseUrl: SB });
+    expect(html.match(/class="ba-photo"/g)).toHaveLength(1);
+    expect(html).not.toContain('data-carousel-next');
+  });
+  it('photos without a main photo: no photo is called the main one', () => {
+    const ref = findProcedure(groups(), 'phibrows-mikrobleyding')!;
+    delete ref.item.cover;
+    const html = renderProcedurePage(ref, { base: '/', supabaseUrl: SB });
+    expect(html.match(/class="ba-photo"/g)).toHaveLength(2);
+    expect(html).not.toContain('главна снимка');
+    expect(html).not.toContain('fetchpriority');
   });
   it('without photos: no main photo, no carousel', () => {
     const html = renderProcedurePage(findProcedure(groups(), 'retush')!, {
       base: '/',
       supabaseUrl: SB,
     });
-    expect(html).toContain('procedure__main--no-cover');
     expect(html).not.toContain('<img');
     expect(html).not.toContain('data-ba-carousel');
     expect(html).not.toContain('procedure__text');

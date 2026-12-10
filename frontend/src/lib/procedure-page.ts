@@ -1,6 +1,6 @@
 /**
- * The own page of a procedure (procedure.html?p=<slug>): its name, main photo, text, price and
- * its photos in a carousel. Everything comes from the price list the admin edits; pure functions,
+ * The own page of a procedure (procedure.html?p=<slug>): its photos in a carousel at the top
+ * (the main photo first), then its name, text and price. Everything comes from the price list the admin edits; pure functions,
  * rendered in the browser by modules/procedure-page.ts.
  */
 import {
@@ -39,8 +39,8 @@ const categoryLabel = (ref: ProcedureRef): string =>
   PRICE_CATEGORIES.find((c) => c.key === ref.group.category)?.label ?? '';
 
 /**
- * Inside of <article data-procedure>: breadcrumb, name (h1), main photo, price, text, buttons
- * and the photos. `base` is the site's base path (links), `supabaseUrl` the photos' host.
+ * Inside of <article data-procedure>: the photos (main photo first), breadcrumb, name (h1),
+ * price, text and buttons. `base` is the site's base path (links), `supabaseUrl` the photos' host.
  */
 export function renderProcedurePage(
   ref: ProcedureRef,
@@ -50,34 +50,28 @@ export function renderProcedurePage(
   const name = escapeHtml(item.name);
   const cat = categoryLabel(ref);
   const text = procedureText(ref);
-  const cover =
-    supabaseUrl && item.cover
-      ? (() => {
-          const s800 = uploadUrl(supabaseUrl, item.cover, 800);
-          const s1600 = uploadUrl(supabaseUrl, item.cover, 1600);
-          return (
-            `<figure class="procedure__cover">` +
-            `<img src="${escapeHtml(s800)}" srcset="${escapeHtml(s800)} 800w, ${escapeHtml(s1600)} 1600w" ` +
-            `sizes="(max-width: 899px) 92vw, 520px" width="800" height="1000" fetchpriority="high" ` +
-            `decoding="async" alt="${escapeHtml(`${item.name} – главна снимка`)}" /></figure>`
-          );
-        })()
-      : '';
+  // the main photo is the first slide of the carousel, then the other photos (without it again)
+  const slides = [
+    ...(item.cover ? [item.cover] : []),
+    ...(item.photos ?? []).filter((p) => p !== item.cover),
+  ];
   const photos =
-    supabaseUrl && item.photos?.length
-      ? `<section class="procedure__gallery" aria-labelledby="procedure-photos-title">` +
-        `<h2 class="procedure__subtitle" id="procedure-photos-title">Снимки</h2>` +
-        procedurePhotos(item.name, item.photos, supabaseUrl, 'procedure-photos') +
+    supabaseUrl && slides.length
+      ? `<section class="procedure__gallery" aria-label="${escapeHtml(`Снимки: ${item.name}`)}">` +
+        procedurePhotos(item.name, slides, supabaseUrl, 'procedure-photos', {
+          coverFirst: !!item.cover,
+          sizes: '(max-width: 639px) 85vw, 360px',
+        }) +
         `</section>`
       : '';
   const catHref = `${base}${PROCEDURES_PAGE}#${group.category}`;
   return (
+    // the photos come first, at the very top of the page (client, 10 Dec)
+    photos +
     `<nav class="procedure__crumbs" aria-label="Път до страницата"><ol>` +
     `<li><a href="${escapeHtml(`${base}${PROCEDURES_PAGE}`)}">Процедури</a></li>` +
     (cat ? `<li><a href="${escapeHtml(catHref)}">${escapeHtml(cat)}</a></li>` : '') +
     `<li><span aria-current="page">${name}</span></li></ol></nav>` +
-    `<div class="procedure__main${cover ? '' : ' procedure__main--no-cover'}">` +
-    cover +
     `<div class="procedure__body">` +
     `<h1 class="section-title procedure__title">${name}</h1>` +
     `<p class="procedure__price"><span class="visually-hidden">Цена: </span>${escapeHtml(item.price)}</p>` +
@@ -85,8 +79,7 @@ export function renderProcedurePage(
     `<div class="procedure__actions">` +
     `<a class="btn btn--primary" href="${escapeHtml(`${base}#booking`)}">Запази час</a>` +
     `<a class="btn btn--outline" href="${escapeHtml(`${base}${PRICES_PAGE}#${group.category}`)}">Всички цени</a>` +
-    `</div></div></div>` +
-    photos
+    `</div></div>`
   );
 }
 
