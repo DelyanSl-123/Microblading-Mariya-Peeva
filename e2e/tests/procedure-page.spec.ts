@@ -42,12 +42,13 @@ test.describe('page of a procedure', () => {
   test('a procedure on the procedures page opens its own page', async ({ page }) => {
     await routeContent(page, content());
     await page.goto('/services.html#brows');
-    const link = page.locator('#panel-brows a.procedures__link', {
+    const card = page.locator('#panel-brows .procedure-card', {
       hasText: 'PhiBrows микроблейдинг',
     });
+    const link = card.getByRole('link', { name: 'Виж детайли – PhiBrows микроблейдинг' });
     await expect(link).toHaveAttribute('href', 'procedure.html?p=phibrows-mikrobleyding');
-    // only its first photo, as a small icon in the link; no photo carousels on this page
-    await expect(link.locator('.procedures__icon img')).toHaveAttribute(
+    // only its first photo, on top of the card; no photo carousels on this page
+    await expect(card.locator('.procedure-card__photo img')).toHaveAttribute(
       'src',
       `${SUPABASE_URL}/storage/v1/object/public/site-photos/${A}-800.jpg`,
     );

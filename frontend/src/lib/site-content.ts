@@ -740,45 +740,64 @@ export function renderPriceTabs(groups: PriceGroup[]): string {
 }
 
 /**
- * The small picture in front of a procedure's name on the procedures page: its first photo,
- * whole in a 4:5 frame. Without a photo (or without Supabase) the first letter of the name
- * keeps the rows lined up.
+ * The picture at the top of a procedure's card on the procedures page: its first photo, whole
+ * in a 4:5 frame (uploads are already fitted to 4:5, so nothing is cut off). Without a photo (or
+ * without Supabase) the first letter of the name fills the frame, so the cards stay the same size.
  */
-function procedureIcon(item: PriceItem, urls?: PhotoUrls): string {
+function procedureCardPhoto(item: PriceItem, urls?: PhotoUrls): string {
   const first = item.photos?.[0];
   if (urls?.supabaseUrl && first) {
-    const src = uploadUrl(urls.supabaseUrl, first, 800);
+    const s800 = uploadUrl(urls.supabaseUrl, first, 800);
+    const s1600 = uploadUrl(urls.supabaseUrl, first, 1600);
     return (
-      `<span class="procedures__icon">` +
-      `<img src="${escapeHtml(src)}" width="800" height="1000" loading="lazy" decoding="async" alt="" />` +
+      `<span class="procedure-card__photo">` +
+      `<img src="${escapeHtml(s800)}" srcset="${escapeHtml(s800)} 800w, ${escapeHtml(s1600)} 1600w" ` +
+      `sizes="(max-width: 639px) 50vw, 320px" width="800" height="1000" loading="lazy" decoding="async" alt="" />` +
       `</span>`
     );
   }
   const letter = [...item.name.trim()][0] ?? '';
   // the letter comes from CSS (data-letter), so it is not part of the procedure's name
-  return `<span class="procedures__icon procedures__icon--empty" aria-hidden="true" data-letter="${escapeHtml(letter.toUpperCase())}"></span>`;
+  return `<span class="procedure-card__photo procedure-card__photo--empty" data-letter="${escapeHtml(letter.toUpperCase())}"></span>`;
 }
 
 /**
- * Procedures page (services.html): every procedure as a row with a small picture (its first
- * photo) and its name, leading to the procedure's own page – no prices and no texts.
+ * Procedures page (services.html): every procedure as a card – its first photo, the name, the
+ * price, a "Запиши час" button and a "Виж детайли" link to the procedure's own page. The photo
+ * and the name lead to the same page; the photo link is hidden from keyboard and screen readers
+ * so the page is not read twice.
  */
 export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): string {
   const slugs = new Map(procedureRefs(groups).map((r) => [r.item, r.slug]));
+  // relative, like the procedure links: services.html sits next to the home page
+  const booking = './#booking';
   return categoryPanels(groups, (own) =>
     own
       .map(
         (g) =>
           `<h3 class="procedures__group">${escapeHtml(g.title)}</h3>` +
-          `<ul class="procedures__list">` +
+          `<ul class="procedure-cards">` +
           g.items
-            .map(
-              (i) =>
-                `<li class="procedures__item"><h4 class="procedures__name">` +
-                `<a class="procedures__link" href="${procedureHref(slugs.get(i) ?? slugify(i.name))}">` +
-                procedureIcon(i, urls) +
-                `<span class="procedures__label">${escapeHtml(i.name)}</span></a></h4></li>`,
-            )
+            .map((i) => {
+              const href = escapeHtml(procedureHref(slugs.get(i) ?? slugify(i.name)));
+              const name = escapeHtml(i.name);
+              const price = i.price.trim()
+                ? `<p class="procedure-card__price">${escapeHtml(i.price)}</p>`
+                : '';
+              return (
+                `<li class="procedure-card">` +
+                `<a class="procedure-card__media" href="${href}" tabindex="-1" aria-hidden="true">` +
+                procedureCardPhoto(i, urls) +
+                `</a>` +
+                `<div class="procedure-card__body">` +
+                `<h4 class="procedure-card__name"><a href="${href}">${name}</a></h4>` +
+                price +
+                `<div class="procedure-card__actions">` +
+                `<a class="btn btn--primary procedure-card__book" href="${booking}">Запиши час<span class="visually-hidden"> – ${name}</span></a>` +
+                `<a class="procedure-card__more" href="${href}">Виж детайли<span class="visually-hidden"> – ${name}</span>${ARROW_NEXT}</a>` +
+                `</div></div></li>`
+              );
+            })
             .join('') +
           `</ul>`,
       )

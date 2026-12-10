@@ -21,7 +21,7 @@ test.describe('Procedures page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Процедури');
   });
 
-  test('procedures page: names only, no prices', async ({ page }) => {
+  test('procedures page: a card per procedure with its name and price', async ({ page }) => {
     await page.goto('/services.html');
     await expect(page.getByRole('tab')).toHaveText([
       'Вежди',
@@ -39,7 +39,8 @@ test.describe('Procedures page', () => {
       'Кератинова терапия Lash Filler',
       'Lash Filler + боядисване',
     ]);
-    await expect(page.locator('main')).not.toContainText('€');
+    // every card shows its price, as cards (no price table)
+    await expect(lashes.locator('.procedure-card__price')).toHaveText(['59 €', '15 €', '19 €']);
     await expect(page.locator('main table')).toHaveCount(0);
     // from the information to the prices
     await page.getByRole('link', { name: 'Виж цените' }).click();

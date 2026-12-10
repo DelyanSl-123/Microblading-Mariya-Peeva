@@ -151,7 +151,7 @@ describe('rendering', () => {
     })!;
     expect(c.prices.map((g) => g.category)).toEqual(['lashes', 'brows', 'removal']);
   });
-  it('procedures page: names, no prices or texts; price page: names, texts and prices', () => {
+  it('procedures page: cards with name, price and links, no texts; price page: names, texts and prices', () => {
     const groups = [
       {
         title: 'Мигли',
@@ -163,16 +163,24 @@ describe('rendering', () => {
       },
     ];
     const info = renderProcedureTabs(groups);
+    expect(info).toContain('<h3 class="procedures__group">Мигли</h3><ul class="procedure-cards">');
+    expect(info.match(/<li class="procedure-card">/g)).toHaveLength(2);
+    // the name leads to the procedure's own page, the price is shown, the text is not
     expect(info).toContain(
-      '<li class="procedures__item"><h4 class="procedures__name"><a class="procedures__link" href="procedure.html?p=laminirane">',
+      '<h4 class="procedure-card__name"><a href="procedure.html?p=laminirane">Ламиниране</a></h4><p class="procedure-card__price">59 €</p>',
     );
     expect(info).not.toContain('Ред 1');
-    // the names are plain links, without an arrow icon
-    expect(info).toContain('<span class="procedures__label">Ламиниране</span></a></h4>');
-    expect(info).not.toMatch(/procedures__link[^>]*>.*?<svg/);
-    expect(info).toContain('<span class="procedures__label">Lash Filler</span>');
-    expect(info).toContain('<h3 class="procedures__group">Мигли</h3>');
-    expect(info).not.toContain('€');
+    // "Запиши час" goes to the booking form, "Виж детайли" to the procedure's page; both name it
+    expect(info).toContain(
+      '<a class="btn btn--primary procedure-card__book" href="./#booking">Запиши час<span class="visually-hidden"> – Lash Filler</span></a>',
+    );
+    expect(info).toContain(
+      '<a class="procedure-card__more" href="procedure.html?p=lash-filler">Виж детайли<span class="visually-hidden"> – Lash Filler</span><svg',
+    );
+    // the photo link repeats the name link, so it is hidden from keyboard and screen readers
+    expect(info).toContain(
+      '<a class="procedure-card__media" href="procedure.html?p=laminirane" tabindex="-1" aria-hidden="true">',
+    );
     expect(info).not.toContain('<table');
     const prices = renderPriceTabs(groups);
     expect(prices).toContain(
@@ -206,7 +214,7 @@ describe('rendering', () => {
       { name: 'Г', price: '1 €' },
     ]);
   });
-  it('procedures page: only the first photo of a procedure, as a small icon in its link', () => {
+  it('procedures page: only the first photo of a procedure, on top of its card', () => {
     const A = 'uploads/0123456789abcdef0123456789abcdef';
     const B = 'uploads/fedcba9876543210fedcba9876543210';
     const groups = [
@@ -216,34 +224,36 @@ describe('rendering', () => {
         items: [
           { name: 'PhiBrows <x>', price: '249 €', photos: [A, B] },
           { name: 'Ретуш', price: '79 €', photos: [B] },
-          { name: 'оформяне', price: '12 €' },
+          { name: 'оформяне', price: '' },
         ],
       },
     ];
     const html = renderProcedureTabs(groups, urls);
-    // no carousels and no buttons on the procedures page any more
+    // no carousels and no carousel buttons on the procedures page
     expect(html).not.toContain('data-ba-carousel');
     expect(html).not.toContain('<button');
-    expect(html).not.toContain('<svg');
-    const src = (p: string) =>
-      `src="${urls.supabaseUrl}/storage/v1/object/public/site-photos/${p}-800.jpg"`;
+    const src = (p: string, w = 800) =>
+      `${urls.supabaseUrl}/storage/v1/object/public/site-photos/${p}-${w}.jpg`;
     // the first photo only: A once (PhiBrows), B once (Ретуш), never PhiBrows' second photo
     expect(html.match(/<img /g)).toHaveLength(2);
-    expect(html.split(src(A))).toHaveLength(2);
-    expect(html.split(src(B))).toHaveLength(2);
+    expect(html.split(`src="${src(A)}"`)).toHaveLength(2);
+    expect(html.split(`src="${src(B)}"`)).toHaveLength(2);
     expect(html.indexOf(src(A))).toBeLessThan(html.indexOf('PhiBrows &lt;x&gt;'));
-    // the icon sits inside the link, decorative (the name is the link text), lazy
+    // decorative (the name is the link text), lazy, with a sharper copy for wide screens
     expect(html).toMatch(
-      /<a class="procedures__link" href="procedure\.html\?p=phibrows-x"><span class="procedures__icon"><img [^>]*loading="lazy"[^>]*alt="" \/><\/span><span class="procedures__label">PhiBrows &lt;x&gt;<\/span><\/a>/,
+      /<span class="procedure-card__photo"><img [^>]*srcset="[^"]*-800\.jpg 800w, [^"]*-1600\.jpg 1600w"[^>]*loading="lazy"[^>]*alt="" \/><\/span>/,
     );
-    // without a photo: the first letter, capitalised, hidden from screen readers
+    // the name is escaped; an empty price is left out
+    expect(html).toContain('>PhiBrows &lt;x&gt;</a></h4>');
+    expect(html.match(/procedure-card__price/g)).toHaveLength(2);
+    // without a photo: the first letter, capitalised, inside the hidden photo link
     expect(html).toContain(
-      '<span class="procedures__icon procedures__icon--empty" aria-hidden="true" data-letter="О"></span><span class="procedures__label">оформяне</span>',
+      '<span class="procedure-card__photo procedure-card__photo--empty" data-letter="О"></span>',
     );
-    // without Supabase (no address for the files) every row gets the letter
+    // without Supabase (no address for the files) every card gets the letter
     const plain = renderProcedureTabs(groups, { assetBase: '/', supabaseUrl: null });
     expect(plain).not.toContain('<img');
-    expect(plain.match(/procedures__icon--empty/g)).toHaveLength(3);
+    expect(plain.match(/procedure-card__photo--empty/g)).toHaveLength(3);
   });
   it('reads the photos of a procedure: only upload paths, once each, at most 12', () => {
     const ok = (n: number) => `uploads/${n.toString(16).padStart(32, '0')}`;
@@ -323,8 +333,8 @@ describe('fillContentMarkers', () => {
       `data-content="procedures" data-content-sig="${regionSignature('procedures', DEFAULT_CONTENT)}"`,
     );
     expect(html.match(/role="tabpanel"/g)).toHaveLength(3);
-    expect(html).toMatch(
-      /href="procedure\.html\?p=lash-filler-boyadisvane"><span class="procedures__icon[^"]*"[^>]*>.*?<\/span><span class="procedures__label">Lash Filler \+ боядисване<\/span>/,
+    expect(html).toContain(
+      '<a href="procedure.html?p=lash-filler-boyadisvane">Lash Filler + боядисване</a></h4>',
     );
     expect(html).not.toContain('pricelist__price');
   });
