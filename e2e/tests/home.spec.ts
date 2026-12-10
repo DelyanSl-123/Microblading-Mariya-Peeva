@@ -504,7 +504,7 @@ test.describe('Home page', () => {
     await expect(links.nth(1)).toHaveAttribute('href', 'services.html');
     await expect(hero.locator('.hero__title em')).toHaveCSS('font-style', 'normal');
     await expect(hero.locator('.hero__fact')).toHaveText([
-      /^\s*1-во\s*място Hairstrokes\s*България 2026\s*The Queen’s Nights\s*Balkan States\s*$/,
+      /^\s*1-во\s*място за България\s*Шампионат “The Queen’s Night”\s*$/,
       /^\s*\d+\s+години опит\s*$/,
     ]);
     // The award and the years sit one under the other (client, 10 Dec).

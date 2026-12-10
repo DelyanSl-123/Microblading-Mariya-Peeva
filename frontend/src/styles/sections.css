@@ -536,10 +536,11 @@
   outline-offset: 3px;
 }
 .hero__facts {
-  /* The award and the years one under the other, as wide as one button (client, 10 Dec). */
+  /* The award and the years one under the other, wide enough for the championship's name
+     on one line (client, 10 Dec). */
   display: grid;
   grid-template-columns: 1fr;
-  max-width: 243px;
+  max-width: 340px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -724,8 +725,8 @@
     letter-spacing: 0.06em;
   }
   .hero__facts {
-    /* One centred column under the buttons. */
-    max-width: 260px;
+    /* One centred column under the buttons, as wide as the two of them at most. */
+    max-width: 392px;
     width: 100%;
     margin-inline: auto;
   }
