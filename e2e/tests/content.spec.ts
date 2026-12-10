@@ -136,7 +136,7 @@ test.describe('procedures and price pages show the admin price list', () => {
     await expect(page.locator('main')).not.toContainText('€');
   });
 
-  test('procedures page: the photos of a procedure in a carousel', async ({ page }) => {
+  test('procedures page: the first photo of a procedure as a small icon', async ({ page }) => {
     const c = demoContent();
     (c.prices[0]!.items[0] as { photos?: string[] }).photos = [
       'uploads/0123456789abcdef0123456789abcdef',
@@ -144,21 +144,15 @@ test.describe('procedures and price pages show the admin price list', () => {
     ];
     await routeContent(page, c);
     await page.goto('/services.html');
-    const carousel = page.locator('#panel-brows [data-ba-carousel]');
-    await expect(carousel).toHaveCount(1);
-    const imgs = carousel.locator('img');
-    await expect(imgs).toHaveCount(2);
-    await expect(imgs.first()).toHaveAttribute('alt', 'PhiBrows микроблейдинг – снимка 1');
-    await expect(imgs.first()).toHaveCSS('object-fit', 'contain');
-    if ((page.viewportSize()?.width ?? 0) >= 900) {
-      // both photos fit side by side: no arrows to click
-      await expect(carousel).toHaveAttribute('data-carousel-fits', '');
-      await expect(carousel.getByRole('button', { name: 'Следваща снимка' })).toBeHidden();
-    } else {
-      await expect(carousel.locator('[data-carousel-count]')).toHaveText('1 / 2');
-      await carousel.getByRole('button', { name: 'Следваща снимка' }).click();
-      await expect(carousel.locator('[data-carousel-count]')).toHaveText('2 / 2');
-    }
+    // no carousels and no arrows: only the first photo, inside the procedure's link
+    await expect(page.locator('#panel-brows [data-ba-carousel]')).toHaveCount(0);
+    const imgs = page.locator('#panel-brows img');
+    await expect(imgs).toHaveCount(1);
+    const icon = page.locator('#panel-brows a.procedures__link .procedures__icon img');
+    await expect(icon).toHaveAttribute('src', /0123456789abcdef0123456789abcdef-800\.jpg$/);
+    await expect(icon).toHaveCSS('object-fit', 'contain');
+    const box = await icon.boundingBox();
+    expect(box?.width).toBeLessThanOrEqual(72);
     // photos are only on the information page, not with the prices
     await page.goto('/prices.html');
     await expect(page.locator('[data-ba-carousel]')).toHaveCount(0);

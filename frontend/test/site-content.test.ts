@@ -164,12 +164,13 @@ describe('rendering', () => {
     ];
     const info = renderProcedureTabs(groups);
     expect(info).toContain(
-      '<li class="procedures__item"><h4 class="procedures__name"><a class="procedures__link" href="procedure.html?p=laminirane"><span>Ламиниране</span>',
+      '<li class="procedures__item"><h4 class="procedures__name"><a class="procedures__link" href="procedure.html?p=laminirane">',
     );
     expect(info).not.toContain('Ред 1');
-    expect(info).toContain(
-      '<a class="procedures__link" href="procedure.html?p=lash-filler"><span>Lash Filler</span>',
-    );
+    // the names are plain links, without an arrow icon
+    expect(info).toContain('<span class="procedures__label">Ламиниране</span></a></h4>');
+    expect(info).not.toMatch(/procedures__link[^>]*>.*?<svg/);
+    expect(info).toContain('<span class="procedures__label">Lash Filler</span>');
     expect(info).toContain('<h3 class="procedures__group">Мигли</h3>');
     expect(info).not.toContain('€');
     expect(info).not.toContain('<table');
@@ -205,7 +206,7 @@ describe('rendering', () => {
       { name: 'Г', price: '1 €' },
     ]);
   });
-  it('procedures page: the photos of a procedure in a carousel, whole and lazy', () => {
+  it('procedures page: only the first photo of a procedure, as a small icon in its link', () => {
     const A = 'uploads/0123456789abcdef0123456789abcdef';
     const B = 'uploads/fedcba9876543210fedcba9876543210';
     const groups = [
@@ -214,29 +215,35 @@ describe('rendering', () => {
         category: 'brows' as const,
         items: [
           { name: 'PhiBrows <x>', price: '249 €', photos: [A, B] },
-          { name: 'Ретуш', price: '79 €', photos: [A] },
-          { name: 'Оформяне', price: '12 €' },
+          { name: 'Ретуш', price: '79 €', photos: [B] },
+          { name: 'оформяне', price: '12 €' },
         ],
       },
     ];
     const html = renderProcedureTabs(groups, urls);
-    const carousels = html.match(/data-ba-carousel/g) ?? [];
-    expect(carousels).toHaveLength(2);
+    // no carousels and no buttons on the procedures page any more
+    expect(html).not.toContain('data-ba-carousel');
+    expect(html).not.toContain('<button');
+    expect(html).not.toContain('<svg');
+    const src = (p: string) =>
+      `src="${urls.supabaseUrl}/storage/v1/object/public/site-photos/${p}-800.jpg"`;
+    // the first photo only: A once (PhiBrows), B once (Ретуш), never PhiBrows' second photo
+    expect(html.match(/<img /g)).toHaveLength(2);
+    expect(html.split(src(A))).toHaveLength(2);
+    expect(html.split(src(B))).toHaveLength(2);
+    expect(html.indexOf(src(A))).toBeLessThan(html.indexOf('PhiBrows &lt;x&gt;'));
+    // the icon sits inside the link, decorative (the name is the link text), lazy
+    expect(html).toMatch(
+      /<a class="procedures__link" href="procedure\.html\?p=phibrows-x"><span class="procedures__icon"><img [^>]*loading="lazy"[^>]*alt="" \/><\/span><span class="procedures__label">PhiBrows &lt;x&gt;<\/span><\/a>/,
+    );
+    // without a photo: the first letter, capitalised, hidden from screen readers
     expect(html).toContain(
-      `src="${urls.supabaseUrl}/storage/v1/object/public/site-photos/${A}-800.jpg"`,
+      '<span class="procedures__icon procedures__icon--empty" aria-hidden="true" data-letter="О"></span><span class="procedures__label">оформяне</span>',
     );
-    expect(html).toContain('alt="PhiBrows &lt;x&gt; – снимка 2"');
-    expect(html).toContain('aria-label="Снимки: PhiBrows &lt;x&gt;"');
-    expect(html).toContain('data-carousel-count>1 / 2</p>');
-    // one photo: no buttons
-    expect(html.match(/data-carousel-next/g)).toHaveLength(1);
-    // unique ids for aria-controls
-    const ids = [...html.matchAll(/<ul class="ba-carousel__track" id="([^"]+)"/g)].map((m) => m[1]);
-    expect(new Set(ids).size).toBe(2);
-    // without Supabase (no address for the files) nothing is shown
-    expect(renderProcedureTabs(groups, { assetBase: '/', supabaseUrl: null })).not.toContain(
-      'data-ba-carousel',
-    );
+    // without Supabase (no address for the files) every row gets the letter
+    const plain = renderProcedureTabs(groups, { assetBase: '/', supabaseUrl: null });
+    expect(plain).not.toContain('<img');
+    expect(plain.match(/procedures__icon--empty/g)).toHaveLength(3);
   });
   it('reads the photos of a procedure: only upload paths, once each, at most 12', () => {
     const ok = (n: number) => `uploads/${n.toString(16).padStart(32, '0')}`;
@@ -316,8 +323,8 @@ describe('fillContentMarkers', () => {
       `data-content="procedures" data-content-sig="${regionSignature('procedures', DEFAULT_CONTENT)}"`,
     );
     expect(html.match(/role="tabpanel"/g)).toHaveLength(3);
-    expect(html).toContain(
-      'href="procedure.html?p=lash-filler-boyadisvane"><span>Lash Filler + боядисване</span>',
+    expect(html).toMatch(
+      /href="procedure\.html\?p=lash-filler-boyadisvane"><span class="procedures__icon[^"]*"[^>]*>.*?<\/span><span class="procedures__label">Lash Filler \+ боядисване<\/span>/,
     );
     expect(html).not.toContain('pricelist__price');
   });

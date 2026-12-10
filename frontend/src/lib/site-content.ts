@@ -740,12 +740,31 @@ export function renderPriceTabs(groups: PriceGroup[]): string {
 }
 
 /**
- * Procedures page (services.html): the same procedures with their photos – no prices and no
- * texts (the texts are on the price page).
+ * The small picture in front of a procedure's name on the procedures page: its first photo,
+ * whole in a 4:5 frame. Without a photo (or without Supabase) the first letter of the name
+ * keeps the rows lined up.
+ */
+function procedureIcon(item: PriceItem, urls?: PhotoUrls): string {
+  const first = item.photos?.[0];
+  if (urls?.supabaseUrl && first) {
+    const src = uploadUrl(urls.supabaseUrl, first, 800);
+    return (
+      `<span class="procedures__icon">` +
+      `<img src="${escapeHtml(src)}" width="800" height="1000" loading="lazy" decoding="async" alt="" />` +
+      `</span>`
+    );
+  }
+  const letter = [...item.name.trim()][0] ?? '';
+  // the letter comes from CSS (data-letter), so it is not part of the procedure's name
+  return `<span class="procedures__icon procedures__icon--empty" aria-hidden="true" data-letter="${escapeHtml(letter.toUpperCase())}"></span>`;
+}
+
+/**
+ * Procedures page (services.html): every procedure as a row with a small picture (its first
+ * photo) and its name, leading to the procedure's own page – no prices and no texts.
  */
 export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): string {
   const slugs = new Map(procedureRefs(groups).map((r) => [r.item, r.slug]));
-  let n = 0;
   return categoryPanels(groups, (own) =>
     own
       .map(
@@ -757,11 +776,8 @@ export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): str
               (i) =>
                 `<li class="procedures__item"><h4 class="procedures__name">` +
                 `<a class="procedures__link" href="${procedureHref(slugs.get(i) ?? slugify(i.name))}">` +
-                `<span>${escapeHtml(i.name)}</span>${ARROW_NEXT}</a></h4>` +
-                (urls?.supabaseUrl && i.photos?.length
-                  ? procedurePhotos(i.name, i.photos, urls.supabaseUrl, `procedure-photos-${++n}`)
-                  : '') +
-                `</li>`,
+                procedureIcon(i, urls) +
+                `<span class="procedures__label">${escapeHtml(i.name)}</span></a></h4></li>`,
             )
             .join('') +
           `</ul>`,

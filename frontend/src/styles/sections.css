@@ -1109,7 +1109,7 @@
   list-style: none;
 }
 .procedures__item {
-  padding: 18px 0;
+  padding: 12px 0;
   border-bottom: 1px dashed var(--line-2);
 }
 .procedures__name {
@@ -1121,7 +1121,7 @@
   color: var(--ink);
 }
 
-/* photos of a procedure: a small carousel under its text (same parts as the home one) */
+/* procedure pages keep a small carousel of their photos (same parts as the home one) */
 .procedures__photos {
   margin-top: 16px;
 }
@@ -2301,35 +2301,52 @@ a.contacts__value::after {
   }
 }
 
-/* Procedures page: each name leads to the procedure's own page */
+/* Procedures page: each row (icon + name) leads to the procedure's own page */
 .procedures__link {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
   min-height: 44px;
   color: inherit;
   text-decoration: none;
+  border-radius: 14px;
 }
-.procedures__link svg {
+.procedures__icon {
   flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--accent-text);
-  transition: transform 0.2s ease;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--bg-tint);
+  box-shadow: 0 0 0 1px var(--line-2);
 }
-.procedures__link span {
+.procedures__icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* the whole photo, never cropped */
+}
+.procedures__icon--empty::before {
+  content: attr(data-letter);
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  color: var(--accent-text);
+}
+.procedures__label {
   text-decoration: underline;
   text-decoration-color: var(--line-2);
   text-underline-offset: 4px;
 }
-.procedures__link:hover span {
+.procedures__link:hover .procedures__label {
   text-decoration-color: currentColor;
 }
-.procedures__link:hover svg {
-  transform: translateX(3px);
+.procedures__link:hover .procedures__icon {
+  box-shadow: 0 0 0 2px var(--accent-text);
 }
-@media (prefers-reduced-motion: reduce) {
-  .procedures__link svg {
-    transition: none;
+@media (min-width: 640px) {
+  .procedures__icon {
+    width: 72px;
   }
 }
