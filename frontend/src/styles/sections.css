@@ -607,7 +607,9 @@
   object-fit: cover;
   object-position: center top;
 }
-/* The clip sits exactly over the photo and fades in only once it is really playing. */
+/* The clip sits exactly over the still, which is the clip's own first frame. It is shown the
+   moment it really plays, with no fade: both pictures are identical, so nothing visibly changes
+   (a cross-fade between two different pictures was the "glitch" the client saw). */
 .hero__video {
   position: absolute;
   inset: 0;
@@ -617,7 +619,6 @@
   object-fit: cover;
   object-position: center top;
   opacity: 0;
-  transition: opacity 0.8s ease;
 }
 .hero__video.is-playing {
   opacity: 1;

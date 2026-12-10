@@ -1,8 +1,10 @@
 /**
- * Plays the short hero clip (Maria tilts her head and smiles) over the hero photo.
+ * Plays the short hero clip (Maria tilts her head and smiles) in the hero.
  *
- * - Starts only after the page has fully loaded, so the photo stays the fast first paint (LCP).
- * - Skipped for prefers-reduced-motion and for data saver; the photo is then all people see.
+ * - The still under the clip is the clip's own first frame, so the switch is invisible.
+ * - Starts as soon as that still is on screen (not after the whole page), so the clip begins
+ *   almost at once, while the still stays the fast first paint (LCP).
+ * - Skipped for prefers-reduced-motion and for data saver; the still first frame then stays.
  * - Loops endlessly; the clip itself ends with a short fade back to its first frame, so the
  *   loop has no visible jump. Paused while the hero is scrolled out of view (saves battery).
  */
@@ -59,6 +61,10 @@ export function initHeroVideo(): void {
     ).observe(video);
   };
 
-  if (document.readyState === 'complete') start();
-  else window.addEventListener('load', start, { once: true });
+  const still = video.parentElement?.querySelector('img');
+  if (!still || still.complete) start();
+  else {
+    still.addEventListener('load', start, { once: true });
+    still.addEventListener('error', start, { once: true });
+  }
 }
