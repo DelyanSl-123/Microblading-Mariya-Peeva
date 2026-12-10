@@ -472,10 +472,10 @@ test.describe('Home page', () => {
     await expect(video).toHaveCSS('opacity', '1');
     await expect(video).toHaveCSS('transition-duration', '0s');
     await expect(video).toHaveJSProperty('loop', true);
-    // Each round fades into the plum background over its last 2 s (photo + clip together).
+    // Each round fades into the plum background over its last second (photo + clip together).
     const picture = page.locator('.hero__media picture');
     await expect(picture).toHaveCSS('opacity', '1');
-    await video.evaluate((v: HTMLVideoElement) => (v.currentTime = v.duration - 0.6));
+    await video.evaluate((v: HTMLVideoElement) => (v.currentTime = v.duration - 0.3));
     await expect
       .poll(async () => Number(await picture.evaluate((el) => getComputedStyle(el).opacity)))
       .toBeLessThan(0.5);

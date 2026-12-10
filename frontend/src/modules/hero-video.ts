@@ -5,7 +5,7 @@
  * - Starts as soon as that still is on screen (not after the whole page), so the clip begins
  *   almost at once, while the still stays the fast first paint (LCP).
  * - Skipped for prefers-reduced-motion and for data saver; the still first frame then stays.
- * - Each round fades out into the plum hero background over its last 2 s and fades back in
+ * - Each round fades out into the plum hero background over its last second and fades back in
  *   from the start (client's request), so the restart is never a hard cut. The very first
  *   round starts on the still without a fade-in.
  * - Loops endlessly; the clip itself ends with a short fade back to its first frame, so the
@@ -21,7 +21,7 @@ export function shouldPlayHeroVideo(
 }
 
 /** Seconds of the fade-out at the end of each round and of the fade-in after a restart. */
-export const HERO_FADE_OUT = 2;
+export const HERO_FADE_OUT = 1;
 export const HERO_FADE_IN = 0.8;
 
 const smooth = (x: number) => {
