@@ -2296,14 +2296,25 @@ a.contacts__value::after {
   border-radius: var(--r-lg) var(--r-lg) var(--r-md) var(--r-md);
   background: var(--bg-tint);
 }
+.procedure-card__photo:has(img) {
+  position: relative;
+}
 .procedure-card__photo img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  /* a short preview: the middle of the photo fills the frame; the procedure's own page shows
-     every photo whole */
+}
+/* the whole photo, never cropped (Delyan's wish) */
+.procedure-card__img {
+  object-fit: contain;
+}
+/* a blurred, slightly darker copy of the same photo fills the sides of the low frame */
+.procedure-card__backdrop {
   object-fit: cover;
-  object-position: center;
+  filter: blur(14px) brightness(0.92);
+  transform: scale(1.15);
 }
 .procedure-card__photo--empty::before {
   content: attr(data-letter);

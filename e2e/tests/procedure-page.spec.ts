@@ -48,11 +48,11 @@ test.describe('page of a procedure', () => {
     const link = card.getByRole('link', { name: 'Виж детайли – PhiBrows микроблейдинг' });
     await expect(link).toHaveAttribute('href', 'procedure.html?p=phibrows-mikrobleyding');
     // only its first photo, on top of the card; no photo carousels on this page
-    await expect(card.locator('.procedure-card__photo img')).toHaveAttribute(
+    await expect(card.locator('.procedure-card__img')).toHaveAttribute(
       'src',
       `${SUPABASE_URL}/storage/v1/object/public/site-photos/${A}-800.jpg`,
     );
-    await expect(page.locator('#panel-brows img')).toHaveCount(1);
+    await expect(page.locator('#panel-brows .procedure-card__img')).toHaveCount(1);
     await expect(page.locator('[data-ba-carousel]')).toHaveCount(0);
     await link.click();
     await expect(page).toHaveURL(/\/procedure\.html\?p=phibrows-mikrobleyding$/);

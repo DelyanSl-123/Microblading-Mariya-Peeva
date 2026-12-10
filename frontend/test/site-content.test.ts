@@ -238,13 +238,15 @@ describe('rendering', () => {
     const src = (p: string, w = 800) =>
       `${urls.supabaseUrl}/storage/v1/object/public/site-photos/${p}-${w}.jpg`;
     // the first photo only: A once (PhiBrows), B once (Ретуш), never PhiBrows' second photo
-    expect(html.match(/<img /g)).toHaveLength(2);
-    expect(html.split(`src="${src(A)}"`)).toHaveLength(2);
-    expect(html.split(`src="${src(B)}"`)).toHaveLength(2);
+    // (each photo twice: the whole photo and its blurred copy behind it)
+    expect(html.match(/<img class="procedure-card__img" /g)).toHaveLength(2);
+    expect(html.match(/<img class="procedure-card__backdrop" /g)).toHaveLength(2);
+    expect(html.split(`src="${src(A)}"`)).toHaveLength(3);
+    expect(html.split(`src="${src(B)}"`)).toHaveLength(3);
     expect(html.indexOf(src(A))).toBeLessThan(html.indexOf('PhiBrows &lt;x&gt;'));
     // decorative (the name is the link text), lazy, with a sharper copy for wide screens
     expect(html).toMatch(
-      /<span class="procedure-card__photo"><img [^>]*srcset="[^"]*-800\.jpg 800w, [^"]*-1600\.jpg 1600w"[^>]*loading="lazy"[^>]*alt="" \/><\/span>/,
+      /<span class="procedure-card__photo"><img class="procedure-card__backdrop" [^>]*alt="" \/><img class="procedure-card__img" [^>]*srcset="[^"]*-800\.jpg 800w, [^"]*-1600\.jpg 1600w"[^>]*loading="lazy"[^>]*alt="" \/><\/span>/,
     );
     // the name is escaped; an empty price is left out
     expect(html).toContain('>PhiBrows &lt;x&gt;</a></h3>');
@@ -279,9 +281,11 @@ describe('rendering', () => {
       ],
       urls,
     );
-    const srcs = [...html.matchAll(/<img src="[^"]*\/(uploads\/[0-9a-f]+)-800\.jpg"/g)].map(
-      (m) => m[1],
-    );
+    const srcs = [
+      ...html.matchAll(
+        /<img class="procedure-card__img" src="[^"]*\/(uploads\/[0-9a-f]+)-800\.jpg"/g,
+      ),
+    ].map((m) => m[1]);
     expect(srcs).toEqual([C, A, C]);
   });
   it('reads the photos of a procedure: only upload paths, once each, at most 12', () => {
