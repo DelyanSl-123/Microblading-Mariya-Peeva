@@ -458,10 +458,11 @@ test.describe('Home page', () => {
     }
   });
 
-  test('hero clip loops over the still photo', async ({ page }) => {
+  test('hero clip starts on its own first frame, with no fade', async ({ page }) => {
     await page.goto('/');
     const img = page.locator('.hero__media img');
-    await expect(img).toHaveAttribute('src', /hero-maria-smile-934\.webp$/);
+    // The still is the clip's first frame (the old, different photo made the start look like a glitch).
+    await expect(img).toHaveAttribute('src', /hero-maria-clip-720\.webp$/);
     // The photo itself never moves (client removed the CSS head-turn).
     await expect(img).toHaveCSS('transform', 'none');
     const video = page.locator('[data-hero-video]');
@@ -469,7 +470,12 @@ test.describe('Home page', () => {
     await expect(video).toHaveAttribute('aria-hidden', 'true');
     await expect(video).toHaveClass(/is-playing/, { timeout: 15_000 });
     await expect(video).toHaveCSS('opacity', '1');
+    await expect(video).toHaveCSS('transition-duration', '0s');
     await expect(video).toHaveJSProperty('loop', true);
+    // Same size as the still, so the clip covers it pixel for pixel.
+    expect(await video.evaluate((v: HTMLVideoElement) => [v.videoWidth, v.videoHeight])).toEqual([
+      720, 900,
+    ]);
     await expectNoHorizontalScroll(page);
   });
 

@@ -55,8 +55,8 @@
       rel="preload"
       as="image"
       type="image/avif"
-      href="/images/hero-maria-smile-934.avif"
-      imagesrcset="/images/hero-maria-smile-561.avif 561w, /images/hero-maria-smile-934.avif 934w"
+      href="/images/hero-maria-clip-720.avif"
+      imagesrcset="/images/hero-maria-clip-561.avif 561w, /images/hero-maria-clip-720.avif 720w"
       imagesizes="(max-width: 767px) 100vw, min(50vw, 820px)"
       fetchpriority="high"
     />
@@ -206,29 +206,24 @@
           <picture>
             <source
               type="image/avif"
-              srcset="
-                /images/hero-maria-smile-561.avif 561w,
-                /images/hero-maria-smile-934.avif 934w
-              "
+              srcset="/images/hero-maria-clip-561.avif 561w, /images/hero-maria-clip-720.avif 720w"
               sizes="(max-width: 767px) 100vw, min(50vw, 820px)"
             />
             <img
-              src="/images/hero-maria-smile-934.webp"
-              srcset="
-                /images/hero-maria-smile-561.webp 561w,
-                /images/hero-maria-smile-934.webp 934w
-              "
+              src="/images/hero-maria-clip-720.webp"
+              srcset="/images/hero-maria-clip-561.webp 561w, /images/hero-maria-clip-720.webp 720w"
               sizes="(max-width: 767px) 100vw, min(50vw, 820px)"
-              width="934"
-              height="1168"
+              width="720"
+              height="900"
               alt="Мария Пеева – мастер по перманентен грим"
               fetchpriority="high"
               decoding="async"
             />
           </picture>
-          <!-- Short silent looping clip (head tilt + smile) over the photo. Nothing is downloaded
-               until modules/hero-video.ts starts it after the page has loaded; it stays off
-               for reduced motion and data saver, so the photo above remains the fallback. -->
+          <!-- Short silent looping clip (head tilt + smile). The still above IS the clip's first
+               frame, so the clip starts on exactly the same picture: no swap, no fade, no jump.
+               modules/hero-video.ts starts it as soon as that frame is on screen; it stays off
+               for reduced motion and data saver, where the first frame simply stays. -->
           <video
             class="hero__video"
             data-hero-video
