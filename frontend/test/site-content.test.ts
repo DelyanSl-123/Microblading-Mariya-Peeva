@@ -245,6 +245,10 @@ describe('rendering', () => {
     );
     // the name is escaped; an empty price is left out
     expect(html).toContain('>PhiBrows &lt;x&gt;</a></h4>');
+    // a long name with a slash may wrap after it
+    expect(
+      renderProcedureTabs([{ ...groups[0]!, items: [{ name: 'PhiBrows/Boldbrows', price: '' }] }]),
+    ).toContain('>PhiBrows/<wbr>Boldbrows</a></h4>');
     expect(html.match(/procedure-card__price/g)).toHaveLength(2);
     // without a photo: the first letter, capitalised, inside the hidden photo link
     expect(html).toContain(
