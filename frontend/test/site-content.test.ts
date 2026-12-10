@@ -262,6 +262,28 @@ describe('rendering', () => {
     expect(plain).not.toContain('<img');
     expect(plain.match(/procedure-card__photo--empty/g)).toHaveLength(3);
   });
+  it('procedures page: the card shows the main photo of the procedure, before the carousel ones', () => {
+    const A = 'uploads/0123456789abcdef0123456789abcdef';
+    const C = 'uploads/c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0';
+    const html = renderProcedureTabs(
+      [
+        {
+          title: 'Вежди',
+          category: 'brows' as const,
+          items: [
+            { name: 'С главна', price: '1 €', photos: [A], cover: C },
+            { name: 'Само каросел', price: '1 €', photos: [A] },
+            { name: 'Само главна', price: '1 €', cover: C },
+          ],
+        },
+      ],
+      urls,
+    );
+    const srcs = [...html.matchAll(/<img src="[^"]*\/(uploads\/[0-9a-f]+)-800\.jpg"/g)].map(
+      (m) => m[1],
+    );
+    expect(srcs).toEqual([C, A, C]);
+  });
   it('reads the photos of a procedure: only upload paths, once each, at most 12', () => {
     const ok = (n: number) => `uploads/${n.toString(16).padStart(32, '0')}`;
     const c = parseSiteContent({

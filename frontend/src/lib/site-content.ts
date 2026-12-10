@@ -747,12 +747,13 @@ export function renderPriceTabs(groups: PriceGroup[]): string {
 }
 
 /**
- * The picture at the top of a procedure's card on the procedures page: its first photo, whole
- * in a 4:5 frame (uploads are already fitted to 4:5, so nothing is cut off). Without a photo (or
+ * The picture at the top of a procedure's card on the procedures page: the main photo of its own
+ * page, or else the first photo of its carousel, as a short 8:5 preview. Without a photo (or
  * without Supabase) the first letter of the name fills the frame, so the cards stay the same size.
  */
 function procedureCardPhoto(item: PriceItem, urls?: PhotoUrls): string {
-  const first = item.photos?.[0];
+  // the main photo of the procedure's own page; without one, the first photo of the carousel
+  const first = item.cover ?? item.photos?.[0];
   if (urls?.supabaseUrl && first) {
     const s800 = uploadUrl(urls.supabaseUrl, first, 800);
     const s1600 = uploadUrl(urls.supabaseUrl, first, 1600);
