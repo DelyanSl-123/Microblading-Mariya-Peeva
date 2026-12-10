@@ -30,11 +30,11 @@ test.describe('Procedures page', () => {
     ]);
     const brows = page.getByRole('tabpanel', { name: 'Вежди' });
     await expect(
-      brows.getByRole('heading', { level: 4, name: 'PhiBrows микроблейдинг' }),
+      brows.getByRole('heading', { level: 3, name: 'PhiBrows микроблейдинг' }),
     ).toBeVisible();
     await page.getByRole('tab', { name: 'Мигли' }).click();
     const lashes = page.getByRole('tabpanel', { name: 'Мигли' });
-    await expect(lashes.getByRole('heading', { level: 4 })).toHaveText([
+    await expect(lashes.getByRole('heading', { level: 3 })).toHaveText([
       'Ламиниране + боядисване',
       'Кератинова терапия Lash Filler',
       'Lash Filler + боядисване',

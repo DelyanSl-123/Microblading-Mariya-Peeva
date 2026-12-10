@@ -1085,21 +1085,6 @@
   }
 }
 
-/* Procedures page: the information about each procedure, no prices */
-.procedures__group {
-  margin: 32px 0 6px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line-2);
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--accent-text);
-}
-.procedures__group:first-of-type {
-  margin-top: 0;
-}
 /* procedure pages keep a small carousel of their photos (same parts as the home one) */
 .procedures__photos {
   margin-top: 16px;
@@ -1143,21 +1128,6 @@
 /* a price stays on the first line of its procedure, also when a text follows the name */
 .pricelist__table tr > * {
   vertical-align: baseline;
-}
-/* group heading: "Перманентен грим", "Процедури за мигли", "Nano Removal" */
-.pricelist__table .pricelist__group {
-  border-bottom: 1px solid var(--line-2);
-}
-.pricelist__table .pricelist__group th {
-  padding: 32px 0 10px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--accent-text);
-}
-.pricelist__table tbody:first-of-type .pricelist__group th {
-  padding-top: 0;
 }
 .pricelist__vat {
   margin-top: 20px;
@@ -2289,9 +2259,6 @@ a.contacts__value::after {
   margin: 0 0 clamp(24px, 1rem + 1.5vw, 40px);
   padding: 0;
   list-style: none;
-}
-.procedures__group + .procedure-cards {
-  margin-top: 16px;
 }
 .procedure-cards:last-child {
   margin-bottom: 0;
