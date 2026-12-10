@@ -1025,10 +1025,9 @@
   display: grid;
   gap: var(--space-7);
 }
+/* no background panel: the cards and the price table use the full width of the page */
 .procedures__panel {
-  padding: clamp(28px, 1rem + 2.5vw, 48px) clamp(20px, 1rem + 3vw, 56px);
-  border-radius: var(--r-xl);
-  background: var(--bg-tint);
+  border-radius: var(--r-sm);
 }
 .procedures__panel:focus-visible {
   outline: 3px solid var(--focus);
@@ -1133,12 +1132,12 @@
 }
 .pricelist__table th,
 .pricelist__table td {
-  padding: 16px 0;
+  padding: clamp(16px, 0.75rem + 0.6vw, 22px) 0;
   text-align: left;
   font-weight: 400;
 }
 .pricelist__table th {
-  font-size: 1.0625rem;
+  font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.3125rem);
 }
 .pricelist__table th[scope='row'] {
   padding-right: 16px;
@@ -1171,7 +1170,7 @@
   width: 1%;
   font-family: var(--font-serif);
   font-weight: 700 !important;
-  font-size: 1.375rem;
+  font-size: clamp(1.375rem, 1.25rem + 0.5vw, 1.75rem);
   white-space: nowrap;
   text-align: right !important;
 }
@@ -2304,11 +2303,6 @@ a.contacts__value::after {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (min-width: 1200px) {
-  .procedure-cards {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
 .procedure-card {
   display: flex;
   flex-direction: column;
@@ -2364,7 +2358,7 @@ a.contacts__value::after {
 .procedure-card__name {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.1875rem);
+  font-size: clamp(1rem, 0.9rem + 0.45vw, 1.3125rem);
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -2381,7 +2375,7 @@ a.contacts__value::after {
 .procedure-card__price {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+  font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.875rem);
   line-height: 1.2;
   color: var(--accent-text);
 }
@@ -2425,15 +2419,5 @@ a.contacts__value::after {
   .procedure-card,
   .procedure-card__more svg {
     transition: none;
-  }
-}
-/* On phones the panel gives the two columns more room. */
-@media (max-width: 599px) {
-  .procedures__panel:has(.procedure-cards) {
-    padding-inline: 10px;
-    padding-block: 22px 14px;
-  }
-  .procedures__panel:has(.procedure-cards) .procedures__group {
-    margin-inline: 6px;
   }
 }
