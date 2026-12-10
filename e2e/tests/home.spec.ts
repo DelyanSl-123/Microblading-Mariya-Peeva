@@ -503,14 +503,15 @@ test.describe('Home page', () => {
     await expect(links.nth(0)).toHaveAttribute('href', '#booking');
     await expect(links.nth(1)).toHaveAttribute('href', 'services.html');
     await expect(hero.locator('.hero__title em')).toHaveCSS('font-style', 'normal');
-    await expect(hero.locator('.hero__fact')).toHaveText([/^\s*$/, /^\s*\d+\s+години опит\s*$/]);
-    // The divider between the facts lines up with the gap between the two buttons.
-    const [gapCentre, divider] = await hero.evaluate((el) => {
-      const [a, b] = [...el.querySelectorAll('.hero__btn')].map((x) => x.getBoundingClientRect());
-      const second = el.querySelectorAll('.hero__fact')[1].getBoundingClientRect();
-      return [(a.right + b.left) / 2, second.left];
-    });
-    expect(Math.abs(gapCentre - divider)).toBeLessThan(2);
+    await expect(hero.locator('.hero__fact')).toHaveText([
+      /^\s*1-во\s*място за България\s*Шампионат “The\sQueen’s\sNight”\s*$/,
+      /^\s*\d+\s+години опит\s*$/,
+    ]);
+    // The award and the years sit one under the other (client, 10 Dec).
+    const [first, second] = await hero.evaluate((el) =>
+      [...el.querySelectorAll('.hero__fact')].map((x) => x.getBoundingClientRect().top),
+    );
+    expect(second).toBeGreaterThan(first);
     // Slogan and buttons form one block; the facts sit clearly further down (client, 5 Dec).
     const [above, below] = await hero.evaluate((el) => {
       const r = (s: string) => el.querySelector(s)!.getBoundingClientRect();
@@ -531,12 +532,6 @@ test.describe('Home page', () => {
       ];
     });
     expect(titleText - button).toBeGreaterThan(4);
-    // Only the award logo stands for 1st place (no text next to it), and it loads.
-    const award = hero.locator('.hero__fact--award img.hero__award');
-    await expect(award).toHaveAttribute('alt', /Hairstroke Bulgaria 2026/);
-    await expect
-      .poll(() => award.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
-      .toBeGreaterThan(0);
     for (const link of await links.all()) {
       const box = await link.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

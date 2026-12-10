@@ -536,11 +536,11 @@
   outline-offset: 3px;
 }
 .hero__facts {
-  /* Two equal halves as wide as the two buttons, so the divider lines up with the gap
-     between "Запиши час" and "Процедури" (client's request). */
+  /* The award and the years one under the other, wide enough for the championship's name
+     on one line (client, 10 Dec). */
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  max-width: 498px;
+  grid-template-columns: 1fr;
+  max-width: 340px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -562,14 +562,18 @@
   text-align: center;
 }
 .hero__fact + .hero__fact {
-  border-left: 1px solid rgba(255, 255, 255, 0.45);
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.45);
 }
-/* 1st place: only the "1st place Hairstroke Bulgaria 2026" award logo (client's request). */
-.hero__award {
+/* 1st place: a big "1" like the years, the award in lines under it. */
+.hero__fact sup {
+  font-size: 0.4em;
+  vertical-align: 1.3em;
+  line-height: 0;
+}
+.hero__award-text span {
   display: block;
-  width: auto;
-  height: 80px;
-  filter: drop-shadow(0 4px 10px rgba(40, 0, 25, 0.35));
 }
 /* "4" on the first line, "години опит" on the second. */
 .hero__fact strong {
@@ -640,9 +644,6 @@
   }
   .hero__fact span {
     font-size: 1.0625rem;
-  }
-  .hero__award {
-    height: 64px;
   }
 }
 /* The photo fades into the plum on its left and bottom edges. */
@@ -724,7 +725,7 @@
     letter-spacing: 0.06em;
   }
   .hero__facts {
-    /* Same width as the two centred buttons (2 × 190px + 12px gap). */
+    /* One centred column under the buttons, as wide as the two of them at most. */
     max-width: 392px;
     width: 100%;
     margin-inline: auto;
@@ -737,9 +738,6 @@
   }
   .hero__fact span {
     font-size: 1rem;
-  }
-  .hero__award {
-    height: 64px;
   }
   .hero__media {
     top: 0;
