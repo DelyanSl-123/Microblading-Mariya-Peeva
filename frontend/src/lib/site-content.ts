@@ -690,15 +690,13 @@ function categoryPanels(groups: PriceGroup[], body: (own: PriceGroup[], label: s
   }).join('');
 }
 
-const ARROW_PREV =
-  '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>';
 const ARROW_NEXT =
   '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>';
 
 /**
- * The photos of one procedure as a carousel (same parts as the before/after one on the home
- * page, modules/ba-carousel.ts), but without the "1 / 5" counter between the buttons (client,
- * 11 Dec). Every photo is shown whole in a 4:5 frame; one photo needs no buttons.
+ * The photos of one procedure as a swipeable scroll-snap row (same parts as the before/after
+ * carousel on the home page), but without arrows or a "1 / 5" counter: the client wants only
+ * swiping/scrolling here (11 Dec). Every photo is shown whole in a 4:5 frame.
  */
 export function procedurePhotos(
   name: string,
@@ -725,17 +723,9 @@ export function procedurePhotos(
       );
     })
     .join('');
-  const controls =
-    total > 1
-      ? `<div class="ba-carousel__controls">` +
-        `<button class="ba-carousel__btn" type="button" aria-label="Предишна снимка" aria-controls="${id}" data-carousel-prev>${ARROW_PREV}</button>` +
-        `<button class="ba-carousel__btn" type="button" aria-label="Следваща снимка" aria-controls="${id}" data-carousel-next>${ARROW_NEXT}</button>` +
-        `</div>`
-      : '';
   return (
     `<div class="ba-carousel procedures__photos" data-ba-carousel>` +
     `<ul class="ba-carousel__track" id="${id}" aria-label="${escapeHtml(`Снимки: ${name}`)}">${slides}</ul>` +
-    controls +
     `</div>`
   );
 }

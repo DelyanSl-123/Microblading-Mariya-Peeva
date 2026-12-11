@@ -73,8 +73,10 @@ test.describe('page of a procedure', () => {
     );
     // the photos in a carousel at the very top: the main photo first, not shown twice
     const carousel = page.locator('.procedure__gallery [data-ba-carousel]');
-    // arrows to change the photo, but no "1 / 2" counter between them
-    await expect(carousel.locator('[data-carousel-next]')).toHaveCount(1);
+    // the photos are swiped or scrolled: no arrows and no "1 / 2" counter
+    await expect(carousel.locator('button')).toHaveCount(0);
+    const track = carousel.locator('.ba-carousel__track');
+    await expect(track).toHaveCSS('overflow-x', 'auto');
     await expect(carousel.locator('[data-carousel-count]')).toHaveCount(0);
     await expect(carousel.locator('img')).toHaveCount(2);
     await expect(carousel.locator('img').first()).toHaveAttribute(

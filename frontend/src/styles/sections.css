@@ -1095,10 +1095,6 @@
 [data-carousel-fits] .ba-carousel__controls {
   display: none;
 }
-.procedures__photos .ba-carousel__controls {
-  justify-content: flex-start;
-  margin-top: 14px;
-}
 @media (max-width: 639px) {
   .procedures__photos .ba-carousel__track > .ba-photo {
     flex-basis: 75%;

@@ -17,7 +17,6 @@ import {
   renderProcedureMissing,
   renderProcedurePage,
 } from '../lib/procedure-page.ts';
-import { initBaCarousel } from './ba-carousel.ts';
 
 const SITE = 'Mariya Peeva PMU Studio';
 
@@ -78,7 +77,6 @@ export function showProcedure(
     }
     robots.content = 'noindex';
   }
-  initBaCarousel(root);
   return !!ref;
 }
 
