@@ -151,7 +151,7 @@ describe('rendering', () => {
     })!;
     expect(c.prices.map((g) => g.category)).toEqual(['lashes', 'brows', 'removal']);
   });
-  it('procedures page: cards with name, price and links, no texts; price page: names, texts and prices', () => {
+  it('procedures page: cards with name and links, no prices or texts; price page: names, texts and prices', () => {
     const groups = [
       {
         title: 'Мигли',
@@ -168,10 +168,12 @@ describe('rendering', () => {
     expect(info).not.toContain('>Мигли</h3>');
     expect(info).toContain('</h2><ul class="procedure-cards">');
     expect(info.match(/<li class="procedure-card">/g)).toHaveLength(2);
-    // the name leads to the procedure's own page, the price is shown, the text is not
+    // the name leads to the procedure's own page; no price (only on prices.html) and no text
     expect(info).toContain(
-      '<h3 class="procedure-card__name"><a href="procedure.html?p=laminirane">Ламиниране</a></h3><p class="procedure-card__price">59 €</p>',
+      '<h3 class="procedure-card__name"><a href="procedure.html?p=laminirane">Ламиниране</a></h3><div class="procedure-card__actions">',
     );
+    expect(info).not.toContain('59 €');
+    expect(info).not.toContain('procedure-card__price');
     expect(info).not.toContain('Ред 1');
     // "Запиши час" goes to the booking form, "Виж детайли" to the procedure's page; both name it
     expect(info).toContain(
@@ -248,13 +250,13 @@ describe('rendering', () => {
     expect(html).toMatch(
       /<span class="procedure-card__photo"><img class="procedure-card__backdrop" [^>]*alt="" \/><img class="procedure-card__img" [^>]*srcset="[^"]*-800\.jpg 800w, [^"]*-1600\.jpg 1600w"[^>]*loading="lazy"[^>]*alt="" \/><\/span>/,
     );
-    // the name is escaped; an empty price is left out
+    // the name is escaped
     expect(html).toContain('>PhiBrows &lt;x&gt;</a></h3>');
     // a long name with a slash may wrap after it
     expect(
       renderProcedureTabs([{ ...groups[0]!, items: [{ name: 'PhiBrows/Boldbrows', price: '' }] }]),
     ).toContain('>PhiBrows/<wbr>Boldbrows</a></h3>');
-    expect(html.match(/procedure-card__price/g)).toHaveLength(2);
+    expect(html).not.toContain('procedure-card__price');
     // without a photo: the first letter, capitalised, inside the hidden photo link
     expect(html).toContain(
       '<span class="procedure-card__photo procedure-card__photo--empty" data-letter="О"></span>',

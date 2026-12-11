@@ -46,9 +46,7 @@ describe('the page of a procedure', () => {
     delete phi.item.details;
     expect(procedureText(phi)).toBe('Кратко');
     expect(procedureText(retush)).toBe('');
-    expect(metaDescription(retush)).toBe(
-      'Ретуш при Мария Пеева – Mariya Peeva PMU Studio. Цена: 79 €.',
-    );
+    expect(metaDescription(retush)).toBe('Ретуш при Мария Пеева – Mariya Peeva PMU Studio.');
   });
   it('cuts a long text for the meta description at a word', () => {
     const ref = findProcedure(groups(), 'retush')!;
@@ -57,7 +55,7 @@ describe('the page of a procedure', () => {
     expect(d.length).toBeLessThanOrEqual(156);
     expect(d.endsWith('дума…')).toBe(true);
   });
-  it('renders name, main photo, price, text, buttons and the photos – escaped', () => {
+  it('renders name, main photo, text, buttons and the photos – escaped, without price or counter', () => {
     const html = renderProcedurePage(findProcedure(groups(), 'phibrows-mikrobleyding')!, {
       base: '/b/',
       supabaseUrl: SB,
@@ -72,6 +70,11 @@ describe('the page of a procedure', () => {
     expect(html).toContain('href="/b/prices.html#brows">Всички цени</a>');
     expect(html).toContain('href="/b/#booking">Запази час</a>');
     expect(html).toContain('data-ba-carousel');
+    // no price (it lives on prices.html) and no "1 / 2" counter between the arrows
+    expect(html).not.toContain('procedure__price');
+    expect(html).not.toContain('249 €');
+    expect(html).not.toContain('data-carousel-count');
+    expect(html).toContain('aria-label="Следваща снимка"');
     // the main photo is the first slide and is not shown twice
     expect(html.match(/class="ba-photo"/g)).toHaveLength(2);
     expect(html.match(/главна снимка/g)).toHaveLength(1);
@@ -157,22 +160,23 @@ describe('procedure.html in the browser', () => {
   it('first the built list, then the latest one from the server', async () => {
     window.history.replaceState(null, '', '/procedure.html?p=retush');
     const latest = groups();
-    latest[0]!.items[1]!.price = '89 €';
+    latest[0]!.items[1]!.details = 'Нов текст';
     const content = { ...parseSiteContent({ photos: [], faq: [], prices: latest })! };
     let calls = 0;
     await initProcedurePage(document, { url: SB, key: 'k' }, async () => {
       calls++;
-      expect(document.querySelector('.procedure__price')?.textContent).toContain('79 €');
+      expect(document.querySelector('.procedure__text')).toBeNull();
       return new Response(JSON.stringify(content));
     });
     expect(calls).toBe(1);
-    expect(document.querySelector('.procedure__price')?.textContent).toContain('89 €');
+    expect(document.querySelector('.procedure__text')?.textContent).toBe('Нов текст');
   });
   it('the server fails: the built list stays', async () => {
     window.history.replaceState(null, '', '/procedure.html?p=retush');
     await initProcedurePage(document, { url: SB, key: 'k' }, async () => {
       throw new Error('offline');
     });
-    expect(document.querySelector('.procedure__price')?.textContent).toContain('79 €');
+    expect(document.querySelector('h1')?.textContent).toBe('Ретуш');
+    expect(document.querySelector('.procedure__text')).toBeNull();
   });
 });
