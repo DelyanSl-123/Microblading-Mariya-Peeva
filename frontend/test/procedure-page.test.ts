@@ -70,11 +70,13 @@ describe('the page of a procedure', () => {
     expect(html).toContain('href="/b/prices.html#brows">Всички цени</a>');
     expect(html).toContain('href="/b/#booking">Запази час</a>');
     expect(html).toContain('data-ba-carousel');
-    // no price (it lives on prices.html) and no "1 / 2" counter between the arrows
+    // no price (it lives on prices.html); the photos are swiped: no arrows, no "1 / 2" counter
     expect(html).not.toContain('procedure__price');
     expect(html).not.toContain('249 €');
     expect(html).not.toContain('data-carousel-count');
-    expect(html).toContain('aria-label="Следваща снимка"');
+    expect(html).not.toContain('data-carousel-next');
+    expect(html).not.toContain('data-carousel-prev');
+    expect(html).not.toContain('<button');
     // the main photo is the first slide and is not shown twice
     expect(html.match(/class="ba-photo"/g)).toHaveLength(2);
     expect(html.match(/главна снимка/g)).toHaveLength(1);
