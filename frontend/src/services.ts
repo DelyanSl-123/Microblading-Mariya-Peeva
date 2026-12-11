@@ -10,6 +10,9 @@ import '@fontsource/ysabeau-office/cyrillic-600.css';
 import '@fontsource/ysabeau-office/latin-600.css';
 import '@fontsource/ysabeau-office/cyrillic-700.css';
 import '@fontsource/ysabeau-office/latin-700.css';
+// only downloaded when a card name is marked "Удебели" (bold) by the admin
+import '@fontsource/ysabeau-office/cyrillic-800.css';
+import '@fontsource/ysabeau-office/latin-800.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';

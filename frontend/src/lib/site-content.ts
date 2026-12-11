@@ -41,6 +41,8 @@ export interface PriceItem {
   details?: string;
   /** Upload path of the main photo on the procedure's own page. */
   cover?: string;
+  /** Show the name in bold on the price and procedures pages ("Удебели" in the admin). */
+  bold?: boolean;
 }
 /** Tabs of the procedures page (services.html); every price group belongs to one. */
 export const PRICE_CATEGORIES = [
@@ -404,6 +406,7 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
           ...(photos.length ? { photos } : {}),
           ...(details ? { details } : {}),
           ...(cover ? { cover } : {}),
+          ...(it.bold === true ? { bold: true } : {}),
         },
       ];
     });
@@ -578,7 +581,10 @@ export function renderPrices(groups: PriceGroup[], caption = 'Цени на пр
           .map((i) => {
             const desc = descriptionHtml(i.description);
             return (
-              `<tr><th scope="row">${escapeHtml(i.name)}` +
+              `<tr><th scope="row">` +
+              (i.bold
+                ? `<span class="pricelist__name is-bold">${escapeHtml(i.name)}</span>`
+                : escapeHtml(i.name)) +
               (desc ? `<div class="pricelist__desc">${desc}</div>` : '') +
               `</th>` +
               `<td class="pricelist__price">${escapeHtml(i.price)}</td></tr>`
@@ -806,7 +812,7 @@ export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): str
             `</a>` +
             `<div class="procedure-card__body">` +
             // a long name like "PhiBrows/Boldbrows" may wrap after the slash, not inside a word
-            `<h3 class="procedure-card__name"><a href="${href}">${name.replace(/\//g, '/<wbr>')}</a></h3>` +
+            `<h3 class="procedure-card__name${i.bold ? ' is-bold' : ''}"><a href="${href}">${name.replace(/\//g, '/<wbr>')}</a></h3>` +
             price +
             `<div class="procedure-card__actions">` +
             `<a class="btn btn--primary procedure-card__book" href="${booking}">Запиши час<span class="visually-hidden"> – ${name}</span></a>` +
