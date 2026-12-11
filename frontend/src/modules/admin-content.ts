@@ -592,6 +592,39 @@ function categoryField(
 }
 
 /**
+ * "Удебели": the procedure's name is shown in bold on the price and procedures pages. The name
+ * field above turns bold too, as a preview. Unchecked, the flag is left out of the saved list.
+ */
+function boldToggle(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: PriceItem) {
+  const key = `groups.${gi}.items.${ii}.bold`;
+  const input = el('input', {
+    class: 'edit-row__check-input',
+    type: 'checkbox',
+    'data-focus': key,
+    'data-field': key,
+  });
+  input.checked = item.bold === true;
+  input.addEventListener('change', () => {
+    api.edit((s) => {
+      const it = s[gi]!.items[ii]!;
+      if (input.checked) it.bold = true;
+      else delete it.bold;
+    });
+    input
+      .closest('.edit-row')
+      ?.querySelector('.edit-row__name')
+      ?.classList.toggle('is-bold', input.checked);
+  });
+  return el(
+    'label',
+    { class: 'edit-row__check' },
+    input,
+    el('span', { text: 'Удебели името' }),
+    el('span', { class: 'edit-row__check-hint', text: '(на „Цени“ и „Процедури“)' }),
+  );
+}
+
+/**
  * The optional text under a procedure: "Добави описание" opens the field, "Махни описанието"
  * removes it (the procedures page then shows only the name and the price).
  */
@@ -985,6 +1018,7 @@ const pricesSpec: EditorSpec<PriceGroup[]> = {
                 value: it.name,
                 max: LIMITS.itemName,
                 required: true,
+                className: `edit-row__name${it.bold ? ' is-bold' : ''}`,
                 onInput: (v) => api.edit((s) => (s[gi]!.items[ii]!.name = v)),
               }),
               textField({
@@ -1003,6 +1037,7 @@ const pricesSpec: EditorSpec<PriceGroup[]> = {
                 `ред ${ii + 1} от група ${gi + 1}`,
                 `groups.${gi}.items`,
               ),
+              boldToggle(api, gi, ii, it),
               descriptionEditor(api, gi, ii, it, g.items, setItems),
               pageEditor(api, gi, ii, it),
             ),

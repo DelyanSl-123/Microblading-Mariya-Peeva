@@ -219,6 +219,50 @@ describe('rendering', () => {
       { name: 'Г', price: '1 €' },
     ]);
   });
+  it('reads "Удебели": only JSON true makes a name bold', () => {
+    const c = parseSiteContent({
+      photos: [],
+      faq: [],
+      prices: [
+        {
+          title: 'Вежди',
+          category: 'brows',
+          items: [
+            { name: 'А', price: '1 €', bold: true },
+            { name: 'Б', price: '1 €', bold: false },
+            { name: 'В', price: '1 €', bold: 'true' },
+            { name: 'Г', price: '1 €' },
+          ],
+        },
+      ],
+    })!;
+    expect(c.prices[0]!.items).toEqual([
+      { name: 'А', price: '1 €', bold: true },
+      { name: 'Б', price: '1 €' },
+      { name: 'В', price: '1 €' },
+      { name: 'Г', price: '1 €' },
+    ]);
+  });
+  it('shows a bold name in bold on the price page and on the procedures page', () => {
+    const groups: PriceGroup[] = [
+      {
+        title: 'Вежди',
+        category: 'brows',
+        items: [
+          { name: 'Микроблейдинг <b>', price: '249 €', bold: true, description: 'Текст' },
+          { name: 'Ретуш', price: '79 €' },
+        ],
+      },
+    ];
+    const prices = renderPriceTabs(groups);
+    expect(prices).toContain(
+      '<th scope="row"><span class="pricelist__name is-bold">Микроблейдинг &lt;b&gt;</span><div class="pricelist__desc">',
+    );
+    expect(prices).toContain('<th scope="row">Ретуш</th>');
+    const cards = renderProcedureTabs(groups);
+    expect(cards.match(/procedure-card__name is-bold/g)).toHaveLength(1);
+    expect(cards).toContain('<h3 class="procedure-card__name"><a');
+  });
   it('procedures page: only the first photo of a procedure, on top of its card', () => {
     const A = 'uploads/0123456789abcdef0123456789abcdef';
     const B = 'uploads/fedcba9876543210fedcba9876543210';

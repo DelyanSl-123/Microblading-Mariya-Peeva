@@ -612,6 +612,33 @@
 .edit-row--price {
   grid-template-columns: minmax(0, 1fr) minmax(0, 150px) auto;
 }
+/* "Удебели името" (admin "Цени"): the name field previews the bold name */
+.edit-row__name.is-bold .input {
+  font-weight: 700;
+}
+.edit-row__check {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 4px 10px;
+  justify-self: start;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.edit-row__check-input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.edit-row__check-hint {
+  font-weight: 400;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
 .edit-row__desc {
   display: grid;
   grid-column: 1 / -1;

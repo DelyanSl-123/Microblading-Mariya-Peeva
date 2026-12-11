@@ -1058,6 +1058,10 @@
   gap: 16px;
   margin-top: 24px;
 }
+/* a procedure name the admin marked "Удебели" (price page) */
+.pricelist__name.is-bold {
+  font-weight: 700;
+}
 /* the admin's text about a procedure, under its name (price page) */
 .pricelist__desc {
   display: grid;
@@ -2309,6 +2313,9 @@ a.contacts__value::after {
   overflow-wrap: anywhere;
   hyphens: auto;
   color: var(--ink);
+}
+.procedure-card__name.is-bold {
+  font-weight: 800;
 }
 .procedure-card__name a {
   color: inherit;
