@@ -133,8 +133,8 @@ test.describe('procedures and price pages show the admin price list', () => {
     // the texts are on the price page now
     await expect(lashes).not.toContainText('Повдигнати мигли');
     await expect(page.locator('#panel-brows')).toHaveText(/PhiBrows микроблейдинг/);
-    // each card shows its price (the saved one)
-    await expect(lashes.locator('.procedure-card__price').first()).toHaveText('59 €');
+    // the cards show no prices (those are on prices.html)
+    await expect(lashes).not.toContainText('€');
   });
 
   test('procedures page: each procedure is a card with its first photo', async ({ page }) => {
@@ -160,8 +160,8 @@ test.describe('procedures and price pages show the admin price list', () => {
     expect(Math.abs(frame!.height - (frame!.width * 5) / 8)).toBeLessThanOrEqual(1);
     expect(Math.abs(img!.height - frame!.height)).toBeLessThanOrEqual(1);
     expect(img!.width).toBeLessThanOrEqual(frame!.width + 1);
-    // name, price, "Запиши час" to the booking form and "Виж детайли" to its own page
-    await expect(card.locator('.procedure-card__price')).toHaveText(c.prices[0]!.items[0]!.price);
+    // name (no price), "Запиши час" to the booking form and "Виж детайли" to its own page
+    await expect(card).not.toContainText(c.prices[0]!.items[0]!.price);
     await expect(card.getByRole('link', { name: /^Запиши час/ })).toHaveAttribute(
       'href',
       './#booking',

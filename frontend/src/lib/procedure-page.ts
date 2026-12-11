@@ -1,6 +1,6 @@
 /**
  * The own page of a procedure (procedure.html?p=<slug>): its photos in a carousel at the top
- * (the main photo first), then its name, text and price. Everything comes from the price list the admin edits; pure functions,
+ * (the main photo first), then its name and text (no price: it is on prices.html). Everything comes from the price list the admin edits; pure functions,
  * rendered in the browser by modules/procedure-page.ts.
  */
 import {
@@ -28,7 +28,7 @@ export function procedureText(ref: ProcedureRef): string {
 /** Up to ~155 characters of the text for the meta description, cut at a word. */
 export function metaDescription(ref: ProcedureRef): string {
   const text = procedureText(ref).replace(/\s+/g, ' ').trim();
-  const fallback = `${ref.item.name} при Мария Пеева – Mariya Peeva PMU Studio. Цена: ${ref.item.price}.`;
+  const fallback = `${ref.item.name} при Мария Пеева – Mariya Peeva PMU Studio.`;
   if (!text) return fallback;
   if (text.length <= 155) return text;
   const cut = text.slice(0, 154);
@@ -40,7 +40,7 @@ const categoryLabel = (ref: ProcedureRef): string =>
 
 /**
  * Inside of <article data-procedure>: the photos (main photo first), breadcrumb, name (h1),
- * price, text and buttons. `base` is the site's base path (links), `supabaseUrl` the photos' host.
+ * text and buttons. `base` is the site's base path (links), `supabaseUrl` the photos' host.
  */
 export function renderProcedurePage(
   ref: ProcedureRef,
@@ -74,7 +74,6 @@ export function renderProcedurePage(
     `<li><span aria-current="page">${name}</span></li></ol></nav>` +
     `<div class="procedure__body">` +
     `<h1 class="section-title procedure__title">${name}</h1>` +
-    `<p class="procedure__price"><span class="visually-hidden">Цена: </span>${escapeHtml(item.price)}</p>` +
     (text ? `<div class="procedure__text">${paragraphs(text)}</div>` : '') +
     `<div class="procedure__actions">` +
     `<a class="btn btn--primary" href="${escapeHtml(`${base}#booking`)}">Запази час</a>` +

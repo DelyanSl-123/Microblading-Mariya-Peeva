@@ -697,8 +697,8 @@ const ARROW_NEXT =
 
 /**
  * The photos of one procedure as a carousel (same parts as the before/after one on the home
- * page, modules/ba-carousel.ts). Every photo is shown whole in a 4:5 frame; one photo needs no
- * buttons.
+ * page, modules/ba-carousel.ts), but without the "1 / 5" counter between the buttons (client,
+ * 11 Dec). Every photo is shown whole in a 4:5 frame; one photo needs no buttons.
  */
 export function procedurePhotos(
   name: string,
@@ -729,7 +729,6 @@ export function procedurePhotos(
     total > 1
       ? `<div class="ba-carousel__controls">` +
         `<button class="ba-carousel__btn" type="button" aria-label="Предишна снимка" aria-controls="${id}" data-carousel-prev>${ARROW_PREV}</button>` +
-        `<p class="ba-carousel__count" aria-live="polite" data-carousel-count>1 / ${total}</p>` +
         `<button class="ba-carousel__btn" type="button" aria-label="Следваща снимка" aria-controls="${id}" data-carousel-next>${ARROW_NEXT}</button>` +
         `</div>`
       : '';
@@ -777,8 +776,8 @@ function procedureCardPhoto(item: PriceItem, urls?: PhotoUrls): string {
 }
 
 /**
- * Procedures page (services.html): every procedure as a card – its first photo, the name, the
- * price, a "Запиши час" button and a "Виж детайли" link to the procedure's own page. The photo
+ * Procedures page (services.html): every procedure as a card – its first photo, the name, a
+ * "Запиши час" button (no price: prices live only on prices.html, client 11 Dec) and a "Виж детайли" link to the procedure's own page. The photo
  * and the name lead to the same page; the photo link is hidden from keyboard and screen readers
  * so the page is not read twice.
  */
@@ -796,9 +795,6 @@ export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): str
         .map((i) => {
           const href = escapeHtml(procedureHref(slugs.get(i) ?? slugify(i.name)));
           const name = escapeHtml(i.name);
-          const price = i.price.trim()
-            ? `<p class="procedure-card__price">${escapeHtml(i.price)}</p>`
-            : '';
           return (
             `<li class="procedure-card">` +
             `<a class="procedure-card__media" href="${href}" tabindex="-1" aria-hidden="true">` +
@@ -807,7 +803,6 @@ export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): str
             `<div class="procedure-card__body">` +
             // a long name like "PhiBrows/Boldbrows" may wrap after the slash, not inside a word
             `<h3 class="procedure-card__name"><a href="${href}">${name.replace(/\//g, '/<wbr>')}</a></h3>` +
-            price +
             `<div class="procedure-card__actions">` +
             `<a class="btn btn--primary procedure-card__book" href="${booking}">Запиши час<span class="visually-hidden"> – ${name}</span></a>` +
             `<a class="procedure-card__more" href="${href}">Виж детайли<span class="visually-hidden"> – ${name}</span>${ARROW_NEXT}</a>` +
