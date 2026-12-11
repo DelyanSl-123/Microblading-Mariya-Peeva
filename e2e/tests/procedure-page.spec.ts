@@ -66,12 +66,16 @@ test.describe('page of a procedure', () => {
       'href',
       /\/procedure\.html\?p=phibrows-mikrobleyding$/,
     );
-    await expect(page.locator('.procedure__price')).toHaveText('Цена: 249 €');
+    // no price on the procedure's page (prices.html has them)
+    await expect(page.locator('main')).not.toContainText('249 €');
     expect(await page.locator('.procedure__text').innerHTML()).toBe(
       '<p>Косъм по косъм.<br>До 18 месеца.</p><p>Втори абзац.</p>',
     );
     // the photos in a carousel at the very top: the main photo first, not shown twice
     const carousel = page.locator('.procedure__gallery [data-ba-carousel]');
+    // arrows to change the photo, but no "1 / 2" counter between them
+    await expect(carousel.locator('[data-carousel-next]')).toHaveCount(1);
+    await expect(carousel.locator('[data-carousel-count]')).toHaveCount(0);
     await expect(carousel.locator('img')).toHaveCount(2);
     await expect(carousel.locator('img').first()).toHaveAttribute(
       'src',

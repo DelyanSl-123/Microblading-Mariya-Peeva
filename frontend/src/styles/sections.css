@@ -2179,13 +2179,6 @@ a.contacts__value::after {
 .procedure__title {
   margin: 0;
 }
-.procedure__price {
-  margin: 14px 0 0;
-  font-family: var(--font-serif);
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--accent-text);
-}
 .procedure__text {
   display: grid;
   gap: 12px;
@@ -2329,13 +2322,6 @@ a.contacts__value::after {
   text-decoration: none;
 }
 .procedure-card__name a:hover {
-  color: var(--accent-text);
-}
-.procedure-card__price {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.875rem);
-  line-height: 1.2;
   color: var(--accent-text);
 }
 .procedure-card__actions {
