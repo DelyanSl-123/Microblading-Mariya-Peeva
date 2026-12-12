@@ -147,19 +147,19 @@ test.describe('procedures and price pages show the admin price list', () => {
     await page.goto('/services.html');
     // no carousels: every procedure is a card with only its first photo on top
     await expect(page.locator('#panel-brows [data-ba-carousel]')).toHaveCount(0);
-    // one photo (+ its blurred copy behind it)
+    // one photo, no blurred copy behind it
     await expect(page.locator('#panel-brows .procedure-card__img')).toHaveCount(1);
-    await expect(page.locator('#panel-brows .procedure-card__backdrop')).toHaveCount(1);
+    await expect(page.locator('#panel-brows .procedure-card__backdrop')).toHaveCount(0);
     const card = page.locator('#panel-brows .procedure-card').first();
     const photo = card.locator('.procedure-card__img');
     await expect(photo).toHaveAttribute('src', /0123456789abcdef0123456789abcdef-800\.jpg$/);
-    // the frame is half as tall as the 4:5 photo, and the photo is shown whole in it
-    await expect(photo).toHaveCSS('object-fit', 'contain');
+    // the frame is half as tall as the 4:5 photo, and the photo fills it edge to edge
+    await expect(photo).toHaveCSS('object-fit', 'cover');
     const img = await photo.boundingBox();
     const frame = await card.locator('.procedure-card__photo').boundingBox();
     expect(Math.abs(frame!.height - (frame!.width * 5) / 8)).toBeLessThanOrEqual(1);
     expect(Math.abs(img!.height - frame!.height)).toBeLessThanOrEqual(1);
-    expect(img!.width).toBeLessThanOrEqual(frame!.width + 1);
+    expect(Math.abs(img!.width - frame!.width)).toBeLessThanOrEqual(1);
     // name (no price), "Запиши час" to the booking form and "Виж детайли" to its own page
     await expect(card).not.toContainText(c.prices[0]!.items[0]!.price);
     await expect(card.getByRole('link', { name: /^Запиши час/ })).toHaveAttribute(

@@ -781,8 +781,8 @@ export function renderPriceTabs(groups: PriceGroup[]): string {
 
 /**
  * The picture at the top of a procedure's card on the procedures page: the main photo of its own
- * page, or else the first photo of its carousel. The frame is low (8:5) and the photo is shown
- * whole in it, on a blurred copy of itself that fills the sides. Without a photo (or
+ * page, or else the first photo of its carousel. The frame is low (8:5) and the photo fills it
+ * edge to edge (its middle; the procedure's own page shows it whole). Without a photo (or
  * without Supabase) the first letter of the name fills the frame, so the cards stay the same size.
  */
 function procedureCardPhoto(item: PriceItem, urls?: PhotoUrls): string {
@@ -793,8 +793,6 @@ function procedureCardPhoto(item: PriceItem, urls?: PhotoUrls): string {
     const s1600 = uploadUrl(urls.supabaseUrl, first, 1600);
     return (
       `<span class="procedure-card__photo">` +
-      // the blurred copy behind uses the same file, so it costs no extra download
-      `<img class="procedure-card__backdrop" src="${escapeHtml(s800)}" width="800" height="1000" loading="lazy" decoding="async" alt="" />` +
       `<img class="procedure-card__img" src="${escapeHtml(s800)}" srcset="${escapeHtml(s800)} 800w, ${escapeHtml(s1600)} 1600w" ` +
       `sizes="(max-width: 639px) 50vw, 320px" width="800" height="1000" loading="lazy" decoding="async" alt="" />` +
       `</span>`
