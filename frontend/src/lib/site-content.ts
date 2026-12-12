@@ -43,6 +43,19 @@ export interface PriceItem {
   cover?: string;
   /** Show the name in bold on the price and procedures pages ("Удебели" in the admin). */
   bold?: boolean;
+  /** Extra text blocks of the procedure's own page, under its text ("+" in the admin). */
+  blocks?: ProcedureBlock[];
+}
+/**
+ * A text block on a procedure's page. `collapse`: shown closed like an FAQ item (the title is
+ * the line to click, so it is required then); `accent`: on the plum background of the booking
+ * calendar.
+ */
+export interface ProcedureBlock {
+  title?: string;
+  text: string;
+  collapse?: boolean;
+  accent?: boolean;
 }
 /** Tabs of the procedures page (services.html); every price group belongs to one. */
 export const PRICE_CATEGORIES = [
@@ -223,6 +236,9 @@ export const LIMITS = {
   itemDescription: 600,
   itemPhotos: 12,
   itemDetails: 4000,
+  itemBlocks: 10,
+  blockTitle: 200,
+  blockText: 4000,
   quote: 300,
   intro: 1500,
   points: 6,
@@ -398,6 +414,23 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
           list(it.photos).filter((x): x is string => typeof x === 'string' && UPLOAD_PATH.test(x)),
         ),
       ].slice(0, LIMITS.itemPhotos);
+      const blocks = list(it.blocks)
+        .flatMap((b): ProcedureBlock[] => {
+          const o = rec(b);
+          const text = str(o.text, LIMITS.blockText)?.trim();
+          const title = str(o.title, LIMITS.blockTitle)?.trim();
+          const collapse = o.collapse === true && !!title;
+          if (!text) return [];
+          return [
+            {
+              ...(title ? { title } : {}),
+              text,
+              ...(collapse ? { collapse: true } : {}),
+              ...(o.accent === true ? { accent: true } : {}),
+            },
+          ];
+        })
+        .slice(0, LIMITS.itemBlocks);
       return [
         {
           name,
@@ -407,6 +440,7 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
           ...(details ? { details } : {}),
           ...(cover ? { cover } : {}),
           ...(it.bold === true ? { bold: true } : {}),
+          ...(blocks.length ? { blocks } : {}),
         },
       ];
     });

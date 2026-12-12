@@ -169,6 +169,7 @@ const ICONS = {
   remove: 'M6 6l12 12M18 6L6 18',
   left: 'M19 12H5M11 6l-6 6 6 6',
   right: 'M5 12h14M13 6l6 6-6 6',
+  add: 'M12 5v14M5 12h14',
 };
 
 /** Square icon button with an accessible name. */

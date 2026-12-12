@@ -221,15 +221,25 @@ test.describe('admin page: content', () => {
     );
     await expect(page.locator('#work-days')).toBeVisible();
 
-    await tabs.getByRole('link', { name: 'Цени' }).click();
+    await tabs.getByRole('link', { name: 'Ценоразпис' }).click();
     await expect(page).toHaveURL(/#prices$/);
     await expect(page.locator('#prices')).toBeVisible();
     await expect(page.locator('#work-days')).toBeHidden();
-    await expect(tabs.getByRole('link', { name: 'Цени' })).toHaveAttribute('aria-current', 'page');
+    await expect(tabs.getByRole('link', { name: 'Ценоразпис' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
 
     await page.reload();
     await expect(page.locator('#prices')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Ценоразпис' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ценоразпис', level: 2 })).toBeVisible();
+
+    // price list and procedures are two separate pages of the menu
+    await tabs.getByRole('link', { name: 'Процедури' }).click();
+    await expect(page).toHaveURL(/#procedures$/);
+    await expect(page.locator('#procedures')).toBeVisible();
+    await expect(page.locator('#prices')).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Процедури', level: 2 })).toBeVisible();
   });
 
   test('price list: change, add and remove rows, then save it as a whole', async ({ page }) => {
@@ -342,8 +352,8 @@ test.describe('admin page: content', () => {
       handler: ({ path }) =>
         path.startsWith('/rest/v1/rpc/site_content') ? { status: 200, body: c } : undefined,
     });
-    await page.goto('/account.html#prices');
-    const form = page.locator('form[data-content-editor="prices"]');
+    await page.goto('/account.html#procedures');
+    const form = page.locator('form[data-content-editor="procedures"]');
     const row = form.locator('.edit-row').first();
     await expect(row.getByText('Снимки (2 от 12)')).toBeVisible();
     await expect(row.locator('.proc-photos__img')).toHaveCount(2);
@@ -364,7 +374,7 @@ test.describe('admin page: content', () => {
       .locator('[data-procedure-photo-input="groups.0.items.0.photos"]')
       .setInputFiles(resolve(__dirname, '../../frontend/public/icon-512.png'));
     await expect(form.locator('[data-photo-status="groups.0.items.0.photos"]')).toHaveText(
-      'Снимката е добавена. Запази ценоразписа, за да се покаже на сайта.',
+      'Снимката е добавена. Запази процедурите, за да се покаже на сайта.',
     );
     await expect(row.getByText('Снимки (3 от 12)')).toBeVisible();
     const uploads = calls.filter(
@@ -394,8 +404,8 @@ test.describe('admin page: content', () => {
     await expect(row.getByText('Снимки (2 от 12)')).toBeVisible();
     expect(calls.filter((x) => x.method === 'DELETE')).toHaveLength(0);
 
-    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
-    await expect(form.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
+    await form.getByRole('button', { name: 'Запази процедурите' }).click();
+    await expect(form.locator('[data-form-status]')).toContainText('Процедурите са запазени');
     const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
       items: { photos?: string[] }[];
     }[];
@@ -411,8 +421,8 @@ test.describe('admin page: content', () => {
     page,
   }) => {
     const calls = await mockSupabase(page, { user: ADMIN });
-    await page.goto('/account.html#prices');
-    const form = page.locator('form[data-content-editor="prices"]');
+    await page.goto('/account.html#procedures');
+    const form = page.locator('form[data-content-editor="procedures"]');
     await form
       .locator('[data-procedure-photo-input="groups.0.items.1.photos"]')
       .setInputFiles(resolve(__dirname, '../../frontend/public/icon-512.png'));
@@ -456,6 +466,90 @@ test.describe('admin page: content', () => {
       'Процедури за мигли',
     );
     await expect(form.getByRole('button', { name: 'Отмени промените' })).toBeDisabled();
+  });
+
+  test('"Ценоразпис" and "Процедури" edit one list: a save keeps the other tab\'s changes', async ({
+    page,
+  }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#prices');
+    const tabs = page.getByRole('navigation', { name: 'Раздели' });
+    const prices = page.locator('form[data-content-editor="prices"]');
+    const procs = page.locator('form[data-content-editor="procedures"]');
+    // the price list has no photos or page texts any more, the procedures tab has no prices
+    await expect(prices.locator('.edit-row__page, .proc-photos')).toHaveCount(0);
+    await expect(prices.getByRole('checkbox')).toHaveCount(0);
+
+    await prices.getByRole('textbox', { name: 'Цена', exact: true }).first().fill('259 €');
+    await prices
+      .getByRole('textbox', { name: 'Процедура', exact: true })
+      .first()
+      .fill('PhiBrows вежди');
+
+    await tabs.getByRole('link', { name: 'Процедури' }).click();
+    await expect(procs.getByRole('textbox', { name: 'Цена' })).toHaveCount(0);
+    // the unsaved name is already here, the procedures are grouped like the price list
+    await expect(procs.getByRole('heading', { level: 3 })).toHaveText([
+      'Перманентен грим',
+      'Процедури за мигли',
+    ]);
+    await expect(procs.getByRole('heading', { level: 4 }).first()).toHaveText('PhiBrows вежди');
+    await expect(procs.locator('.save-bar__note')).toHaveText('Има незапазени промени.');
+    const axe = await new AxeBuilder({ page }).include('#procedures').analyze();
+    expect(axe.violations).toEqual([]);
+
+    await procs
+      .getByRole('textbox', { name: 'Текст на страницата' })
+      .first()
+      .fill('Естествен ефект.');
+    await procs.getByRole('button', { name: 'Запази процедурите' }).click();
+    await expect(procs.locator('[data-form-status]')).toContainText('Процедурите са запазени');
+    const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
+      items: object[];
+    }[];
+    // both tabs' changes in one save: nothing is lost
+    expect(groups[0]!.items[0]).toMatchObject({
+      name: 'PhiBrows вежди',
+      price: '259 €',
+      details: 'Естествен ефект.',
+    });
+    await tabs.getByRole('link', { name: 'Ценоразпис' }).click();
+    await expect(prices.locator('.save-bar__note')).toHaveText('Всичко е запазено.');
+
+    // a save from the price list keeps the page text saved above
+    await prices.getByRole('textbox', { name: 'Цена', exact: true }).nth(1).fill('85 €');
+    await prices.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await expect(prices.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
+    const again = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
+      items: object[];
+    }[];
+    expect(again[0]!.items[0]).toMatchObject({ details: 'Естествен ефект.' });
+    expect(again[0]!.items[1]).toMatchObject({ price: '85 €' });
+  });
+
+  test('"Процедури": a field to fix in "Ценоразпис" is named, nothing is sent', async ({
+    page,
+  }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#prices');
+    const prices = page.locator('form[data-content-editor="prices"]');
+    await prices.getByRole('button', { name: 'Добави ред' }).first().click();
+    await page
+      .getByRole('navigation', { name: 'Раздели' })
+      .getByRole('link', { name: 'Процедури' })
+      .click();
+    const procs = page.locator('form[data-content-editor="procedures"]');
+    await expect(procs.getByRole('heading', { name: 'Ред 3 (без име)' })).toBeVisible();
+    await procs.getByRole('button', { name: 'Запази процедурите' }).click();
+    await expect(procs.locator('[data-form-status]')).toHaveText(
+      'Поправи отбелязаните полета в „Ценоразпис“.',
+    );
+    expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
+    await page.getByRole('link', { name: '„Ценоразпис“' }).first().click();
+    await expect(page.locator('#prices')).toBeVisible();
+    await expect(
+      prices.locator('.field__error').filter({ hasText: 'Попълни полето.' }),
+    ).toHaveCount(2);
   });
 
   test('"Коя съм аз": edit the texts and the points', async ({ page }) => {

@@ -1,5 +1,5 @@
 /**
- * Admin page sections ("Работни дни", "Начална страница", "Снимки", "Отзиви", "Цени", "Коя съм аз", "Въпроси"): one is shown
+ * Admin page sections ("Работни дни", "Начална страница", "Снимки", "Отзиви", "Ценоразпис", "Процедури", "Коя съм аз", "Въпроси"): one is shown
  * at a time, chosen by the link / the URL hash, so a section can be bookmarked or reloaded.
  */
 export function initAdminTabs(root: Document = document): void {

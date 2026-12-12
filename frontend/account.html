@@ -130,7 +130,8 @@
           <a class="admin-tabs__link" href="#home">Начална страница</a>
           <a class="admin-tabs__link" href="#photos">Снимки</a>
           <a class="admin-tabs__link" href="#reviews">Отзиви</a>
-          <a class="admin-tabs__link" href="#prices">Цени</a>
+          <a class="admin-tabs__link" href="#prices">Ценоразпис</a>
+          <a class="admin-tabs__link" href="#procedures">Процедури</a>
           <a class="admin-tabs__link" href="#about">Коя съм аз</a>
           <a class="admin-tabs__link" href="#faq">Въпроси</a>
           <a class="admin-tabs__link" href="#password">Парола</a>
@@ -252,10 +253,27 @@
         >
           <h2 class="panel__title" id="prices-title"><em>Ценоразпис</em></h2>
           <p class="panel__lead">
-            Групи и редове в реда, в който се показват. Цената е свободен текст, например „249 €“,
-            „от 50 €“ или „89–139 €“.
+            Групи и редове в реда, в който се показват на страница „Цени“. Цената е свободен текст,
+            например „249 €“, „от 50 €“ или „89–139 €“. Снимките и страницата на всяка процедура са
+            в раздел <a href="#procedures">„Процедури“</a>.
           </p>
           <form class="content-form" novalidate data-content-editor="prices"></form>
+        </section>
+
+        <section
+          class="panel"
+          id="procedures"
+          aria-labelledby="procedures-title"
+          tabindex="-1"
+          hidden
+          data-admin-panel
+        >
+          <h2 class="panel__title" id="procedures-title"><em>Процедури</em></h2>
+          <p class="panel__lead">
+            Снимките, главната снимка и текстът на страницата на всяка процедура. Имената, цените и
+            реда им се сменят в <a href="#prices">„Ценоразпис“</a>.
+          </p>
+          <form class="content-form" novalidate data-content-editor="procedures"></form>
         </section>
 
         <section

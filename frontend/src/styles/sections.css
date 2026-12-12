@@ -2188,6 +2188,69 @@ a.contacts__value::after {
 .procedure__missing {
   margin: 0;
 }
+/* Extra text blocks under the page text (admin "+"): plain, FAQ-like collapsible, or plum. */
+.procedure__blocks {
+  display: grid;
+  gap: 14px;
+  max-width: 68ch;
+  margin-top: 24px;
+}
+.procedure-block:not(.procedure-block--collapse) {
+  display: grid;
+  gap: 10px;
+}
+.procedure-block--accent:not(.procedure-block--collapse) {
+  padding: clamp(20px, 1rem + 1vw, 28px);
+  border-radius: var(--r-md);
+}
+.procedure-block__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.1875rem, 1.05rem + 0.45vw, 1.5rem);
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.procedure-block__text {
+  display: grid;
+  gap: 12px;
+  font-size: var(--fs-lead);
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.procedure-block__text p,
+.procedure-block .faq-item__answer p {
+  margin: 0;
+}
+.procedure-block .faq-item__answer {
+  display: grid;
+  gap: 12px;
+}
+/* the plum of the booking calendar's section, with its light text */
+.procedure-block--accent {
+  background: var(--booking-bg);
+  color: var(--on-dark);
+}
+.procedure-block--accent .procedure-block__title,
+.procedure-block--accent .procedure-block__text,
+.procedure-block--accent.faq-item .faq-item__answer {
+  color: var(--on-dark);
+}
+.procedure-block--accent.faq-item,
+.procedure-block--accent.faq-item[open] {
+  border-color: var(--booking-line);
+}
+.procedure-block--accent.faq-item summary::after {
+  border-color: var(--booking-line);
+}
+.procedure-block--accent.faq-item[open] summary::after {
+  background: var(--on-dark);
+  border-color: var(--on-dark);
+  color: var(--booking-bg);
+}
+.procedure-block--accent summary:focus-visible {
+  outline-color: var(--on-dark);
+}
 .procedure__missing {
   margin-top: 16px;
   color: var(--ink-2);

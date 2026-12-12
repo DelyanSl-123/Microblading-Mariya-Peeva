@@ -32,6 +32,61 @@ const groups = (): PriceGroup[] => [
 ];
 
 describe('the page of a procedure', () => {
+  it('shows the text blocks: plain, collapsible like the FAQ (closed), plum – escaped', () => {
+    const ref = findProcedure(groups(), 'retush')!;
+    ref.item.blocks = [
+      { title: 'Защо <ретуш>?', text: 'Ред 1\nред 2\n\nАбзац 2' },
+      { title: 'Подготовка', text: 'Без кафе.', collapse: true, accent: true },
+      { text: 'Само лилав', accent: true },
+    ];
+    document.body.innerHTML = renderProcedurePage(ref, { base: '/', supabaseUrl: SB });
+    const blocks = [...document.querySelectorAll('.procedure__blocks > *')];
+    expect(blocks).toHaveLength(3);
+    expect(blocks[0]!.querySelector('h2')!.textContent).toBe('Защо <ретуш>?');
+    expect(blocks[0]!.querySelectorAll('p')).toHaveLength(2);
+    expect(blocks[0]!.classList.contains('procedure-block--accent')).toBe(false);
+    const faq = blocks[1] as HTMLDetailsElement;
+    expect(faq.tagName).toBe('DETAILS');
+    expect(faq.classList.contains('faq-item')).toBe(true);
+    expect(faq.classList.contains('procedure-block--accent')).toBe(true);
+    expect(faq.open).toBe(false);
+    expect(faq.querySelector('summary')!.textContent).toBe('Подготовка');
+    expect(blocks[2]!.tagName).toBe('DIV');
+    expect(blocks[2]!.querySelector('h2')).toBeNull();
+    expect(blocks[2]!.classList.contains('procedure-block--accent')).toBe(true);
+    // they come after the page text and before the buttons
+    expect(document.querySelector('.procedure__blocks + .procedure__actions')).not.toBeNull();
+  });
+  it('keeps only well-formed blocks from the server', () => {
+    const c = parseSiteContent({
+      photos: [],
+      faq: [],
+      prices: [
+        {
+          title: 'Г',
+          category: 'brows',
+          items: [
+            {
+              name: 'Р',
+              price: '1 €',
+              blocks: [
+                { text: ' Т ', accent: 'yes' },
+                { text: 'Без заглавие', collapse: true },
+                { title: 'З', text: '' },
+                'x',
+                { title: 'З', text: 'О', collapse: true, accent: true },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(c!.prices[0]!.items[0]!.blocks).toEqual([
+      { text: 'Т' },
+      { text: 'Без заглавие' },
+      { title: 'З', text: 'О', collapse: true, accent: true },
+    ]);
+  });
   it('finds the procedure by its address', () => {
     expect(findProcedure(groups(), 'phibrows-mikrobleyding')?.item.price).toBe('249 €');
     expect(findProcedure(groups(), 'retush')?.item.name).toBe('Ретуш');

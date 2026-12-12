@@ -20,6 +20,7 @@ import {
   type FaqItem,
   type PriceGroup,
   type PriceItem,
+  type ProcedureBlock,
   type SectionKey,
   type SiteContent,
 } from '../lib/site-content.ts';
@@ -74,50 +75,75 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const dirtyEditors = new Set<string>();
 export const hasUnsavedChanges = () => dirtyEditors.size > 0;
 
+/**
+ * Another view of the same data in its own admin tab (e.g. "Процедури" shows the photos and
+ * pages of the price list). Every view edits one shared state and saves it as a whole, so a
+ * save in one tab never undoes the changes made in the other.
+ */
+interface EditorView<S> {
+  kind: string;
+  /** Tab name, used when the fields to fix are in this view. */
+  tab: string;
+  render(api: EditorApi<S>): Node[];
+  saveLabel: string;
+  savedText: string;
+}
+
 function mountEditor<S>(
-  kind: Kind,
-  form: HTMLFormElement,
+  forms: HTMLFormElement[],
   supabase: SupabaseClient,
   content: SiteContent,
   spec: EditorSpec<S>,
+  views: EditorView<S>[],
+  kind: string,
 ): void {
   let saved = spec.from(content);
   let state = clone(saved);
   let busy = false;
 
-  const body = el('div', { class: 'content-form__body' });
-  const note = el('p', { class: 'save-bar__note', 'aria-live': 'polite' });
-  const status = el('p', {
-    class: 'form-status',
-    role: 'status',
-    'aria-live': 'polite',
-    'data-form-status': true,
+  const parts = views.map((view, i) => {
+    const form = forms[i]!;
+    const body = el('div', { class: 'content-form__body' });
+    const note = el('p', { class: 'save-bar__note', 'aria-live': 'polite' });
+    const status = el('p', {
+      class: 'form-status',
+      role: 'status',
+      'aria-live': 'polite',
+      'data-form-status': true,
+    });
+    const submit = el('button', {
+      class: 'btn btn--primary',
+      type: 'submit',
+      text: view.saveLabel,
+    });
+    const reset = el('button', {
+      class: 'btn btn--outline-ink',
+      type: 'button',
+      text: 'Отмени промените',
+      disabled: true,
+    });
+    form.replaceChildren(
+      body,
+      el(
+        'div',
+        { class: 'save-bar' },
+        note,
+        el('div', { class: 'save-bar__actions' }, reset, submit),
+      ),
+      status,
+    );
+    return { view, form, body, note, status, submit, reset };
   });
-  const submit = el('button', { class: 'btn btn--primary', type: 'submit', text: spec.saveLabel });
-  const reset = el('button', {
-    class: 'btn btn--outline-ink',
-    type: 'button',
-    text: 'Отмени промените',
-    disabled: true,
-  });
-  form.replaceChildren(
-    body,
-    el(
-      'div',
-      { class: 'save-bar' },
-      note,
-      el('div', { class: 'save-bar__actions' }, reset, submit),
-    ),
-    status,
-  );
 
   const refreshDirty = () => {
     const dirty = JSON.stringify(state) !== JSON.stringify(saved);
     if (dirty) dirtyEditors.add(kind);
     else dirtyEditors.delete(kind);
-    note.textContent = dirty ? 'Има незапазени промени.' : 'Всичко е запазено.';
-    form.classList.toggle('is-dirty', dirty);
-    reset.disabled = !dirty || busy;
+    for (const p of parts) {
+      p.note.textContent = dirty ? 'Има незапазени промени.' : 'Всичко е запазено.';
+      p.form.classList.toggle('is-dirty', dirty);
+      p.reset.disabled = !dirty || busy;
+    }
   };
 
   const api: EditorApi<S> = {
@@ -127,6 +153,10 @@ function mountEditor<S>(
     supabase,
     edit(mutate) {
       mutate(state);
+      // the other tabs show the change too (e.g. a renamed procedure in "Процедури")
+      for (const p of parts)
+        if (parts.length > 1 && !p.body.contains(document.activeElement))
+          p.body.replaceChildren(...p.view.render(api));
       refreshDirty();
     },
     change(next, focusKey) {
@@ -134,52 +164,89 @@ function mountEditor<S>(
       render();
       refreshDirty();
       if (focusKey) {
-        const target =
-          body.querySelector<HTMLElement>(
-            `[data-focus="${CSS.escape(focusKey)}"]:not([disabled])`,
-          ) ?? body.querySelector<HTMLElement>(`[data-field="${CSS.escape(focusKey)}"]`);
-        target?.focus();
+        // the visible view first: the same key can be in a hidden tab too
+        const bodies = parts
+          .map((p) => p.body)
+          .sort((a, b) => +!!a.closest('[hidden]') - +!!b.closest('[hidden]'));
+        for (const body of bodies) {
+          const target =
+            body.querySelector<HTMLElement>(
+              `[data-focus="${CSS.escape(focusKey)}"]:not([disabled])`,
+            ) ?? body.querySelector<HTMLElement>(`[data-field="${CSS.escape(focusKey)}"]`);
+          if (target) {
+            target.focus();
+            break;
+          }
+        }
       }
     },
   };
 
   function render() {
-    body.replaceChildren(...spec.render(api));
+    for (const p of parts) p.body.replaceChildren(...p.view.render(api));
   }
 
-  reset.addEventListener('click', () => {
-    const discarded = state;
-    api.change(clone(saved));
-    spec.onDiscard?.(supabase, discarded, saved);
-    setStatusLine(status, 'Промените са отменени.', 'info');
-  });
+  for (const part of parts) {
+    const { form, status, view } = part;
+    part.reset.addEventListener('click', () => {
+      const discarded = state;
+      api.change(clone(saved));
+      spec.onDiscard?.(supabase, discarded, saved);
+      for (const p of parts) setStatusLine(p.status, '');
+      setStatusLine(status, 'Промените са отменени.', 'info');
+    });
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (busy) return;
-    setStatusLine(status, '');
-    if (!showErrors(form, spec.validate(state))) {
-      setStatusLine(status, 'Поправи отбелязаните полета.', 'error');
-      return;
-    }
-    busy = true;
-    submit.disabled = true;
-    form.setAttribute('aria-busy', 'true');
-    const { error } = await spec.save(supabase, state);
-    busy = false;
-    submit.disabled = false;
-    form.removeAttribute('aria-busy');
-    if (error) {
-      setStatusLine(status, contentErrorMessage(error as { message?: string }), 'error');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      for (const p of parts) setStatusLine(p.status, '');
+      const errors = spec.validate(state);
+      // marks the fields in every tab; this tab last, so its first wrong field gets the focus
+      for (const p of parts) if (p !== part) showErrors(p.form, errors);
+      if (!showErrors(form, errors)) {
+        const here = Object.keys(errors).some((k) =>
+          form.querySelector(`[data-error-for="${CSS.escape(k)}"]`),
+        );
+        const elsewhere = parts.filter(
+          (p) =>
+            p !== part &&
+            Object.keys(errors).some((k) =>
+              p.form.querySelector(`[data-error-for="${CSS.escape(k)}"]`),
+            ),
+        );
+        const tabs = elsewhere.map((p) => `„${p.view.tab}“`).join(' и ');
+        setStatusLine(
+          status,
+          here
+            ? `Поправи отбелязаните полета${tabs ? ` (и в ${tabs})` : ''}.`
+            : `Поправи отбелязаните полета в ${tabs || 'формата'}.`,
+          'error',
+        );
+        return;
+      }
+      busy = true;
+      for (const p of parts) {
+        p.submit.disabled = true;
+        p.form.setAttribute('aria-busy', 'true');
+      }
+      const { error } = await spec.save(supabase, state);
+      busy = false;
+      for (const p of parts) {
+        p.submit.disabled = false;
+        p.form.removeAttribute('aria-busy');
+      }
+      if (error) {
+        setStatusLine(status, contentErrorMessage(error as { message?: string }), 'error');
+        refreshDirty();
+        return;
+      }
+      const before = saved;
+      saved = clone(state);
+      spec.onSaved?.(supabase, before, saved);
       refreshDirty();
-      return;
-    }
-    const before = saved;
-    saved = clone(state);
-    spec.onSaved?.(supabase, before, saved);
-    refreshDirty();
-    setStatusLine(status, spec.savedText, 'success');
-  });
+      setStatusLine(status, view.savedText, 'success');
+    });
+  }
 
   render();
   refreshDirty();
@@ -612,7 +679,7 @@ function boldToggle(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: 
     });
     input
       .closest('.edit-row')
-      ?.querySelector('.edit-row__name')
+      ?.querySelector('.edit-row__name, .edit-row__proc-name')
       ?.classList.toggle('is-bold', input.checked);
   });
   return el(
@@ -815,7 +882,7 @@ function photosEditor(
     const now = api.state[gi]?.items[ii]?.photos ?? [];
     if (added.length) setPhotos([...now, ...added], `${key}.add`);
     const done = added.length
-      ? `${added.length === 1 ? 'Снимката е добавена' : `Добавени са ${added.length} снимки`}. Запази ценоразписа, за да се покаже на сайта.`
+      ? `${added.length === 1 ? 'Снимката е добавена' : `Добавени са ${added.length} снимки`}. Запази процедурите, за да се покаже на сайта.`
       : '';
     const line =
       document.querySelector<HTMLElement>(`[data-photo-status="${CSS.escape(key)}"]`) ?? status;
@@ -881,7 +948,7 @@ function coverEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item:
         document.querySelector<HTMLElement>(`[data-photo-status="${CSS.escape(key)}"]`) ?? status;
       setStatusLine(
         line,
-        'Главната снимка е добавена. Запази ценоразписа, за да се покаже на сайта.',
+        'Главната снимка е добавена. Запази процедурите, за да се покаже на сайта.',
       );
     } catch (err) {
       pick.disabled = false;
@@ -949,26 +1016,172 @@ function pageEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: 
       text: 'Отваря се при клик върху процедурата на страница „Процедури“. Заглавието е името на процедурата.',
     }),
     coverEditor(api, gi, ii, item),
-    textField({
-      key: `groups.${gi}.items.${ii}.details`,
-      label: 'Текст на страницата',
-      value: item.details ?? '',
-      max: LIMITS.itemDetails,
-      multiline: true,
-      rows: 6,
-      hint: 'Празен ред = нов абзац. Ако е празно, се показва описанието от „Цени“.',
-      onInput: (v) =>
-        api.edit((s) => {
-          const it = s[gi]!.items[ii]!;
-          if (v.trim()) it.details = v;
-          else delete it.details;
-        }),
-    }),
+    detailsField(api, gi, ii, item),
+    blocksEditor(api, gi, ii, item),
     photosEditor(api, gi, ii, item),
     link,
   );
 }
 
+/** "Текст на страницата" with the "+" that adds a text block under it. */
+function detailsField(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: PriceItem) {
+  const blocks = item.blocks ?? [];
+  const key = `groups.${gi}.items.${ii}.blocks`;
+  const field = textField({
+    key: `groups.${gi}.items.${ii}.details`,
+    label: 'Текст на страницата',
+    value: item.details ?? '',
+    max: LIMITS.itemDetails,
+    multiline: true,
+    rows: 6,
+    hint: 'Празен ред = нов абзац. Ако е празно, се показва описанието от „Ценоразпис“.',
+    onInput: (v) =>
+      api.edit((s) => {
+        const it = s[gi]!.items[ii]!;
+        if (v.trim()) it.details = v;
+        else delete it.details;
+      }),
+  });
+  const full = blocks.length >= LIMITS.itemBlocks;
+  const add = iconButton(
+    'add',
+    full ? `Най-много ${LIMITS.itemBlocks} блокчета` : 'Добави текстово блокче',
+    () => {
+      const state = clone(api.state);
+      const target = state[gi]?.items[ii];
+      if (!target) return;
+      target.blocks = [...blocks, { text: '' }];
+      api.change(state, `${key}.${blocks.length}.text`);
+    },
+    { disabled: full, focusKey: `${key}.add` },
+  );
+  add.classList.add('icon-btn--add');
+  const label = field.querySelector('.field__label')!;
+  const row = el('div', { class: 'field__label-row' });
+  label.replaceWith(row);
+  row.append(label, add);
+  return field;
+}
+
+/** Checkbox of a text block ("Сгъваемо", "Лилав фон"). */
+function blockCheck(key: string, label: string, checked: boolean, onChange: (v: boolean) => void) {
+  const input = el('input', {
+    class: 'edit-row__check-input',
+    type: 'checkbox',
+    'data-focus': key,
+    'data-field': key,
+  });
+  input.checked = checked;
+  input.addEventListener('change', () => onChange(input.checked));
+  return el(
+    'label',
+    { class: 'edit-row__check edit-block__check' },
+    input,
+    el('span', { text: label }),
+  );
+}
+
+/**
+ * The extra text blocks of a procedure's page, added with the "+" next to its text. Each has an
+ * optional title, a text and two checkboxes: "Сгъваемо" (open/close like the FAQ; the title is
+ * then required) and "Лилав фон" (the plum background of the booking calendar).
+ */
+function blocksEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: PriceItem) {
+  const key = `groups.${gi}.items.${ii}.blocks`;
+  const blocks = item.blocks ?? [];
+  const setBlocks = (next: ProcedureBlock[], focusKey?: string) => {
+    const state = clone(api.state);
+    const target = state[gi]?.items[ii];
+    if (!target) return;
+    if (next.length) target.blocks = next;
+    else delete target.blocks;
+    api.change(state, focusKey);
+  };
+  const editBlock = (bi: number, mutate: (b: ProcedureBlock) => void) =>
+    api.edit((s) => {
+      const b = s[gi]?.items[ii]?.blocks?.[bi];
+      if (b) mutate(b);
+    });
+  if (!blocks.length) return listError(key);
+  return el(
+    'div',
+    { class: 'edit-blocks' },
+    el(
+      'ol',
+      {
+        class: 'edit-blocks__list',
+        'aria-label': `Текстови блокчета: ${item.name || 'процедура'}`,
+      },
+      ...blocks.map((b, bi) => {
+        const k = `${key}.${bi}`;
+        const li = el(
+          'li',
+          { class: `edit-block${b.accent ? ' is-accent' : ''}${b.collapse ? ' is-collapse' : ''}` },
+          el(
+            'div',
+            { class: 'edit-block__head' },
+            el('p', { class: 'edit-block__name', text: `Блокче ${bi + 1}` }),
+            rowTools({ list: blocks, set: setBlocks }, bi, `блокче ${bi + 1}`, key),
+          ),
+          textField({
+            key: `${k}.title`,
+            label: 'Заглавие',
+            value: b.title ?? '',
+            max: LIMITS.blockTitle,
+            hint: 'По желание. При сгъваемо блокче е задължително – по него се отваря.',
+            onInput: (v) =>
+              editBlock(bi, (x) => {
+                if (v.trim()) x.title = v;
+                else delete x.title;
+              }),
+          }),
+          textField({
+            key: `${k}.text`,
+            label: 'Текст',
+            value: b.text,
+            max: LIMITS.blockText,
+            multiline: true,
+            rows: 4,
+            required: true,
+            hint: 'Празен ред = нов абзац.',
+            onInput: (v) => editBlock(bi, (x) => (x.text = v)),
+          }),
+          el(
+            'div',
+            { class: 'edit-block__checks' },
+            blockCheck(
+              `${k}.collapse`,
+              'Сгъваемо (отваря се и се затваря като „Често задавани въпроси“)',
+              b.collapse === true,
+              (v) => {
+                editBlock(bi, (x) => {
+                  if (v) x.collapse = true;
+                  else delete x.collapse;
+                });
+                li.classList.toggle('is-collapse', v);
+              },
+            ),
+            blockCheck(`${k}.accent`, 'Лилав фон (като зад календара)', b.accent === true, (v) => {
+              editBlock(bi, (x) => {
+                if (v) x.accent = true;
+                else delete x.accent;
+              });
+              li.classList.toggle('is-accent', v);
+            }),
+          ),
+        );
+        return li;
+      }),
+    ),
+    listError(key),
+  );
+}
+
+/**
+ * One price list, two admin tabs: "Ценоразпис" (groups, names, prices, texts) and "Процедури"
+ * (bold names, main photo, page text and photos of each procedure). Both edit the same list
+ * and save it as a whole with admin_save_prices, so neither tab can wipe the other's fields.
+ */
 const pricesSpec: EditorSpec<PriceGroup[]> = {
   onSaved: (sb, before, after) => void removeUploads(sb, droppedPhotos(before, after)),
   onDiscard: (sb, discarded, kept) => void removeUploads(sb, droppedPhotos(discarded, kept)),
@@ -977,105 +1190,158 @@ const pricesSpec: EditorSpec<PriceGroup[]> = {
   savedText: 'Ценоразписът е запазен. Сайтът вече показва новите цени.',
   validate: validatePrices,
   save: (sb, groups) => sb.rpc('admin_save_prices', { p_groups: groups }),
-  render(api) {
-    const groups = api.state;
-    const setGroups = (l: PriceGroup[], f?: string) => api.change(l, f);
-    const nodes: Node[] = groups.map((g, gi) => {
-      const setItems = (items: PriceGroup['items'], f?: string) =>
-        api.change(
-          groups.map((x, j) => (j === gi ? { ...x, items } : x)),
-          f,
-        );
-      return el(
-        'fieldset',
-        { class: 'edit-group' },
-        el('legend', { class: 'visually-hidden', text: `Група ${gi + 1}` }),
-        el(
-          'div',
-          { class: 'edit-group__head' },
-          textField({
-            key: `groups.${gi}.title`,
-            label: `Група ${gi + 1}`,
-            value: g.title,
-            max: LIMITS.groupTitle,
-            required: true,
-            className: 'edit-group__title',
-            onInput: (v) => api.edit((s) => (s[gi]!.title = v)),
-          }),
-          categoryField(gi, g.category, (v) => api.edit((s) => (s[gi]!.category = v))),
-          rowTools({ list: groups, set: setGroups }, gi, `група ${gi + 1}`, 'groups'),
-        ),
-        el(
-          'ol',
-          { class: 'edit-rows' },
-          ...g.items.map((it, ii) =>
-            el(
-              'li',
-              { class: 'edit-row edit-row--price' },
-              textField({
-                key: `groups.${gi}.items.${ii}.name`,
-                label: 'Процедура',
-                value: it.name,
-                max: LIMITS.itemName,
-                required: true,
-                className: `edit-row__name${it.bold ? ' is-bold' : ''}`,
-                onInput: (v) => api.edit((s) => (s[gi]!.items[ii]!.name = v)),
-              }),
-              textField({
-                key: `groups.${gi}.items.${ii}.price`,
-                label: 'Цена',
-                value: it.price,
-                max: LIMITS.price,
-                required: true,
-                placeholder: '249 €',
-                className: 'edit-row__price',
-                onInput: (v) => api.edit((s) => (s[gi]!.items[ii]!.price = v)),
-              }),
-              rowTools(
-                { list: g.items, set: setItems },
-                ii,
-                `ред ${ii + 1} от група ${gi + 1}`,
-                `groups.${gi}.items`,
-              ),
-              boldToggle(api, gi, ii, it),
-              descriptionEditor(api, gi, ii, it, g.items, setItems),
-              pageEditor(api, gi, ii, it),
-            ),
-          ),
-        ),
-        listError(`groups.${gi}.items`),
-        addButton(
-          'Добави ред',
-          `groups.${gi}.items.add`,
-          () =>
-            setItems(
-              [...g.items, { name: '', price: '' }],
-              `groups.${gi}.items.${g.items.length}.name`,
-            ),
-          g.items.length >= LIMITS.priceItems,
-        ),
+  render: (api) => renderPriceList(api),
+};
+
+function renderPriceList(api: EditorApi<PriceGroup[]>): Node[] {
+  const groups = api.state;
+  const setGroups = (l: PriceGroup[], f?: string) => api.change(l, f);
+  const nodes: Node[] = groups.map((g, gi) => {
+    const setItems = (items: PriceGroup['items'], f?: string) =>
+      api.change(
+        groups.map((x, j) => (j === gi ? { ...x, items } : x)),
+        f,
       );
-    });
-    nodes.push(
-      listError('list'),
-      addButton(
-        'Добави група',
-        'groups.add',
-        () =>
-          setGroups(
-            [...groups, { title: '', category: 'brows', items: [{ name: '', price: '' }] }],
-            `groups.${groups.length}.title`,
+    return el(
+      'fieldset',
+      { class: 'edit-group' },
+      el('legend', { class: 'visually-hidden', text: `Група ${gi + 1}` }),
+      el(
+        'div',
+        { class: 'edit-group__head' },
+        textField({
+          key: `groups.${gi}.title`,
+          label: `Група ${gi + 1}`,
+          value: g.title,
+          max: LIMITS.groupTitle,
+          required: true,
+          className: 'edit-group__title',
+          onInput: (v) => api.edit((s) => (s[gi]!.title = v)),
+        }),
+        categoryField(gi, g.category, (v) => api.edit((s) => (s[gi]!.category = v))),
+        rowTools({ list: groups, set: setGroups }, gi, `група ${gi + 1}`, 'groups'),
+      ),
+      el(
+        'ol',
+        { class: 'edit-rows' },
+        ...g.items.map((it, ii) =>
+          el(
+            'li',
+            { class: 'edit-row edit-row--price' },
+            textField({
+              key: `groups.${gi}.items.${ii}.name`,
+              label: 'Процедура',
+              value: it.name,
+              max: LIMITS.itemName,
+              required: true,
+              className: `edit-row__name${it.bold ? ' is-bold' : ''}`,
+              onInput: (v) => api.edit((s) => (s[gi]!.items[ii]!.name = v)),
+            }),
+            textField({
+              key: `groups.${gi}.items.${ii}.price`,
+              label: 'Цена',
+              value: it.price,
+              max: LIMITS.price,
+              required: true,
+              placeholder: '249 €',
+              className: 'edit-row__price',
+              onInput: (v) => api.edit((s) => (s[gi]!.items[ii]!.price = v)),
+            }),
+            rowTools(
+              { list: g.items, set: setItems },
+              ii,
+              `ред ${ii + 1} от група ${gi + 1}`,
+              `groups.${gi}.items`,
+            ),
+            descriptionEditor(api, gi, ii, it, g.items, setItems),
           ),
-        groups.length >= LIMITS.priceGroups,
+        ),
+      ),
+      listError(`groups.${gi}.items`),
+      addButton(
+        'Добави ред',
+        `groups.${gi}.items.add`,
+        () =>
+          setItems(
+            [...g.items, { name: '', price: '' }],
+            `groups.${gi}.items.${g.items.length}.name`,
+          ),
+        g.items.length >= LIMITS.priceItems,
       ),
     );
-    if (!groups.length)
-      nodes.unshift(
-        el('p', { class: 'panel__empty', text: 'Няма цени – на сайта ценоразписът е скрит.' }),
-      );
-    return nodes;
-  },
-};
+  });
+  nodes.push(
+    listError('list'),
+    addButton(
+      'Добави група',
+      'groups.add',
+      () =>
+        setGroups(
+          [...groups, { title: '', category: 'brows', items: [{ name: '', price: '' }] }],
+          `groups.${groups.length}.title`,
+        ),
+      groups.length >= LIMITS.priceGroups,
+    ),
+  );
+  if (!groups.length)
+    nodes.unshift(
+      el('p', { class: 'panel__empty', text: 'Няма цени – на сайта ценоразписът е скрит.' }),
+    );
+  return nodes;
+}
+
+/** "Процедури": per procedure of the price list, its bold flag and everything on its page. */
+function renderProcedures(api: EditorApi<PriceGroup[]>): Node[] {
+  const groups = api.state;
+  if (!groups.some((g) => g.items.length))
+    return [
+      el('p', {
+        class: 'panel__empty',
+        text: 'Няма процедури. Добави ги в „Ценоразпис“ – тук се появяват веднага.',
+      }),
+    ];
+  return groups.map((g, gi) => {
+    const category = PRICE_CATEGORIES.find((c) => c.key === g.category)?.label ?? '';
+    const titleId = `proc-group-${gi}`;
+    return el(
+      'section',
+      { class: 'edit-group', 'aria-labelledby': titleId },
+      el(
+        'div',
+        { class: 'edit-group__head edit-group__head--proc' },
+        el('h3', {
+          class: 'edit-group__name',
+          id: titleId,
+          text: g.title.trim() || `Група ${gi + 1}`,
+        }),
+        category ? el('span', { class: 'edit-group__tag', text: category }) : null,
+      ),
+      el(
+        'ol',
+        { class: 'edit-rows' },
+        ...g.items.map((it, ii) =>
+          el(
+            'li',
+            { class: 'edit-row edit-row--proc' },
+            el(
+              'div',
+              { class: 'edit-row__proc-head' },
+              el('h4', {
+                class: `edit-row__proc-name${it.bold ? ' is-bold' : ''}`,
+                text: it.name.trim() || `Ред ${ii + 1} (без име)`,
+              }),
+              it.price.trim()
+                ? el('span', { class: 'edit-row__proc-price', text: it.price })
+                : null,
+            ),
+            boldToggle(api, gi, ii, it),
+            pageEditor(api, gi, ii, it),
+          ),
+        ),
+      ),
+    );
+  });
+}
 
 // ------------------------------------------------------------------------------ "Коя съм аз"
 
@@ -1225,9 +1491,33 @@ export function initContentEditors(
   } as const;
   const live = root.querySelector<HTMLElement>('[data-sort-announce]');
   if (live) announce = (text) => (live.textContent = text);
+  const formOf = (kind: string) =>
+    root.querySelector<HTMLFormElement>(`form[data-content-editor="${kind}"]`);
   for (const kind of Object.keys(specs) as Kind[]) {
-    const form = root.querySelector<HTMLFormElement>(`form[data-content-editor="${kind}"]`);
-    if (form) mountEditor(kind, form, supabase, content, specs[kind] as EditorSpec<unknown>);
+    const spec = specs[kind] as EditorSpec<unknown>;
+    const views: EditorView<unknown>[] = [
+      { kind, tab: '', render: spec.render, saveLabel: spec.saveLabel, savedText: spec.savedText },
+    ];
+    if (kind === 'prices') {
+      views[0]!.tab = 'Ценоразпис';
+      views.push({
+        kind: 'procedures',
+        tab: 'Процедури',
+        render: renderProcedures as EditorView<unknown>['render'],
+        saveLabel: 'Запази процедурите',
+        savedText: 'Процедурите са запазени. Сайтът вече показва новите снимки и текстове.',
+      });
+    }
+    const pairs = views.map((v) => [v, formOf(v.kind)] as const).filter(([, f]) => f);
+    if (pairs.length)
+      mountEditor(
+        pairs.map(([, f]) => f!),
+        supabase,
+        content,
+        spec,
+        pairs.map(([v]) => v),
+        kind,
+      );
   }
   window.addEventListener('beforeunload', (e) => {
     if (hasUnsavedChanges()) e.preventDefault();

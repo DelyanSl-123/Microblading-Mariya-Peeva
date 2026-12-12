@@ -13,18 +13,25 @@ import {
   type SupabaseCall,
 } from './fixtures';
 
-// The own page of every procedure (procedure.html?p=…) and how the admin fills it in "Цени".
+// The own page of every procedure (procedure.html?p=…) and how the admin fills it in "Процедури".
 
 const A = 'uploads/0123456789abcdef0123456789abcdef';
 const B = 'uploads/fedcba9876543210fedcba9876543210';
 
-type Item = { details?: string; cover?: string; photos?: string[] };
+type Block = { title?: string; text: string; collapse?: boolean; accent?: boolean };
+type Item = { details?: string; cover?: string; photos?: string[]; blocks?: Block[] };
 function content() {
   const c = demoContent();
   Object.assign(c.prices[0]!.items[0] as Item, {
     details: 'Косъм по косъм.\nДо 18 месеца.\n\nВтори абзац.',
     cover: A,
     photos: [A, B],
+    blocks: [
+      { title: 'Как да се подготвя?', text: 'Без кафе в деня на процедурата.' },
+      { title: 'Колко трае?', text: 'Около 2 часа.\n\nРетушът е след 6 седмици.', collapse: true },
+      { title: 'Важно', text: 'Не се препоръчва при бременност.', collapse: true, accent: true },
+      { text: 'Безплатна консултация по снимка.', accent: true },
+    ],
   });
   return c;
 }
@@ -98,6 +105,31 @@ test.describe('page of a procedure', () => {
     await expect(page).toHaveURL(/\/services\.html#brows$/);
   });
 
+  test('text blocks: plain, FAQ-like open/close and on the plum background', async ({ page }) => {
+    await routeContent(page, content());
+    await page.goto('/procedure.html?p=phibrows-mikrobleyding');
+    const blocks = page.locator('.procedure__blocks > *');
+    await expect(blocks).toHaveCount(4);
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Как да се подготвя?' }),
+    ).toBeVisible();
+    // collapsible: closed at first, like the FAQ; a click opens and closes it
+    const item = page.locator('details.procedure-block', { hasText: 'Колко трае?' });
+    const answer = item.getByText('Ретушът е след 6 седмици.');
+    await expect(answer).toBeHidden();
+    await item.locator('summary').click();
+    await expect(answer).toBeVisible();
+    await item.locator('summary').click();
+    await expect(answer).toBeHidden();
+    // looks like an FAQ item of the home page
+    await expect(item).toHaveClass(/faq-item/);
+    // plum like the booking calendar: rgb(124, 49, 101) = #7c3165 in the light theme
+    for (const n of [2, 3])
+      await expect(blocks.nth(n)).toHaveCSS('background-color', 'rgb(124, 49, 101)');
+    await expect(blocks.nth(0)).not.toHaveCSS('background-color', 'rgb(124, 49, 101)');
+    await expect(blocks.nth(3)).toHaveText('Безплатна консултация по снимка.');
+  });
+
   test('without the server the page shows the price list of the build', async ({ page }) => {
     await page.route(`${SUPABASE_URL}/**`, (r) => r.abort());
     await page.goto('/procedure.html?p=retush-do-8-sedmitsi-sled-protsedura');
@@ -122,6 +154,8 @@ test.describe('page of a procedure', () => {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       await page.goto('/procedure.html?p=phibrows-mikrobleyding');
       await expect(page.locator('.procedure__gallery img').first()).toBeVisible();
+      // the collapsible text blocks open, so their texts are checked too
+      for (const s of await page.locator('details.procedure-block summary').all()) await s.click();
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();
@@ -137,8 +171,8 @@ test.describe('admin: the page of a procedure', () => {
 
   test('main photo and text are saved with the price list', async ({ page }) => {
     const calls = await mockSupabase(page, { user: ADMIN });
-    await page.goto('/account.html#prices');
-    const form = page.locator('form[data-content-editor="prices"]');
+    await page.goto('/account.html#procedures');
+    const form = page.locator('form[data-content-editor="procedures"]');
     const block = form.locator('.edit-row__page').first();
     await expect(
       form.getByRole('group', { name: 'Страница на процедурата' }).first(),
@@ -152,7 +186,7 @@ test.describe('admin: the page of a procedure', () => {
       .locator('[data-procedure-cover-input="groups.0.items.0.cover"]')
       .setInputFiles(resolve(__dirname, '../../frontend/public/icon-512.png'));
     await expect(form.locator('[data-photo-status="groups.0.items.0.cover"]')).toHaveText(
-      'Главната снимка е добавена. Запази ценоразписа, за да се покаже на сайта.',
+      'Главната снимка е добавена. Запази процедурите, за да се покаже на сайта.',
     );
     const block2 = form.locator('.edit-row__page').first();
     await expect(
@@ -166,8 +200,8 @@ test.describe('admin: the page of a procedure', () => {
     await block2
       .getByRole('textbox', { name: 'Текст на страницата' })
       .fill('Първи ред\n\nВтори абзац');
-    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
-    await expect(form.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
+    await form.getByRole('button', { name: 'Запази процедурите' }).click();
+    await expect(form.locator('[data-form-status]')).toContainText('Процедурите са запазени');
     const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
       items: Item[];
     }[];
@@ -187,10 +221,78 @@ test.describe('admin: the page of a procedure', () => {
       form.locator('.edit-row__page').first().getByRole('button', { name: 'Добави главна снимка' }),
     ).toBeFocused();
     expect(calls.filter((x) => x.method === 'DELETE')).toHaveLength(0);
-    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await form.getByRole('button', { name: 'Запази процедурите' }).click();
     await expect
       .poll(() => calls.filter((x) => x.method === 'DELETE').map((x) => JSON.stringify(x.body)))
       .toEqual([JSON.stringify({ prefixes: [`${uploaded}-800.jpg`, `${uploaded}-1600.jpg`] })]);
+  });
+
+  test('"+" adds text blocks with "Сгъваемо" and "Лилав фон", saved with the list', async ({
+    page,
+  }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#procedures');
+    const form = page.locator('form[data-content-editor="procedures"]');
+    const block = form.locator('.edit-row__page').first();
+    const plus = block.getByRole('button', { name: 'Добави текстово блокче' });
+    // the "+" is next to the label "Текст на страницата"
+    await expect(block.locator('.field__label-row')).toContainText('Текст на страницата');
+    await plus.click();
+    const texts = block.getByRole('textbox', { name: 'Текст', exact: true });
+    await expect(texts.first()).toBeFocused();
+    await texts.first().fill('Обикновен текст.');
+    await plus.click();
+    await expect(texts.nth(1)).toBeFocused();
+    await texts.nth(1).fill('Без кафе.\n\nБез алкохол.');
+    const blocks = block.locator('.edit-block');
+    await blocks
+      .nth(1)
+      .getByRole('checkbox', { name: /Сгъваемо/ })
+      .check();
+    await blocks
+      .nth(1)
+      .getByRole('checkbox', { name: /Лилав фон/ })
+      .check();
+    await expect(blocks.nth(1)).toHaveClass(/is-accent/);
+
+    // a collapsible block opens by its title: nothing is sent without one
+    await form.getByRole('button', { name: 'Запази процедурите' }).click();
+    const title2 = blocks.nth(1).getByRole('textbox', { name: 'Заглавие' });
+    await expect(title2).toBeFocused();
+    await expect(
+      blocks
+        .nth(1)
+        .locator('.field__error')
+        .filter({ hasText: 'Сгъваемото блокче се отваря от заглавието' }),
+    ).toHaveCount(1);
+    expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
+    await title2.fill('Как да се подготвя?');
+
+    // a third one, moved up and removed again
+    await plus.click();
+    await texts.nth(2).fill('Ще го махна');
+    await block.getByRole('button', { name: 'Премести нагоре: блокче 3' }).click();
+    await expect(texts.nth(1)).toHaveValue('Ще го махна');
+    await block.getByRole('button', { name: 'Изтрий: блокче 2' }).click();
+    await expect(texts).toHaveCount(2);
+
+    await form.getByRole('button', { name: 'Запази процедурите' }).click();
+    await expect(form.locator('[data-form-status]')).toContainText('Процедурите са запазени');
+    const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
+      items: Item[];
+    }[];
+    expect(groups[0]!.items[0]!.blocks).toEqual([
+      { text: 'Обикновен текст.' },
+      {
+        text: 'Без кафе.\n\nБез алкохол.',
+        collapse: true,
+        accent: true,
+        title: 'Как да се подготвя?',
+      },
+    ]);
+    expect(groups[0]!.items[1]!.blocks).toBeUndefined();
+    const axe = await new AxeBuilder({ page }).include('#procedures').analyze();
+    expect(axe.violations).toEqual([]);
   });
 
   test('"Махни описанието" keeps the photos and the page of the procedure', async ({ page }) => {
@@ -215,6 +317,7 @@ test.describe('admin: the page of a procedure', () => {
       details: 'Косъм по косъм.\nДо 18 месеца.\n\nВтори абзац.',
       cover: A,
       photos: [A, B],
+      blocks: (content().prices[0]!.items[0] as Item).blocks,
     });
   });
 });
