@@ -402,16 +402,12 @@
   top: 0;
   z-index: 5;
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 6px;
-  overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-lg);
   background: var(--surface);
-  scrollbar-width: none;
-}
-.admin-tabs::-webkit-scrollbar {
-  display: none;
 }
 .admin-tabs__link {
   display: inline-flex;
@@ -852,6 +848,10 @@
   }
   .edit-group__head .row-tools {
     justify-content: flex-end;
+  }
+  .edit-group__head--proc {
+    flex-direction: row;
+    align-items: baseline;
   }
 }
 @media (max-width: 599px) {
