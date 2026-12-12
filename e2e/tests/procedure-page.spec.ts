@@ -137,8 +137,8 @@ test.describe('admin: the page of a procedure', () => {
 
   test('main photo and text are saved with the price list', async ({ page }) => {
     const calls = await mockSupabase(page, { user: ADMIN });
-    await page.goto('/account.html#prices');
-    const form = page.locator('form[data-content-editor="prices"]');
+    await page.goto('/account.html#procedures');
+    const form = page.locator('form[data-content-editor="procedures"]');
     const block = form.locator('.edit-row__page').first();
     await expect(
       form.getByRole('group', { name: 'Страница на процедурата' }).first(),
@@ -152,7 +152,7 @@ test.describe('admin: the page of a procedure', () => {
       .locator('[data-procedure-cover-input="groups.0.items.0.cover"]')
       .setInputFiles(resolve(__dirname, '../../frontend/public/icon-512.png'));
     await expect(form.locator('[data-photo-status="groups.0.items.0.cover"]')).toHaveText(
-      'Главната снимка е добавена. Запази ценоразписа, за да се покаже на сайта.',
+      'Главната снимка е добавена. Запази процедурите, за да се покаже на сайта.',
     );
     const block2 = form.locator('.edit-row__page').first();
     await expect(
@@ -166,8 +166,8 @@ test.describe('admin: the page of a procedure', () => {
     await block2
       .getByRole('textbox', { name: 'Текст на страницата' })
       .fill('Първи ред\n\nВтори абзац');
-    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
-    await expect(form.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
+    await form.getByRole('button', { name: 'Запази процедурите' }).click();
+    await expect(form.locator('[data-form-status]')).toContainText('Процедурите са запазени');
     const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
       items: Item[];
     }[];
@@ -187,7 +187,7 @@ test.describe('admin: the page of a procedure', () => {
       form.locator('.edit-row__page').first().getByRole('button', { name: 'Добави главна снимка' }),
     ).toBeFocused();
     expect(calls.filter((x) => x.method === 'DELETE')).toHaveLength(0);
-    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await form.getByRole('button', { name: 'Запази процедурите' }).click();
     await expect
       .poll(() => calls.filter((x) => x.method === 'DELETE').map((x) => JSON.stringify(x.body)))
       .toEqual([JSON.stringify({ prefixes: [`${uploaded}-800.jpg`, `${uploaded}-1600.jpg`] })]);

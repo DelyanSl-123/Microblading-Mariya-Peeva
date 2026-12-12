@@ -612,7 +612,54 @@
 .edit-row--price {
   grid-template-columns: minmax(0, 1fr) minmax(0, 150px) auto;
 }
-/* "Удебели името" (admin "Цени"): the name field previews the bold name */
+/* admin "Процедури": the same price list, one block per procedure with its name as a heading */
+.edit-group__head--proc {
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+.edit-group__name {
+  margin: 0;
+  font-family: var(--font-serif, inherit);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.edit-group__tag {
+  padding: 2px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+.edit-row--proc {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.edit-row__proc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+.edit-row__proc-name {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.edit-row__proc-name.is-bold {
+  font-weight: 700;
+}
+.edit-row__proc-price {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.panel__lead a {
+  color: var(--accent-text);
+  text-underline-offset: 3px;
+}
+/* "Удебели името" (admin "Ценоразпис"): the name field previews the bold name */
 .edit-row__name.is-bold .input {
   font-weight: 700;
 }
@@ -648,7 +695,7 @@
 .edit-row__desc .field {
   justify-self: stretch;
 }
-/* photos of a procedure (admin "Цени") */
+/* photos of a procedure (admin "Процедури") */
 .edit-row__photos {
   display: grid;
   grid-column: 1 / -1;
