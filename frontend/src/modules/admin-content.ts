@@ -20,6 +20,7 @@ import {
   type FaqItem,
   type PriceGroup,
   type PriceItem,
+  type ProcedureBlock,
   type SectionKey,
   type SiteContent,
 } from '../lib/site-content.ts';
@@ -1015,23 +1016,164 @@ function pageEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: 
       text: 'Отваря се при клик върху процедурата на страница „Процедури“. Заглавието е името на процедурата.',
     }),
     coverEditor(api, gi, ii, item),
-    textField({
-      key: `groups.${gi}.items.${ii}.details`,
-      label: 'Текст на страницата',
-      value: item.details ?? '',
-      max: LIMITS.itemDetails,
-      multiline: true,
-      rows: 6,
-      hint: 'Празен ред = нов абзац. Ако е празно, се показва описанието от „Ценоразпис“.',
-      onInput: (v) =>
-        api.edit((s) => {
-          const it = s[gi]!.items[ii]!;
-          if (v.trim()) it.details = v;
-          else delete it.details;
-        }),
-    }),
+    detailsField(api, gi, ii, item),
+    blocksEditor(api, gi, ii, item),
     photosEditor(api, gi, ii, item),
     link,
+  );
+}
+
+/** "Текст на страницата" with the "+" that adds a text block under it. */
+function detailsField(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: PriceItem) {
+  const blocks = item.blocks ?? [];
+  const key = `groups.${gi}.items.${ii}.blocks`;
+  const field = textField({
+    key: `groups.${gi}.items.${ii}.details`,
+    label: 'Текст на страницата',
+    value: item.details ?? '',
+    max: LIMITS.itemDetails,
+    multiline: true,
+    rows: 6,
+    hint: 'Празен ред = нов абзац. Ако е празно, се показва описанието от „Ценоразпис“.',
+    onInput: (v) =>
+      api.edit((s) => {
+        const it = s[gi]!.items[ii]!;
+        if (v.trim()) it.details = v;
+        else delete it.details;
+      }),
+  });
+  const full = blocks.length >= LIMITS.itemBlocks;
+  const add = iconButton(
+    'add',
+    full ? `Най-много ${LIMITS.itemBlocks} блокчета` : 'Добави текстово блокче',
+    () => {
+      const state = clone(api.state);
+      const target = state[gi]?.items[ii];
+      if (!target) return;
+      target.blocks = [...blocks, { text: '' }];
+      api.change(state, `${key}.${blocks.length}.text`);
+    },
+    { disabled: full, focusKey: `${key}.add` },
+  );
+  add.classList.add('icon-btn--add');
+  const label = field.querySelector('.field__label')!;
+  const row = el('div', { class: 'field__label-row' });
+  label.replaceWith(row);
+  row.append(label, add);
+  return field;
+}
+
+/** Checkbox of a text block ("Сгъваемо", "Лилав фон"). */
+function blockCheck(key: string, label: string, checked: boolean, onChange: (v: boolean) => void) {
+  const input = el('input', {
+    class: 'edit-row__check-input',
+    type: 'checkbox',
+    'data-focus': key,
+    'data-field': key,
+  });
+  input.checked = checked;
+  input.addEventListener('change', () => onChange(input.checked));
+  return el(
+    'label',
+    { class: 'edit-row__check edit-block__check' },
+    input,
+    el('span', { text: label }),
+  );
+}
+
+/**
+ * The extra text blocks of a procedure's page, added with the "+" next to its text. Each has an
+ * optional title, a text and two checkboxes: "Сгъваемо" (open/close like the FAQ; the title is
+ * then required) and "Лилав фон" (the plum background of the booking calendar).
+ */
+function blocksEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: PriceItem) {
+  const key = `groups.${gi}.items.${ii}.blocks`;
+  const blocks = item.blocks ?? [];
+  const setBlocks = (next: ProcedureBlock[], focusKey?: string) => {
+    const state = clone(api.state);
+    const target = state[gi]?.items[ii];
+    if (!target) return;
+    if (next.length) target.blocks = next;
+    else delete target.blocks;
+    api.change(state, focusKey);
+  };
+  const editBlock = (bi: number, mutate: (b: ProcedureBlock) => void) =>
+    api.edit((s) => {
+      const b = s[gi]?.items[ii]?.blocks?.[bi];
+      if (b) mutate(b);
+    });
+  if (!blocks.length) return listError(key);
+  return el(
+    'div',
+    { class: 'edit-blocks' },
+    el(
+      'ol',
+      {
+        class: 'edit-blocks__list',
+        'aria-label': `Текстови блокчета: ${item.name || 'процедура'}`,
+      },
+      ...blocks.map((b, bi) => {
+        const k = `${key}.${bi}`;
+        const li = el(
+          'li',
+          { class: `edit-block${b.accent ? ' is-accent' : ''}${b.collapse ? ' is-collapse' : ''}` },
+          el(
+            'div',
+            { class: 'edit-block__head' },
+            el('p', { class: 'edit-block__name', text: `Блокче ${bi + 1}` }),
+            rowTools({ list: blocks, set: setBlocks }, bi, `блокче ${bi + 1}`, key),
+          ),
+          textField({
+            key: `${k}.title`,
+            label: 'Заглавие',
+            value: b.title ?? '',
+            max: LIMITS.blockTitle,
+            hint: 'По желание. При сгъваемо блокче е задължително – по него се отваря.',
+            onInput: (v) =>
+              editBlock(bi, (x) => {
+                if (v.trim()) x.title = v;
+                else delete x.title;
+              }),
+          }),
+          textField({
+            key: `${k}.text`,
+            label: 'Текст',
+            value: b.text,
+            max: LIMITS.blockText,
+            multiline: true,
+            rows: 4,
+            required: true,
+            hint: 'Празен ред = нов абзац.',
+            onInput: (v) => editBlock(bi, (x) => (x.text = v)),
+          }),
+          el(
+            'div',
+            { class: 'edit-block__checks' },
+            blockCheck(
+              `${k}.collapse`,
+              'Сгъваемо (отваря се и се затваря като „Често задавани въпроси“)',
+              b.collapse === true,
+              (v) => {
+                editBlock(bi, (x) => {
+                  if (v) x.collapse = true;
+                  else delete x.collapse;
+                });
+                li.classList.toggle('is-collapse', v);
+              },
+            ),
+            blockCheck(`${k}.accent`, 'Лилав фон (като зад календара)', b.accent === true, (v) => {
+              editBlock(bi, (x) => {
+                if (v) x.accent = true;
+                else delete x.accent;
+              });
+              li.classList.toggle('is-accent', v);
+            }),
+          ),
+        );
+        return li;
+      }),
+    ),
+    listError(key),
   );
 }
 

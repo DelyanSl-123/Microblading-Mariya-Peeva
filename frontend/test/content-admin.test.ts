@@ -52,6 +52,26 @@ describe('validation (mirrors the database)', () => {
       'groups.0.items.0.description': `Най-много ${LIMITS.itemDescription} знака.`,
     });
   });
+  it('prices: text blocks need a text; a collapsible one also a title', () => {
+    const row = (
+      blocks: { title?: string; text: string; collapse?: boolean; accent?: boolean }[],
+    ) => [{ title: 'Г', category: 'brows' as const, items: [{ name: 'Р', price: '1 €', blocks }] }];
+    expect(
+      validatePrices(row([{ text: 'Т' }, { title: 'В', text: 'О', collapse: true, accent: true }])),
+    ).toEqual({});
+    expect(
+      validatePrices(
+        row([{ text: ' ' }, { text: 'О', collapse: true }, { title: 'х'.repeat(201), text: 'О' }]),
+      ),
+    ).toEqual({
+      'groups.0.items.0.blocks.0.text': 'Попълни полето.',
+      'groups.0.items.0.blocks.1.title': 'Сгъваемото блокче се отваря от заглавието – напиши го.',
+      'groups.0.items.0.blocks.2.title': `Най-много ${LIMITS.blockTitle} знака.`,
+    });
+    expect(validatePrices(row(Array.from({ length: 11 }, () => ({ text: 'Т' }))))).toEqual({
+      'groups.0.items.0.blocks': `Най-много ${LIMITS.itemBlocks} блокчета.`,
+    });
+  });
   it('prices: the boundary length is allowed', () => {
     expect(
       validatePrices([

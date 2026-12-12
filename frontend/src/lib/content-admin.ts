@@ -181,6 +181,17 @@ export function validatePrices(groups: PriceGroup[]): ContentErrors {
         max: LIMITS.itemDetails,
         multiline: true,
       });
+      const blocks = it.blocks ?? [];
+      if (blocks.length > LIMITS.itemBlocks)
+        e[`groups.${gi}.items.${ii}.blocks`] = `Най-много ${LIMITS.itemBlocks} блокчета.`;
+      blocks.forEach((b, bi) => {
+        const key = `groups.${gi}.items.${ii}.blocks.${bi}`;
+        // a collapsible block opens by its title, so it needs one
+        check(e, `${key}.title`, b.title ?? '', { min: 0, max: LIMITS.blockTitle });
+        if (b.collapse && !cleanLength(b.title ?? ''))
+          e[`${key}.title`] = 'Сгъваемото блокче се отваря от заглавието – напиши го.';
+        check(e, `${key}.text`, b.text, { min: 1, max: LIMITS.blockText, multiline: true });
+      });
     });
   });
   return e;

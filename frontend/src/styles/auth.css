@@ -728,6 +728,7 @@
 /* everything on the procedure's own page: a framed block in the row */
 .edit-row__page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* long buttons wrap instead of widening the frame */
   grid-column: 1 / -1;
   gap: 16px;
   min-width: 0;
@@ -754,6 +755,79 @@
 }
 .proc-cover {
   justify-items: start;
+}
+.edit-row__page .btn {
+  max-width: 100%;
+  white-space: normal;
+}
+@media (max-width: 599px) {
+  .edit-row__page {
+    padding: 12px;
+  }
+  .edit-row--proc,
+  .edit-block {
+    padding: 10px;
+  }
+  .edit-block.is-accent {
+    padding-left: 16px;
+  }
+}
+/* "Текст на страницата" with its "+" and the text blocks it adds */
+.field__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.icon-btn--add {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.edit-blocks {
+  display: grid;
+  gap: 10px;
+}
+.edit-blocks__list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.edit-block {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.edit-block.is-collapse {
+  border-style: solid;
+}
+/* "Лилав фон": a plum edge previews the background on the site */
+.edit-block.is-accent {
+  border-color: var(--booking-bg);
+  box-shadow: inset 6px 0 0 var(--booking-bg);
+  padding-left: 22px;
+}
+.edit-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.edit-block__name {
+  margin: 0;
+  font-weight: 600;
+}
+.edit-block__checks {
+  display: grid;
+  gap: 2px;
+}
+.edit-block__check {
+  grid-column: auto;
 }
 .edit-row__page-link {
   justify-self: start;
