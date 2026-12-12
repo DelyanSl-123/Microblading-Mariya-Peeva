@@ -12,7 +12,7 @@
 create function public.procedure_blocks(p jsonb)
 returns jsonb
 language plpgsql
-immutable
+stable
 set search_path = ''
 as $$
 declare
