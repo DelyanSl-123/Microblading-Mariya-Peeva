@@ -123,8 +123,8 @@ test.describe('home page shows the admin content', () => {
   });
 });
 
-test.describe('procedures and price pages show the admin price list', () => {
-  test('procedures page: the procedure names and prices, no texts', async ({ page }) => {
+test.describe('procedures and price pages show the admin lists', () => {
+  test('procedures page: the procedure names, no prices or texts', async ({ page }) => {
     await routeContent(page, demoContent());
     await page.goto('/services.html#lashes');
     const lashes = page.locator('#panel-lashes');
@@ -139,7 +139,7 @@ test.describe('procedures and price pages show the admin price list', () => {
 
   test('procedures page: each procedure is a card with its first photo', async ({ page }) => {
     const c = demoContent();
-    (c.prices[0]!.items[0] as { photos?: string[] }).photos = [
+    c.procedures[0]!.photos = [
       'uploads/0123456789abcdef0123456789abcdef',
       'uploads/fedcba9876543210fedcba9876543210',
     ];
@@ -273,7 +273,7 @@ test.describe('admin page: content', () => {
       .nth(2)
       .fill('Оформяне на вежди');
     await form.getByRole('textbox', { name: 'Цена', exact: true }).nth(2).fill('12 €');
-    // the group's tab on the procedures page
+    // the group's tab on the price page
     const category = form.getByRole('combobox', { name: 'Категория', exact: true });
     await expect(category).toHaveCount(2);
     await expect(category.first()).toHaveValue('brows');
@@ -296,6 +296,8 @@ test.describe('admin page: content', () => {
         },
       ],
     });
+    // a new price row needs no procedure: the procedures are not saved or changed
+    expect(rpc(calls, 'admin_save_procedures')).toHaveLength(0);
   });
 
   test('price list: add, edit and remove the text under a procedure', async ({ page }) => {
@@ -340,13 +342,13 @@ test.describe('admin page: content', () => {
     expect(groups[1]!.items[0]).toEqual({ name: 'Ламиниране + боядисване', price: '59 €' });
   });
 
-  test('procedure photos: upload, reorder and remove, then save with the price list', async ({
+  test('procedure photos: upload, reorder and remove, then save with the procedures', async ({
     page,
   }) => {
     const A = 'uploads/0123456789abcdef0123456789abcdef';
     const B = 'uploads/fedcba9876543210fedcba9876543210';
     const c = demoContent();
-    (c.prices[0]!.items[0] as { photos?: string[] }).photos = [A, B];
+    c.procedures[0]!.photos = [A, B];
     const calls = await mockSupabase(page, {
       user: ADMIN,
       handler: ({ path }) =>
@@ -371,9 +373,9 @@ test.describe('admin page: content', () => {
 
     // upload one more: two framed JPEGs go to Storage at once
     await form
-      .locator('[data-procedure-photo-input="groups.0.items.0.photos"]')
+      .locator('[data-procedure-photo-input="procedures.0.photos"]')
       .setInputFiles(resolve(__dirname, '../../frontend/public/icon-512.png'));
-    await expect(form.locator('[data-photo-status="groups.0.items.0.photos"]')).toHaveText(
+    await expect(form.locator('[data-photo-status="procedures.0.photos"]')).toHaveText(
       'Снимката е добавена. Запази процедурите, за да се покаже на сайта.',
     );
     await expect(row.getByText('Снимки (3 от 12)')).toBeVisible();
@@ -389,12 +391,12 @@ test.describe('admin page: content', () => {
     const added = uploads[0]!.path.match(/uploads\/[0-9a-f]{32}/)![0];
 
     // a file that is not a photo is explained, nothing changes
-    await form.locator('[data-procedure-photo-input="groups.0.items.0.photos"]').setInputFiles({
+    await form.locator('[data-procedure-photo-input="procedures.0.photos"]').setInputFiles({
       name: 'notes.txt',
       mimeType: 'text/plain',
       buffer: Buffer.from('not a photo'),
     });
-    await expect(form.locator('[data-photo-status="groups.0.items.0.photos"]')).toHaveText(
+    await expect(form.locator('[data-photo-status="procedures.0.photos"]')).toHaveText(
       '„notes.txt“ не е снимка.',
     );
     await expect(row.getByText('Снимки (3 от 12)')).toBeVisible();
@@ -406,11 +408,11 @@ test.describe('admin page: content', () => {
 
     await form.getByRole('button', { name: 'Запази процедурите' }).click();
     await expect(form.locator('[data-form-status]')).toContainText('Процедурите са запазени');
-    const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
-      items: { photos?: string[] }[];
+    const saved = rpc(calls, 'admin_save_procedures').at(-1)!.body!.p_items as {
+      photos?: string[];
     }[];
-    expect(groups[0]!.items[0]!.photos).toEqual([A, added]);
-    expect(groups[0]!.items[1]!.photos).toBeUndefined();
+    expect(saved[0]!.photos).toEqual([A, added]);
+    expect(saved[1]!.photos).toBeUndefined();
     // only after the save is the removed photo deleted from Storage
     await expect
       .poll(() => calls.filter((x) => x.method === 'DELETE').map((x) => JSON.stringify(x.body)))
@@ -424,13 +426,13 @@ test.describe('admin page: content', () => {
     await page.goto('/account.html#procedures');
     const form = page.locator('form[data-content-editor="procedures"]');
     await form
-      .locator('[data-procedure-photo-input="groups.0.items.1.photos"]')
+      .locator('[data-procedure-photo-input="procedures.1.photos"]')
       .setInputFiles(resolve(__dirname, '../../frontend/public/icon-512.png'));
     await expect(form.locator('.edit-row').nth(1).getByText('Снимки (1 от 12)')).toBeVisible();
     await form.getByRole('button', { name: 'Отмени промените' }).click();
     await expect(form.locator('.proc-photos__img')).toHaveCount(0);
     await expect.poll(() => calls.filter((x) => x.method === 'DELETE').length).toBe(1);
-    expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
+    expect(rpc(calls, 'admin_save_procedures')).toHaveLength(0);
   });
 
   test('price list: an unexpected server error shows its code, the edits stay', async ({
@@ -468,88 +470,103 @@ test.describe('admin page: content', () => {
     await expect(form.getByRole('button', { name: 'Отмени промените' })).toBeDisabled();
   });
 
-  test('"Ценоразпис" and "Процедури" edit one list: a save keeps the other tab\'s changes', async ({
+  test('"Процедури": a procedure without a price – add, name, move to another tab, remove', async ({
     page,
   }) => {
     const calls = await mockSupabase(page, { user: ADMIN });
-    await page.goto('/account.html#prices');
-    const tabs = page.getByRole('navigation', { name: 'Раздели' });
-    const prices = page.locator('form[data-content-editor="prices"]');
+    await page.goto('/account.html#procedures');
     const procs = page.locator('form[data-content-editor="procedures"]');
-    // the price list has no photos or page texts any more, the procedures tab has no prices
-    await expect(prices.locator('.edit-row__page, .proc-photos')).toHaveCount(0);
-    await expect(prices.getByRole('checkbox')).toHaveCount(0);
-
-    await prices.getByRole('textbox', { name: 'Цена', exact: true }).first().fill('259 €');
-    await prices
-      .getByRole('textbox', { name: 'Процедура', exact: true })
-      .first()
-      .fill('PhiBrows вежди');
-
-    await tabs.getByRole('link', { name: 'Процедури' }).click();
-    await expect(procs.getByRole('textbox', { name: 'Цена' })).toHaveCount(0);
-    // the unsaved name is already here, the procedures are grouped like the price list
+    // one section per tab of the procedures page, no prices here
     await expect(procs.getByRole('heading', { level: 3 })).toHaveText([
-      'Перманентен грим',
-      'Процедури за мигли',
+      'Вежди',
+      'Мигли',
+      'Премахване на стар пигмент',
     ]);
-    await expect(procs.getByRole('heading', { level: 4 }).first()).toHaveText('PhiBrows вежди');
-    await expect(procs.locator('.save-bar__note')).toHaveText('Има незапазени промени.');
+    await expect(procs.getByRole('textbox', { name: 'Цена' })).toHaveCount(0);
+    const names = procs.getByRole('textbox', { name: 'Име на процедурата' });
+    await expect(names).toHaveCount(3);
+    await expect(procs.getByText('Няма процедури в този раздел.')).toBeVisible();
+
+    // a new procedure that is not in the price list, in "Мигли"
+    const lashes = procs.getByRole('region', { name: 'Мигли' });
+    await lashes.getByRole('button', { name: 'Добави процедура' }).click();
+    await expect(names).toHaveCount(4);
+    await expect(lashes.getByRole('textbox', { name: 'Име на процедурата' }).nth(1)).toBeFocused();
+    // without a name nothing is sent
+    await procs.getByRole('button', { name: 'Запази процедурите' }).click();
+    await expect(procs.locator('[data-form-status]')).toHaveText('Поправи отбелязаните полета.');
+    expect(rpc(calls, 'admin_save_procedures')).toHaveLength(0);
+    await lashes.getByRole('textbox', { name: 'Име на процедурата' }).nth(1).fill('Lash lift');
+
+    // "Ретуш" moves to the last tab, then the first procedure goes away
+    await procs
+      .getByRole('combobox', { name: 'Раздел' })
+      .nth(1)
+      .selectOption({ label: 'Премахване на стар пигмент' });
+    const removal = procs.getByRole('region', { name: 'Премахване на стар пигмент' });
+    await expect(removal.getByRole('textbox', { name: 'Име на процедурата' })).toHaveValue('Ретуш');
+    await procs.getByRole('button', { name: 'Изтрий: PhiBrows микроблейдинг' }).click();
+    await expect(procs.getByRole('region', { name: 'Вежди' })).toContainText(
+      'Няма процедури в този раздел.',
+    );
+    // up and down move a procedure among those of its own tab
+    await expect(lashes.getByRole('button', { name: 'Премести нагоре: Lash lift' })).toBeEnabled();
+    await lashes.getByRole('button', { name: 'Премести нагоре: Lash lift' }).click();
+    await expect(lashes.getByRole('textbox', { name: 'Име на процедурата' }).first()).toHaveValue(
+      'Lash lift',
+    );
     const axe = await new AxeBuilder({ page }).include('#procedures').analyze();
     expect(axe.violations).toEqual([]);
 
-    await procs
-      .getByRole('textbox', { name: 'Текст на страницата' })
-      .first()
-      .fill('Естествен ефект.');
     await procs.getByRole('button', { name: 'Запази процедурите' }).click();
     await expect(procs.locator('[data-form-status]')).toContainText('Процедурите са запазени');
-    const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
-      items: object[];
-    }[];
-    // both tabs' changes in one save: nothing is lost
-    expect(groups[0]!.items[0]).toMatchObject({
-      name: 'PhiBrows вежди',
-      price: '259 €',
-      details: 'Естествен ефект.',
+    expect(rpc(calls, 'admin_save_procedures').at(-1)!.body).toEqual({
+      p_items: [
+        { name: 'Ретуш', category: 'removal' },
+        { name: 'Lash lift', category: 'lashes' },
+        { name: 'Ламиниране + боядисване', category: 'lashes' },
+      ],
     });
-    await tabs.getByRole('link', { name: 'Ценоразпис' }).click();
-    await expect(prices.locator('.save-bar__note')).toHaveText('Всичко е запазено.');
-
-    // a save from the price list keeps the page text saved above
-    await prices.getByRole('textbox', { name: 'Цена', exact: true }).nth(1).fill('85 €');
-    await prices.getByRole('button', { name: 'Запази ценоразписа' }).click();
-    await expect(prices.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
-    const again = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
-      items: object[];
-    }[];
-    expect(again[0]!.items[0]).toMatchObject({ details: 'Естествен ефект.' });
-    expect(again[0]!.items[1]).toMatchObject({ price: '85 €' });
-  });
-
-  test('"Процедури": a field to fix in "Ценоразпис" is named, nothing is sent', async ({
-    page,
-  }) => {
-    const calls = await mockSupabase(page, { user: ADMIN });
-    await page.goto('/account.html#prices');
-    const prices = page.locator('form[data-content-editor="prices"]');
-    await prices.getByRole('button', { name: 'Добави ред' }).first().click();
+    // the price list keeps "PhiBrows микроблейдинг" and has no "Lash lift": nothing was sent
+    expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
     await page
       .getByRole('navigation', { name: 'Раздели' })
-      .getByRole('link', { name: 'Процедури' })
+      .getByRole('link', { name: 'Ценоразпис' })
       .click();
-    const procs = page.locator('form[data-content-editor="procedures"]');
-    await expect(procs.getByRole('heading', { name: 'Ред 3 (без име)' })).toBeVisible();
-    await procs.getByRole('button', { name: 'Запази процедурите' }).click();
-    await expect(procs.locator('[data-form-status]')).toHaveText(
-      'Поправи отбелязаните полета в „Ценоразпис“.',
-    );
-    expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
-    await page.getByRole('link', { name: '„Ценоразпис“' }).first().click();
-    await expect(page.locator('#prices')).toBeVisible();
+    const prices = page.locator('form[data-content-editor="prices"]');
+    await expect(prices.locator('.save-bar__note')).toHaveText('Всичко е запазено.');
     await expect(
-      prices.locator('.field__error').filter({ hasText: 'Попълни полето.' }),
-    ).toHaveCount(2);
+      prices.getByRole('textbox', { name: 'Процедура', exact: true }).first(),
+    ).toHaveValue('PhiBrows микроблейдинг');
+    // the price list has no photos or page texts
+    await expect(prices.locator('.edit-row__page, .proc-photos')).toHaveCount(0);
+  });
+
+  test('a procedure without a price and a price without a procedure, on the site', async ({
+    page,
+  }) => {
+    const c = demoContent();
+    c.procedures.push({ name: 'Lash lift', category: 'lashes' });
+    (c.prices[0]!.items as { name: string; price: string }[]).push({
+      name: 'Само цена',
+      price: '10 €',
+    });
+    await routeContent(page, c);
+    await page.goto('/services.html#lashes');
+    await expect(page.locator('#panel-lashes .procedure-card__name')).toHaveText([
+      'Ламиниране + боядисване',
+      'Lash lift',
+    ]);
+    await expect(page.locator('main')).not.toContainText('Само цена');
+    await page
+      .locator('#panel-lashes')
+      .getByRole('link', { name: 'Lash lift', exact: true })
+      .click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lash lift');
+    await page.goto('/prices.html#brows');
+    await expect(page.locator('#panel-brows')).toContainText('Само цена');
+    await page.goto('/prices.html#lashes');
+    await expect(page.locator('#panel-lashes')).not.toContainText('Lash lift');
   });
 
   test('"Коя съм аз": edit the texts and the points', async ({ page }) => {

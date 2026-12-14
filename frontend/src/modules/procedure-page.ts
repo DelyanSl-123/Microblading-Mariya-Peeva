@@ -1,6 +1,6 @@
 /**
- * procedure.html?p=<slug>: renders the procedure at once from the price list the build put in
- * the page (#price-data), then loads the admin's latest one and renders again if it changed.
+ * procedure.html?p=<slug>: renders the procedure at once from the procedures the build put in
+ * the page (#procedure-data), then loads the admin's latest ones and renders again if they changed.
  * Title, description and canonical address follow the procedure, for sharing and search.
  */
 import { supabaseConfig } from '../lib/supabase.ts';
@@ -9,7 +9,7 @@ import {
   fetchSiteContent,
   parseSiteContent,
   procedureHref,
-  type PriceGroup,
+  type Procedure,
 } from '../lib/site-content.ts';
 import {
   findProcedure,
@@ -20,12 +20,13 @@ import {
 
 const SITE = 'Mariya Peeva PMU Studio';
 
-/** The built-in price list of the page, or null. */
-export function builtPrices(root: Document): PriceGroup[] | null {
-  const raw = root.getElementById('price-data')?.textContent;
+/** The built-in procedures of the page, or null. */
+export function builtProcedures(root: Document): Procedure[] | null {
+  const raw = root.getElementById('procedure-data')?.textContent;
   if (!raw) return null;
   try {
-    return parseSiteContent({ photos: [], faq: [], prices: JSON.parse(raw) })?.prices ?? null;
+    const procedures: unknown = JSON.parse(raw);
+    return parseSiteContent({ photos: [], faq: [], prices: [], procedures })?.procedures ?? null;
   } catch {
     return null;
   }
@@ -40,14 +41,14 @@ function setMeta(root: Document, selector: string, value: string): void {
 /** Renders the procedure named by ?p= (or "not found"); returns true when it was found. */
 export function showProcedure(
   root: Document,
-  groups: PriceGroup[],
+  procedures: Procedure[],
   slug: string,
   { base, supabaseUrl }: { base: string; supabaseUrl: string | null },
 ): boolean {
   const box = root.querySelector<HTMLElement>('[data-procedure]');
   if (!box) return false;
-  const ref = slug ? findProcedure(groups, slug) : null;
-  const sig = JSON.stringify(ref ? { slug, item: ref.item, cat: ref.group.category } : null);
+  const ref = slug ? findProcedure(procedures, slug) : null;
+  const sig = JSON.stringify(ref ? { slug, procedure: ref.procedure } : null);
   if (box.dataset.sig === sig) return !!ref;
   box.dataset.sig = sig;
   box.innerHTML = ref
@@ -55,7 +56,7 @@ export function showProcedure(
     : renderProcedureMissing(base);
   box.closest('[aria-busy]')?.setAttribute('aria-busy', 'false');
   if (ref) {
-    const title = `${ref.item.name} | ${SITE}`;
+    const title = `${ref.procedure.name} | ${SITE}`;
     const description = metaDescription(ref);
     root.title = title;
     setMeta(root, 'meta[name="description"]', description);
@@ -87,7 +88,7 @@ export async function initProcedurePage(
 ): Promise<void> {
   const slug = new URLSearchParams(root.location?.search ?? '').get('p')?.trim() ?? '';
   const urls = { base: import.meta.env.BASE_URL, supabaseUrl: config?.url ?? null };
-  const built = builtPrices(root);
+  const built = builtProcedures(root);
   if (built) showProcedure(root, built, slug, urls);
   if (!config) {
     if (!built) showProcedure(root, [], slug, urls);
@@ -95,7 +96,7 @@ export async function initProcedurePage(
   }
   try {
     const latest = await fetchSiteContent(config, { fetchImpl });
-    showProcedure(root, latest.prices, slug, urls);
+    showProcedure(root, latest.procedures, slug, urls);
   } catch {
     if (!built) showProcedure(root, [], slug, urls);
   }

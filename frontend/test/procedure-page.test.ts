@@ -7,34 +7,27 @@ import {
   renderProcedureMissing,
   renderProcedurePage,
 } from '../src/lib/procedure-page';
-import { builtPrices, initProcedurePage, showProcedure } from '../src/modules/procedure-page';
-import { parseSiteContent, scriptJson, type PriceGroup } from '../src/lib/site-content';
+import { builtProcedures, initProcedurePage, showProcedure } from '../src/modules/procedure-page';
+import { parseSiteContent, scriptJson, type Procedure } from '../src/lib/site-content';
 
 const A = 'uploads/0123456789abcdef0123456789abcdef';
 const B = 'uploads/fedcba9876543210fedcba9876543210';
 const SB = 'https://x.supabase.co';
-const groups = (): PriceGroup[] => [
+const procedures = (): Procedure[] => [
   {
-    title: 'Перманентен грим',
+    name: 'PhiBrows <микроблейдинг>',
     category: 'brows',
-    items: [
-      {
-        name: 'PhiBrows <микроблейдинг>',
-        price: '249 €',
-        description: 'Кратко',
-        details: 'Абзац 1\nред 2\n\nАбзац 2',
-        cover: A,
-        photos: [A, B],
-      },
-      { name: 'Ретуш', price: '79 €' },
-    ],
+    details: 'Абзац 1\nред 2\n\nАбзац 2',
+    cover: A,
+    photos: [A, B],
   },
+  { name: 'Ретуш', category: 'brows' },
 ];
 
 describe('the page of a procedure', () => {
   it('shows the text blocks: plain, collapsible like the FAQ (closed), plum – escaped', () => {
-    const ref = findProcedure(groups(), 'retush')!;
-    ref.item.blocks = [
+    const ref = findProcedure(procedures(), 'retush')!;
+    ref.procedure.blocks = [
       { title: 'Защо <ретуш>?', text: 'Ред 1\nред 2\n\nАбзац 2' },
       { title: 'Подготовка', text: 'Без кафе.', collapse: true, accent: true },
       { text: 'Само лилав', accent: true },
@@ -61,57 +54,52 @@ describe('the page of a procedure', () => {
     const c = parseSiteContent({
       photos: [],
       faq: [],
-      prices: [
+      prices: [],
+      procedures: [
         {
-          title: 'Г',
+          name: 'Р',
           category: 'brows',
-          items: [
-            {
-              name: 'Р',
-              price: '1 €',
-              blocks: [
-                { text: ' Т ', accent: 'yes' },
-                { text: 'Без заглавие', collapse: true },
-                { title: 'З', text: '' },
-                'x',
-                { title: 'З', text: 'О', collapse: true, accent: true },
-              ],
-            },
+          blocks: [
+            { text: ' Т ', accent: 'yes' },
+            { text: 'Без заглавие', collapse: true },
+            { title: 'З', text: '' },
+            'x',
+            { title: 'З', text: 'О', collapse: true, accent: true },
           ],
         },
       ],
     });
-    expect(c!.prices[0]!.items[0]!.blocks).toEqual([
+    expect(c!.procedures[0]!.blocks).toEqual([
       { text: 'Т' },
       { text: 'Без заглавие' },
       { title: 'З', text: 'О', collapse: true, accent: true },
     ]);
   });
   it('finds the procedure by its address', () => {
-    expect(findProcedure(groups(), 'phibrows-mikrobleyding')?.item.price).toBe('249 €');
-    expect(findProcedure(groups(), 'retush')?.item.name).toBe('Ретуш');
-    expect(findProcedure(groups(), 'nyama')).toBeNull();
+    expect(findProcedure(procedures(), 'phibrows-mikrobleyding')?.procedure.cover).toBe(A);
+    expect(findProcedure(procedures(), 'retush')?.procedure.name).toBe('Ретуш');
+    expect(findProcedure(procedures(), 'nyama')).toBeNull();
   });
-  it('shows the page text, else the short price-page text', () => {
+  it('shows the page text (the price list has nothing to do with it)', () => {
     const [phi, retush] = [
-      findProcedure(groups(), 'phibrows-mikrobleyding')!,
-      findProcedure(groups(), 'retush')!,
+      findProcedure(procedures(), 'phibrows-mikrobleyding')!,
+      findProcedure(procedures(), 'retush')!,
     ];
     expect(procedureText(phi)).toBe('Абзац 1\nред 2\n\nАбзац 2');
-    delete phi.item.details;
-    expect(procedureText(phi)).toBe('Кратко');
+    delete phi.procedure.details;
+    expect(procedureText(phi)).toBe('');
     expect(procedureText(retush)).toBe('');
     expect(metaDescription(retush)).toBe('Ретуш при Мария Пеева – Mariya Peeva PMU Studio.');
   });
   it('cuts a long text for the meta description at a word', () => {
-    const ref = findProcedure(groups(), 'retush')!;
-    ref.item.details = 'дума '.repeat(60);
+    const ref = findProcedure(procedures(), 'retush')!;
+    ref.procedure.details = 'дума '.repeat(60);
     const d = metaDescription(ref);
     expect(d.length).toBeLessThanOrEqual(156);
     expect(d.endsWith('дума…')).toBe(true);
   });
   it('renders name, main photo, text, buttons and the photos – escaped, without price or counter', () => {
-    const html = renderProcedurePage(findProcedure(groups(), 'phibrows-mikrobleyding')!, {
+    const html = renderProcedurePage(findProcedure(procedures(), 'phibrows-mikrobleyding')!, {
       base: '/b/',
       supabaseUrl: SB,
     });
@@ -139,9 +127,9 @@ describe('the page of a procedure', () => {
     expect(html.indexOf('data-ba-carousel')).toBeLessThan(html.indexOf('procedure__crumbs'));
   });
   it('the main photo is the first slide, loaded at once; the others follow', () => {
-    const ref = findProcedure(groups(), 'phibrows-mikrobleyding')!;
+    const ref = findProcedure(procedures(), 'phibrows-mikrobleyding')!;
     const C = 'uploads/00000000000000000000000000000000';
-    ref.item.cover = C;
+    ref.procedure.cover = C;
     const html = renderProcedurePage(ref, { base: '/', supabaseUrl: SB });
     const srcs = [...html.matchAll(/<img src="[^"]*(uploads\/[0-9a-f]{32})-800\.jpg"/g)].map(
       (m) => m[1],
@@ -155,22 +143,22 @@ describe('the page of a procedure', () => {
     expect(imgs[1]).toContain('– снимка 2"');
   });
   it('only a main photo: a carousel of one, without buttons', () => {
-    const ref = findProcedure(groups(), 'phibrows-mikrobleyding')!;
-    delete ref.item.photos;
+    const ref = findProcedure(procedures(), 'phibrows-mikrobleyding')!;
+    delete ref.procedure.photos;
     const html = renderProcedurePage(ref, { base: '/', supabaseUrl: SB });
     expect(html.match(/class="ba-photo"/g)).toHaveLength(1);
     expect(html).not.toContain('data-carousel-next');
   });
   it('photos without a main photo: no photo is called the main one', () => {
-    const ref = findProcedure(groups(), 'phibrows-mikrobleyding')!;
-    delete ref.item.cover;
+    const ref = findProcedure(procedures(), 'phibrows-mikrobleyding')!;
+    delete ref.procedure.cover;
     const html = renderProcedurePage(ref, { base: '/', supabaseUrl: SB });
     expect(html.match(/class="ba-photo"/g)).toHaveLength(2);
     expect(html).not.toContain('главна снимка');
     expect(html).not.toContain('fetchpriority');
   });
   it('without photos: no main photo, no carousel', () => {
-    const html = renderProcedurePage(findProcedure(groups(), 'retush')!, {
+    const html = renderProcedurePage(findProcedure(procedures(), 'retush')!, {
       base: '/',
       supabaseUrl: SB,
     });
@@ -192,16 +180,18 @@ describe('procedure.html in the browser', () => {
       '<meta property="og:url" content="https://site.bg/procedure.html" />';
     document.body.innerHTML =
       '<article aria-busy="true"><div data-procedure><h1>Процедура</h1></div></article>' +
-      `<script type="application/json" id="price-data">${scriptJson(groups())}</script>`;
+      `<script type="application/json" id="procedure-data">${scriptJson(procedures())}</script>`;
   });
 
-  it('reads the price list the build put in the page', () => {
-    expect(builtPrices(document)?.[0]?.items[0]?.cover).toBe(A);
-    document.getElementById('price-data')!.textContent = '<!-- content:price-data -->';
-    expect(builtPrices(document)).toBeNull();
+  it('reads the procedures the build put in the page', () => {
+    expect(builtProcedures(document)?.[0]?.cover).toBe(A);
+    document.getElementById('procedure-data')!.textContent = '<!-- content:procedure-data -->';
+    expect(builtProcedures(document)).toBeNull();
   });
   it('shows the procedure and sets the title, description and address', () => {
-    expect(showProcedure(document, groups(), 'retush', { base: '/', supabaseUrl: SB })).toBe(true);
+    expect(showProcedure(document, procedures(), 'retush', { base: '/', supabaseUrl: SB })).toBe(
+      true,
+    );
     expect(document.title).toBe('Ретуш | Mariya Peeva PMU Studio');
     expect(document.querySelector('h1')?.textContent).toBe('Ретуш');
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
@@ -210,15 +200,19 @@ describe('procedure.html in the browser', () => {
     expect(document.querySelector('article')?.getAttribute('aria-busy')).toBe('false');
   });
   it('an unknown address: "not found" and noindex', () => {
-    expect(showProcedure(document, groups(), 'nyama', { base: '/', supabaseUrl: SB })).toBe(false);
+    expect(showProcedure(document, procedures(), 'nyama', { base: '/', supabaseUrl: SB })).toBe(
+      false,
+    );
     expect(document.querySelector('h1')?.textContent).toBe('Процедурата не е намерена');
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
   });
   it('first the built list, then the latest one from the server', async () => {
     window.history.replaceState(null, '', '/procedure.html?p=retush');
-    const latest = groups();
-    latest[0]!.items[1]!.details = 'Нов текст';
-    const content = { ...parseSiteContent({ photos: [], faq: [], prices: latest })! };
+    const latest = procedures();
+    latest[1]!.details = 'Нов текст';
+    const content = {
+      ...parseSiteContent({ photos: [], faq: [], prices: [], procedures: latest })!,
+    };
     let calls = 0;
     await initProcedurePage(document, { url: SB, key: 'k' }, async () => {
       calls++;

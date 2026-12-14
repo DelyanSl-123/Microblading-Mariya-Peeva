@@ -1,7 +1,7 @@
 /**
- * Admin editors for the hero texts, the order of the home page sections, the price list,
- * "Коя съм аз" and the FAQ. Each is edited in the page and saved as a whole with one call
- * (admin_save_hero / _sections / _prices / _about / _faq), so a half-saved state can never
+ * Admin editors for the hero texts, the order of the home page sections, the price list, the
+ * procedures, "Коя съм аз" and the FAQ. Each is edited in the page and saved as a whole with one
+ * call (admin_save_hero / _sections / _prices / _procedures / _about / _faq), so a half-saved state can never
  * reach the site. The database checks everything again.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -20,6 +20,7 @@ import {
   type FaqItem,
   type PriceGroup,
   type PriceItem,
+  type Procedure,
   type ProcedureBlock,
   type SectionKey,
   type SiteContent,
@@ -35,6 +36,7 @@ import {
   todayInSofia,
   validateHero,
   validatePrices,
+  validateProcedures,
   validateReviews,
   validateSectionTitles,
   type ContentErrors,
@@ -45,7 +47,7 @@ import { PhotoError, removeUploads, uploadPhoto } from './photo-upload.ts';
 import { supabaseConfig } from '../lib/supabase.ts';
 import { el, iconButton, richField, setStatusLine, showErrors, textField } from './admin-ui.ts';
 
-type Kind = 'hero' | 'sections' | 'reviews' | 'prices' | 'about' | 'faq';
+type Kind = 'hero' | 'sections' | 'reviews' | 'prices' | 'procedures' | 'about' | 'faq';
 
 interface EditorApi<S> {
   state: S;
@@ -76,9 +78,9 @@ const dirtyEditors = new Set<string>();
 export const hasUnsavedChanges = () => dirtyEditors.size > 0;
 
 /**
- * Another view of the same data in its own admin tab (e.g. "Процедури" shows the photos and
- * pages of the price list). Every view edits one shared state and saves it as a whole, so a
- * save in one tab never undoes the changes made in the other.
+ * A view of an editor's data in an admin tab. An editor may have several views in different
+ * tabs (the price list and the procedures had until 14 Dec): every view edits one shared state
+ * and saves it as a whole, so a save in one tab never undoes the changes made in another.
  */
 interface EditorView<S> {
   kind: string;
@@ -153,7 +155,7 @@ function mountEditor<S>(
     supabase,
     edit(mutate) {
       mutate(state);
-      // the other tabs show the change too (e.g. a renamed procedure in "Процедури")
+      // the other views show the change too
       for (const p of parts)
         if (parts.length > 1 && !p.body.contains(document.activeElement))
           p.body.replaceChildren(...p.view.render(api));
@@ -659,27 +661,28 @@ function categoryField(
 }
 
 /**
- * "Удебели": the procedure's name is shown in bold on the price and procedures pages. The name
- * field above turns bold too, as a preview. Unchecked, the flag is left out of the saved list.
+ * "Удебели името": shows the name in bold on the price page (a price row) or on the procedures
+ * page (a procedure). The name field above turns bold too, as a preview. Unchecked, the flag is
+ * left out of the saved list.
  */
-function boldToggle(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: PriceItem) {
-  const key = `groups.${gi}.items.${ii}.bold`;
+function boldToggle(
+  key: string,
+  checked: boolean,
+  hint: string,
+  onChange: (bold: boolean) => void,
+): HTMLElement {
   const input = el('input', {
     class: 'edit-row__check-input',
     type: 'checkbox',
     'data-focus': key,
     'data-field': key,
   });
-  input.checked = item.bold === true;
+  input.checked = checked;
   input.addEventListener('change', () => {
-    api.edit((s) => {
-      const it = s[gi]!.items[ii]!;
-      if (input.checked) it.bold = true;
-      else delete it.bold;
-    });
+    onChange(input.checked);
     input
       .closest('.edit-row')
-      ?.querySelector('.edit-row__name, .edit-row__proc-name')
+      ?.querySelector('.edit-row__name')
       ?.classList.toggle('is-bold', input.checked);
   });
   return el(
@@ -687,13 +690,19 @@ function boldToggle(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: 
     { class: 'edit-row__check' },
     input,
     el('span', { text: 'Удебели името' }),
-    el('span', { class: 'edit-row__check-hint', text: '(на „Цени“ и „Процедури“)' }),
+    el('span', { class: 'edit-row__check-hint', text: hint }),
   );
 }
 
+/** Sets or removes the bold flag (only `true` is stored). */
+const setBold = (target: { bold?: boolean }, bold: boolean) => {
+  if (bold) target.bold = true;
+  else delete target.bold;
+};
+
 /**
- * The optional text under a procedure: "Добави описание" opens the field, "Махни описанието"
- * removes it (the procedures page then shows only the name and the price).
+ * The optional text under a price row: "Добави описание" opens the field, "Махни описанието"
+ * removes it (the price page then shows only the name and the price).
  */
 function descriptionEditor(
   api: EditorApi<PriceGroup[]>,
@@ -748,15 +757,11 @@ function descriptionEditor(
   return box;
 }
 
-/** Every photo path used by a price list. */
-const photoPaths = (groups: PriceGroup[]): Set<string> =>
-  new Set(
-    groups.flatMap((g) =>
-      g.items.flatMap((i) => [...(i.photos ?? []), ...(i.cover ? [i.cover] : [])]),
-    ),
-  );
+/** Every photo path used by the procedures. */
+const photoPaths = (procedures: Procedure[]): Set<string> =>
+  new Set(procedures.flatMap((i) => [...(i.photos ?? []), ...(i.cover ? [i.cover] : [])]));
 /** Photos in `a` that `b` no longer uses. */
-const droppedPhotos = (a: PriceGroup[], b: PriceGroup[]): string[] => {
+const droppedPhotos = (a: Procedure[], b: Procedure[]): string[] => {
   const keep = photoPaths(b);
   return [...photoPaths(a)].filter((p) => !keep.has(p));
 };
@@ -764,19 +769,14 @@ const droppedPhotos = (a: PriceGroup[], b: PriceGroup[]): string[] => {
 /**
  * Photos of a procedure: "Добави снимки" uploads them at once (whole photo in a 4:5 frame,
  * like the gallery), the arrows reorder them and ✕ takes one out. Everything is saved with the
- * price list; photos taken out are deleted from Storage only after that save.
+ * procedures; photos taken out are deleted from Storage only after that save.
  */
-function photosEditor(
-  api: EditorApi<PriceGroup[]>,
-  gi: number,
-  ii: number,
-  item: PriceItem,
-): HTMLElement {
-  const key = `groups.${gi}.items.${ii}.photos`;
+function photosEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure): HTMLElement {
+  const key = `procedures.${pi}.photos`;
   const photos = item.photos ?? [];
   const setPhotos = (next: string[], focusKey?: string) => {
     const state = clone(api.state);
-    const target = state[gi]?.items[ii];
+    const target = state[pi];
     if (!target) return;
     if (next.length) target.photos = next;
     else delete target.photos;
@@ -879,7 +879,7 @@ function photosEditor(
         );
       }
     }
-    const now = api.state[gi]?.items[ii]?.photos ?? [];
+    const now = api.state[pi]?.photos ?? [];
     if (added.length) setPhotos([...now, ...added], `${key}.add`);
     const done = added.length
       ? `${added.length === 1 ? 'Снимката е добавена' : `Добавени са ${added.length} снимки`}. Запази процедурите, за да се покаже на сайта.`
@@ -904,13 +904,13 @@ function photosEditor(
 
 /**
  * Main photo of the procedure's own page: one upload (whole photo in a 4:5 frame), replaced or
- * taken out; saved with the price list like the other photos.
+ * taken out; saved with the procedures like the other photos.
  */
-function coverEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: PriceItem) {
-  const key = `groups.${gi}.items.${ii}.cover`;
+function coverEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
+  const key = `procedures.${pi}.cover`;
   const setCover = (cover: string | undefined, focusKey: string) => {
     const state = clone(api.state);
-    const target = state[gi]?.items[ii];
+    const target = state[pi];
     if (!target) return;
     if (cover) target.cover = cover;
     else delete target.cover;
@@ -995,8 +995,8 @@ function coverEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item:
  * Everything on the procedure's own page (procedure.html?p=…): main photo, its text and the
  * photos (also shown on the procedures page). The page's title is the procedure's name.
  */
-function pageEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: PriceItem) {
-  const slug = procedureRefs(api.state).find((r) => r.item === item)?.slug;
+function pageEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
+  const slug = procedureRefs(api.state).find((r) => r.procedure === item)?.slug;
   const link =
     slug && item.name.trim()
       ? el('a', {
@@ -1015,29 +1015,29 @@ function pageEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: 
       class: 'field__hint',
       text: 'Отваря се при клик върху процедурата на страница „Процедури“. Заглавието е името на процедурата.',
     }),
-    coverEditor(api, gi, ii, item),
-    detailsField(api, gi, ii, item),
-    blocksEditor(api, gi, ii, item),
-    photosEditor(api, gi, ii, item),
+    coverEditor(api, pi, item),
+    detailsField(api, pi, item),
+    blocksEditor(api, pi, item),
+    photosEditor(api, pi, item),
     link,
   );
 }
 
 /** "Текст на страницата" with the "+" that adds a text block under it. */
-function detailsField(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: PriceItem) {
+function detailsField(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
   const blocks = item.blocks ?? [];
-  const key = `groups.${gi}.items.${ii}.blocks`;
+  const key = `procedures.${pi}.blocks`;
   const field = textField({
-    key: `groups.${gi}.items.${ii}.details`,
+    key: `procedures.${pi}.details`,
     label: 'Текст на страницата',
     value: item.details ?? '',
     max: LIMITS.itemDetails,
     multiline: true,
     rows: 6,
-    hint: 'Празен ред = нов абзац. Ако е празно, се показва описанието от „Ценоразпис“.',
+    hint: 'Празен ред = нов абзац.',
     onInput: (v) =>
       api.edit((s) => {
-        const it = s[gi]!.items[ii]!;
+        const it = s[pi]!;
         if (v.trim()) it.details = v;
         else delete it.details;
       }),
@@ -1048,7 +1048,7 @@ function detailsField(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item
     full ? `Най-много ${LIMITS.itemBlocks} блокчета` : 'Добави текстово блокче',
     () => {
       const state = clone(api.state);
-      const target = state[gi]?.items[ii];
+      const target = state[pi];
       if (!target) return;
       target.blocks = [...blocks, { text: '' }];
       api.change(state, `${key}.${blocks.length}.text`);
@@ -1086,12 +1086,12 @@ function blockCheck(key: string, label: string, checked: boolean, onChange: (v: 
  * optional title, a text and two checkboxes: "Сгъваемо" (open/close like the FAQ; the title is
  * then required) and "Лилав фон" (the plum background of the booking calendar).
  */
-function blocksEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item: PriceItem) {
-  const key = `groups.${gi}.items.${ii}.blocks`;
+function blocksEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
+  const key = `procedures.${pi}.blocks`;
   const blocks = item.blocks ?? [];
   const setBlocks = (next: ProcedureBlock[], focusKey?: string) => {
     const state = clone(api.state);
-    const target = state[gi]?.items[ii];
+    const target = state[pi];
     if (!target) return;
     if (next.length) target.blocks = next;
     else delete target.blocks;
@@ -1099,7 +1099,7 @@ function blocksEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item
   };
   const editBlock = (bi: number, mutate: (b: ProcedureBlock) => void) =>
     api.edit((s) => {
-      const b = s[gi]?.items[ii]?.blocks?.[bi];
+      const b = s[pi]?.blocks?.[bi];
       if (b) mutate(b);
     });
   if (!blocks.length) return listError(key);
@@ -1178,13 +1178,10 @@ function blocksEditor(api: EditorApi<PriceGroup[]>, gi: number, ii: number, item
 }
 
 /**
- * One price list, two admin tabs: "Ценоразпис" (groups, names, prices, texts) and "Процедури"
- * (bold names, main photo, page text and photos of each procedure). Both edit the same list
- * and save it as a whole with admin_save_prices, so neither tab can wipe the other's fields.
+ * "Ценоразпис": the price list of prices.html – groups, names, prices, descriptions and bold
+ * names. Independent of the procedures (client, 14 Dec).
  */
 const pricesSpec: EditorSpec<PriceGroup[]> = {
-  onSaved: (sb, before, after) => void removeUploads(sb, droppedPhotos(before, after)),
-  onDiscard: (sb, discarded, kept) => void removeUploads(sb, droppedPhotos(discarded, kept)),
   from: (c) => clone(c.prices),
   saveLabel: 'Запази ценоразписа',
   savedText: 'Ценоразписът е запазен. Сайтът вече показва новите цени.',
@@ -1253,6 +1250,9 @@ function renderPriceList(api: EditorApi<PriceGroup[]>): Node[] {
               `ред ${ii + 1} от група ${gi + 1}`,
               `groups.${gi}.items`,
             ),
+            boldToggle(`groups.${gi}.items.${ii}.bold`, it.bold === true, '(на „Цени“)', (v) =>
+              api.edit((s) => setBold(s[gi]!.items[ii]!, v)),
+            ),
             descriptionEditor(api, gi, ii, it, g.items, setItems),
           ),
         ),
@@ -1290,57 +1290,150 @@ function renderPriceList(api: EditorApi<PriceGroup[]>): Node[] {
   return nodes;
 }
 
-/** "Процедури": per procedure of the price list, its bold flag and everything on its page. */
-function renderProcedures(api: EditorApi<PriceGroup[]>): Node[] {
-  const groups = api.state;
-  if (!groups.some((g) => g.items.length))
-    return [
-      el('p', {
-        class: 'panel__empty',
-        text: 'Няма процедури. Добави ги в „Ценоразпис“ – тук се появяват веднага.',
-      }),
-    ];
-  return groups.map((g, gi) => {
-    const category = PRICE_CATEGORIES.find((c) => c.key === g.category)?.label ?? '';
-    const titleId = `proc-group-${gi}`;
+// ------------------------------------------------------------------------------ procedures
+
+/**
+ * "Процедури": the cards of services.html and the procedures' own pages, one section per tab of
+ * that page. Independent of the price list: a procedure may have no price and a price row may
+ * have no procedure (client, 14 Dec). Saved as a whole with admin_save_procedures.
+ */
+const proceduresSpec: EditorSpec<Procedure[]> = {
+  onSaved: (sb, before, after) => void removeUploads(sb, droppedPhotos(before, after)),
+  onDiscard: (sb, discarded, kept) => void removeUploads(sb, droppedPhotos(discarded, kept)),
+  from: (c) => clone(c.procedures),
+  saveLabel: 'Запази процедурите',
+  savedText: 'Процедурите са запазени. Сайтът вече ги показва.',
+  validate: validateProcedures,
+  save: (sb, procedures) => sb.rpc('admin_save_procedures', { p_items: procedures }),
+  render: (api) => renderProcedures(api),
+};
+
+/** Which tab of the procedures page the procedure is shown under; moves it to that section. */
+function procedureCategoryField(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
+  const key = `procedures.${pi}.category`;
+  const id = `proc-cat-${pi}`;
+  const select = el(
+    'select',
+    { id, class: 'input', 'data-field': key, 'data-focus': key },
+    ...PRICE_CATEGORIES.map((c) => el('option', { value: c.key, text: c.label })),
+  );
+  select.value = item.category;
+  select.addEventListener('change', () =>
+    api.change(
+      api.state.map((p, j) =>
+        j === pi ? { ...p, category: select.value as Procedure['category'] } : p,
+      ),
+      key,
+    ),
+  );
+  return el(
+    'div',
+    { class: 'field edit-group__category' },
+    el('label', { class: 'field__label', for: id, text: 'Раздел' }),
+    select,
+  );
+}
+
+/** "↑ ↓ ✕" of a procedure: the arrows move it among the procedures of its own tab. */
+function procedureTools(api: EditorApi<Procedure[]>, pi: number, own: number[]): HTMLElement {
+  const list = api.state;
+  const at = own.indexOf(pi);
+  const name = list[pi]!.name.trim() || `процедура ${at + 1}`;
+  const swap = (other: number, focusKey: string) => {
+    const next = list.slice();
+    [next[pi], next[other]] = [next[other]!, next[pi]!];
+    api.change(next, focusKey);
+  };
+  const prev = own[at - 1];
+  const next = own[at + 1];
+  return el(
+    'div',
+    { class: 'row-tools' },
+    iconButton(
+      'up',
+      `Премести нагоре: ${name}`,
+      () => prev !== undefined && swap(prev, `procedures.${prev}.up`),
+      { disabled: prev === undefined, focusKey: `procedures.${pi}.up` },
+    ),
+    iconButton(
+      'down',
+      `Премести надолу: ${name}`,
+      () => next !== undefined && swap(next, `procedures.${next}.down`),
+      { disabled: next === undefined, focusKey: `procedures.${pi}.down` },
+    ),
+    iconButton(
+      'remove',
+      `Изтрий: ${name}`,
+      () =>
+        api.change(
+          list.filter((_, j) => j !== pi),
+          prev !== undefined ? `procedures.${prev}.up` : `procedures.add.${list[pi]!.category}`,
+        ),
+      { focusKey: `procedures.${pi}.remove` },
+    ),
+  );
+}
+
+function renderProcedures(api: EditorApi<Procedure[]>): Node[] {
+  const list = api.state;
+  const full = list.length >= LIMITS.procedures;
+  const nodes: Node[] = PRICE_CATEGORIES.map(({ key: category, label }) => {
+    const own = list.flatMap((p, i) => (p.category === category ? [i] : []));
+    const titleId = `proc-group-${category}`;
     return el(
       'section',
       { class: 'edit-group', 'aria-labelledby': titleId },
       el(
         'div',
         { class: 'edit-group__head edit-group__head--proc' },
-        el('h3', {
-          class: 'edit-group__name',
-          id: titleId,
-          text: g.title.trim() || `Група ${gi + 1}`,
+        el('h3', { class: 'edit-group__name', id: titleId, text: label }),
+        el('span', {
+          class: 'edit-group__tag',
+          text: own.length === 1 ? '1 процедура' : `${own.length} процедури`,
         }),
-        category ? el('span', { class: 'edit-group__tag', text: category }) : null,
       ),
-      el(
-        'ol',
-        { class: 'edit-rows' },
-        ...g.items.map((it, ii) =>
-          el(
-            'li',
-            { class: 'edit-row edit-row--proc' },
-            el(
-              'div',
-              { class: 'edit-row__proc-head' },
-              el('h4', {
-                class: `edit-row__proc-name${it.bold ? ' is-bold' : ''}`,
-                text: it.name.trim() || `Ред ${ii + 1} (без име)`,
-              }),
-              it.price.trim()
-                ? el('span', { class: 'edit-row__proc-price', text: it.price })
-                : null,
-            ),
-            boldToggle(api, gi, ii, it),
-            pageEditor(api, gi, ii, it),
-          ),
-        ),
+      own.length
+        ? el(
+            'ol',
+            { class: 'edit-rows' },
+            ...own.map((pi) => {
+              const it = list[pi]!;
+              return el(
+                'li',
+                { class: 'edit-row edit-row--proc' },
+                el(
+                  'div',
+                  { class: 'edit-row__proc-head' },
+                  textField({
+                    key: `procedures.${pi}.name`,
+                    label: 'Име на процедурата',
+                    value: it.name,
+                    max: LIMITS.itemName,
+                    required: true,
+                    className: `edit-row__name${it.bold ? ' is-bold' : ''}`,
+                    onInput: (v) => api.edit((s) => (s[pi]!.name = v)),
+                  }),
+                  procedureCategoryField(api, pi, it),
+                  procedureTools(api, pi, own),
+                ),
+                boldToggle(`procedures.${pi}.bold`, it.bold === true, '(на „Процедури“)', (v) =>
+                  api.edit((s) => setBold(s[pi]!, v)),
+                ),
+                pageEditor(api, pi, it),
+              );
+            }),
+          )
+        : el('p', { class: 'panel__empty', text: 'Няма процедури в този раздел.' }),
+      addButton(
+        full ? `Най-много ${LIMITS.procedures} процедури` : 'Добави процедура',
+        `procedures.add.${category}`,
+        () => api.change([...list, { name: '', category }], `procedures.${list.length}.name`),
+        full,
       ),
     );
   });
+  nodes.push(listError('list'));
+  return nodes;
 }
 
 // ------------------------------------------------------------------------------ "Коя съм аз"
@@ -1486,6 +1579,7 @@ export function initContentEditors(
     sections: sectionsSpec,
     reviews: reviewsSpec,
     prices: pricesSpec,
+    procedures: proceduresSpec,
     about: aboutSpec,
     faq: faqSpec,
   } as const;
@@ -1498,16 +1592,6 @@ export function initContentEditors(
     const views: EditorView<unknown>[] = [
       { kind, tab: '', render: spec.render, saveLabel: spec.saveLabel, savedText: spec.savedText },
     ];
-    if (kind === 'prices') {
-      views[0]!.tab = 'Ценоразпис';
-      views.push({
-        kind: 'procedures',
-        tab: 'Процедури',
-        render: renderProcedures as EditorView<unknown>['render'],
-        saveLabel: 'Запази процедурите',
-        savedText: 'Процедурите са запазени. Сайтът вече показва новите снимки и текстове.',
-      });
-    }
     const pairs = views.map((v) => [v, formOf(v.kind)] as const).filter(([, f]) => f);
     if (pairs.length)
       mountEditor(
