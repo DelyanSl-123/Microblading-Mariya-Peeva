@@ -125,18 +125,49 @@
           </div>
           <button class="btn btn--outline-ink btn--sm" type="button" data-sign-out>Изход</button>
         </div>
-        <nav class="admin-tabs" aria-label="Раздели" data-admin-tabs>
-          <a class="admin-tabs__link" href="#work-days">Работни дни</a>
-          <a class="admin-tabs__link" href="#home">Начална страница</a>
-          <a class="admin-tabs__link" href="#photos">Снимки</a>
-          <a class="admin-tabs__link" href="#reviews">Отзиви</a>
-          <a class="admin-tabs__link" href="#prices">Ценоразпис</a>
-          <a class="admin-tabs__link" href="#procedures">Процедури</a>
-          <a class="admin-tabs__link" href="#about">Коя съм аз</a>
-          <a class="admin-tabs__link" href="#faq">Въпроси</a>
-          <a class="admin-tabs__link" href="#password">Парола</a>
-          <a class="admin-tabs__link" href="#security">Защита</a>
-        </nav>
+        <div class="admin-menu" data-admin-menu>
+          <button
+            class="admin-menu__toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="admin-sections"
+            data-admin-menu-toggle
+          >
+            <span class="menu-toggle__bar" aria-hidden="true"></span>
+            <span class="admin-menu__hint">Меню</span>
+            <span class="admin-menu__current"
+              ><span class="visually-hidden">, отворен раздел: </span
+              ><span data-admin-menu-current>Работни дни</span></span
+            >
+          </button>
+          <nav class="admin-tabs" id="admin-sections" aria-label="Раздели" data-admin-tabs hidden>
+            <div class="admin-tabs__group">
+              <p class="admin-tabs__heading">График</p>
+              <ul class="admin-tabs__list">
+                <li><a class="admin-tabs__link" href="#work-days">Работни дни</a></li>
+              </ul>
+            </div>
+            <div class="admin-tabs__group">
+              <p class="admin-tabs__heading">Съдържание на сайта</p>
+              <ul class="admin-tabs__list">
+                <li><a class="admin-tabs__link" href="#home">Начална страница</a></li>
+                <li><a class="admin-tabs__link" href="#photos">Снимки</a></li>
+                <li><a class="admin-tabs__link" href="#procedures">Процедури</a></li>
+                <li><a class="admin-tabs__link" href="#prices">Ценоразпис</a></li>
+                <li><a class="admin-tabs__link" href="#reviews">Отзиви</a></li>
+                <li><a class="admin-tabs__link" href="#about">Коя съм аз</a></li>
+                <li><a class="admin-tabs__link" href="#faq">Въпроси</a></li>
+              </ul>
+            </div>
+            <div class="admin-tabs__group">
+              <p class="admin-tabs__heading">Профил</p>
+              <ul class="admin-tabs__list">
+                <li><a class="admin-tabs__link" href="#password">Парола</a></li>
+                <li><a class="admin-tabs__link" href="#security">Защита</a></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
 
         <section
           class="panel"

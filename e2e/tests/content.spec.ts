@@ -211,35 +211,84 @@ test.describe('admin page: content', () => {
     await signInAs(page, ADMIN);
   });
 
-  test('sections are switched with the tabs and remembered in the URL', async ({ page }) => {
+  test('sections are switched from the hamburger menu and remembered in the URL', async ({
+    page,
+  }) => {
     await mockSupabase(page, { user: ADMIN });
     await page.goto('/account.html');
+    const toggle = page.getByRole('button', { name: /^Меню/ });
     const tabs = page.getByRole('navigation', { name: 'Раздели' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toContainText('Работни дни');
+    await expect(tabs).toBeHidden();
+    await expect(page.locator('#work-days')).toBeVisible();
+
+    await toggle.click();
+    await expect(tabs).toBeVisible();
     await expect(tabs.getByRole('link', { name: 'Работни дни' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    await expect(page.locator('#work-days')).toBeVisible();
+    await expect(tabs.getByRole('link', { name: 'Работни дни' })).toBeFocused();
+    await expect(tabs.getByText('Съдържание на сайта')).toBeVisible();
+    await expect(tabs.getByRole('link')).toHaveCount(10);
 
     await tabs.getByRole('link', { name: 'Ценоразпис' }).click();
     await expect(page).toHaveURL(/#prices$/);
+    await expect(tabs).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toContainText('Ценоразпис');
     await expect(page.locator('#prices')).toBeVisible();
     await expect(page.locator('#work-days')).toBeHidden();
-    await expect(tabs.getByRole('link', { name: 'Ценоразпис' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    await expect(page.locator('[data-admin-tabs] a[aria-current="page"]')).toHaveText('Ценоразпис');
 
     await page.reload();
     await expect(page.locator('#prices')).toBeVisible();
+    await expect(toggle).toContainText('Ценоразпис');
     await expect(page.getByRole('heading', { name: 'Ценоразпис', level: 2 })).toBeVisible();
 
+    // Escape closes the menu and gives focus back to the button
+    await toggle.click();
+    await expect(tabs).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tabs).toBeHidden();
+    await expect(toggle).toBeFocused();
+
+    // a click outside the menu closes it without changing the section
+    await toggle.click();
+    await page.getByRole('heading', { level: 1 }).click();
+    await expect(tabs).toBeHidden();
+    await expect(page.locator('#prices')).toBeVisible();
+
     // price list and procedures are two separate pages of the menu
+    await toggle.click();
     await tabs.getByRole('link', { name: 'Процедури' }).click();
     await expect(page).toHaveURL(/#procedures$/);
     await expect(page.locator('#procedures')).toBeVisible();
     await expect(page.locator('#prices')).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Процедури', level: 2 })).toBeVisible();
+  });
+
+  test('the section menu fits small phones without page-wide scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#faq');
+    const toggle = page.getByRole('button', { name: /^Меню/ });
+    await expect(toggle).toContainText('Въпроси');
+    await toggle.click();
+    const tabs = page.getByRole('navigation', { name: 'Раздели' });
+    // a long menu scrolls inside itself; the button stays on screen to close it
+    await tabs.getByRole('link', { name: 'Защита' }).scrollIntoViewIfNeeded();
+    await expect(tabs.getByRole('link', { name: 'Защита' })).toBeInViewport();
+    await expect(toggle).toBeInViewport();
+    for (const link of await tabs.getByRole('link').all()) {
+      const box = (await link.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
   });
 
   test('price list: change, add and remove rows, then save it as a whole', async ({ page }) => {
@@ -529,6 +578,7 @@ test.describe('admin page: content', () => {
     });
     // the price list keeps "PhiBrows микроблейдинг" and has no "Lash lift": nothing was sent
     expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
+    await page.getByRole('button', { name: /^Меню/ }).click();
     await page
       .getByRole('navigation', { name: 'Раздели' })
       .getByRole('link', { name: 'Ценоразпис' })
