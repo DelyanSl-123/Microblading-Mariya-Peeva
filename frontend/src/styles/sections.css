@@ -1341,25 +1341,25 @@
   display: none;
 }
 .faq-item summary::after {
-  content: '+';
-  display: grid;
+  /* the +/− is drawn with two bars instead of a text glyph: a glyph sits on the font's
+     baseline, so it is never exactly in the middle of the circle */
+  content: '';
   flex: 0 0 36px;
-  place-items: center;
   width: 36px;
   height: 36px;
   border: 1px solid var(--line);
   border-radius: 50%;
-  font-family: var(--font-sans);
-  font-size: 1.25rem;
-  font-weight: 500;
-  line-height: 1;
+  background:
+    linear-gradient(currentColor, currentColor) center / 12px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 12px no-repeat;
   transition:
     background-color 0.2s ease,
     color 0.2s ease;
 }
 .faq-item[open] summary::after {
-  content: '−';
-  background: var(--primary);
+  background:
+    linear-gradient(currentColor, currentColor) center / 12px 2px no-repeat,
+    var(--primary);
   border-color: var(--primary);
   color: var(--on-primary);
 }
@@ -2244,7 +2244,7 @@ a.contacts__value::after {
   border-color: var(--booking-line);
 }
 .procedure-block--accent.faq-item[open] summary::after {
-  background: var(--on-dark);
+  background-color: var(--on-dark);
   border-color: var(--on-dark);
   color: var(--booking-bg);
 }
