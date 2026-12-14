@@ -79,7 +79,7 @@ function seoFiles(siteUrl: string, load: () => Promise<SiteContent>): Plugin {
           siteUrl,
           lastmod,
           INDEXABLE_PAGES,
-          procedureRefs(content.prices).map((r) => `/${procedureHref(r.slug)}`),
+          procedureRefs(content.procedures).map((r) => `/${procedureHref(r.slug)}`),
         ),
       });
     },

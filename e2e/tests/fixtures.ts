@@ -370,6 +370,20 @@ export function demoContent() {
         ],
       },
     ],
+    // separate from the prices (client, 14 Dec); the same names, so the pages match up
+    procedures: [
+      { name: 'PhiBrows микроблейдинг', category: 'brows' },
+      { name: 'Ретуш', category: 'brows' },
+      { name: 'Ламиниране + боядисване', category: 'lashes' },
+    ] as {
+      name: string;
+      category: string;
+      bold?: boolean;
+      details?: string;
+      cover?: string;
+      photos?: string[];
+      blocks?: { title?: string; text: string; collapse?: boolean; accent?: boolean }[];
+    }[],
     about: {
       quote: '„Естествената красота е най-хубава.“',
       intro: '',

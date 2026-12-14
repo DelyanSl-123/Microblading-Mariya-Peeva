@@ -1,6 +1,6 @@
 /**
  * The own page of a procedure (procedure.html?p=<slug>): its photos in a carousel at the top
- * (the main photo first), then its name and text (no price: it is on prices.html). Everything comes from the price list the admin edits; pure functions,
+ * (the main photo first), then its name and text (no price: it is on prices.html). Everything comes from the procedures the admin edits ("Процедури", separate from the price list); pure functions,
  * rendered in the browser by modules/procedure-page.ts.
  */
 import {
@@ -12,24 +12,24 @@ import {
   procedurePhotos,
   procedureRefs,
   uploadUrl,
-  type PriceGroup,
+  type Procedure,
   type ProcedureBlock,
   type ProcedureRef,
 } from './site-content.ts';
 
-export function findProcedure(groups: PriceGroup[], slug: string): ProcedureRef | null {
-  return procedureRefs(groups).find((r) => r.slug === slug) ?? null;
+export function findProcedure(procedures: Procedure[], slug: string): ProcedureRef | null {
+  return procedureRefs(procedures).find((r) => r.slug === slug) ?? null;
 }
 
-/** The page text, or the short price-page text while the admin has written none. */
+/** The text of the procedure's page. */
 export function procedureText(ref: ProcedureRef): string {
-  return ref.item.details?.trim() || ref.item.description?.trim() || '';
+  return ref.procedure.details?.trim() ?? '';
 }
 
 /** Up to ~155 characters of the text for the meta description, cut at a word. */
 export function metaDescription(ref: ProcedureRef): string {
   const text = procedureText(ref).replace(/\s+/g, ' ').trim();
-  const fallback = `${ref.item.name} при Мария Пеева – Mariya Peeva PMU Studio.`;
+  const fallback = `${ref.procedure.name} при Мария Пеева – Mariya Peeva PMU Studio.`;
   if (!text) return fallback;
   if (text.length <= 155) return text;
   const cut = text.slice(0, 154);
@@ -60,7 +60,7 @@ export function renderProcedureBlocks(blocks: ProcedureBlock[] | undefined): str
 }
 
 const categoryLabel = (ref: ProcedureRef): string =>
-  PRICE_CATEGORIES.find((c) => c.key === ref.group.category)?.label ?? '';
+  PRICE_CATEGORIES.find((c) => c.key === ref.procedure.category)?.label ?? '';
 
 /**
  * Inside of <article data-procedure>: the photos (main photo first), breadcrumb, name (h1),
@@ -70,7 +70,7 @@ export function renderProcedurePage(
   ref: ProcedureRef,
   { base, supabaseUrl }: { base: string; supabaseUrl: string | null },
 ): string {
-  const { item, group } = ref;
+  const item = ref.procedure;
   const name = escapeHtml(item.name);
   const cat = categoryLabel(ref);
   const text = procedureText(ref);
@@ -88,7 +88,7 @@ export function renderProcedurePage(
         }) +
         `</section>`
       : '';
-  const catHref = `${base}${PROCEDURES_PAGE}#${group.category}`;
+  const catHref = `${base}${PROCEDURES_PAGE}#${item.category}`;
   return (
     // the photos come first, at the very top of the page (client, 10 Dec)
     photos +
@@ -102,7 +102,7 @@ export function renderProcedurePage(
     renderProcedureBlocks(item.blocks) +
     `<div class="procedure__actions">` +
     `<a class="btn btn--primary" href="${escapeHtml(`${base}#booking`)}">Запази час</a>` +
-    `<a class="btn btn--outline" href="${escapeHtml(`${base}${PRICES_PAGE}#${group.category}`)}">Всички цени</a>` +
+    `<a class="btn btn--outline" href="${escapeHtml(`${base}${PRICES_PAGE}#${item.category}`)}">Всички цени</a>` +
     `</div></div>`
   );
 }

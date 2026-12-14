@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // Procedures moved from the home page to their own pages (client, 2026-12-08): "Процедури"
-// (information only, no prices) and "Цени" (the same procedures, prices only). Both have three
+// (information only, no prices) and "Цени" (the price list, prices only; separate lists since 14 Dec). Both have three
 // tabs – Вежди, Мигли, Премахване на стар пигмент – each shows the procedures of its category.
 
 test.describe('Procedures page', () => {

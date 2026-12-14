@@ -22,7 +22,7 @@ type Block = { title?: string; text: string; collapse?: boolean; accent?: boolea
 type Item = { details?: string; cover?: string; photos?: string[]; blocks?: Block[] };
 function content() {
   const c = demoContent();
-  Object.assign(c.prices[0]!.items[0] as Item, {
+  Object.assign(c.procedures[0]!, {
     details: 'Косъм по косъм.\nДо 18 месеца.\n\nВтори абзац.',
     cover: A,
     photos: [A, B],
@@ -130,7 +130,7 @@ test.describe('page of a procedure', () => {
     await expect(blocks.nth(3)).toHaveText('Безплатна консултация по снимка.');
   });
 
-  test('without the server the page shows the price list of the build', async ({ page }) => {
+  test('without the server the page shows the procedures of the build', async ({ page }) => {
     await page.route(`${SUPABASE_URL}/**`, (r) => r.abort());
     await page.goto('/procedure.html?p=retush-do-8-sedmitsi-sled-protsedura');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
@@ -169,7 +169,7 @@ test.describe('admin: the page of a procedure', () => {
     await signInAs(page, ADMIN);
   });
 
-  test('main photo and text are saved with the price list', async ({ page }) => {
+  test('main photo and text are saved with the procedures', async ({ page }) => {
     const calls = await mockSupabase(page, { user: ADMIN });
     await page.goto('/account.html#procedures');
     const form = page.locator('form[data-content-editor="procedures"]');
@@ -183,9 +183,9 @@ test.describe('admin: the page of a procedure', () => {
     );
 
     await block
-      .locator('[data-procedure-cover-input="groups.0.items.0.cover"]')
+      .locator('[data-procedure-cover-input="procedures.0.cover"]')
       .setInputFiles(resolve(__dirname, '../../frontend/public/icon-512.png'));
-    await expect(form.locator('[data-photo-status="groups.0.items.0.cover"]')).toHaveText(
+    await expect(form.locator('[data-photo-status="procedures.0.cover"]')).toHaveText(
       'Главната снимка е добавена. Запази процедурите, за да се покаже на сайта.',
     );
     const block2 = form.locator('.edit-row__page').first();
@@ -202,14 +202,16 @@ test.describe('admin: the page of a procedure', () => {
       .fill('Първи ред\n\nВтори абзац');
     await form.getByRole('button', { name: 'Запази процедурите' }).click();
     await expect(form.locator('[data-form-status]')).toContainText('Процедурите са запазени');
-    const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
-      items: Item[];
-    }[];
-    expect(groups[0]!.items[0]).toMatchObject({
+    const saved = rpc(calls, 'admin_save_procedures').at(-1)!.body!.p_items as Item[];
+    expect(saved[0]).toMatchObject({
+      name: 'PhiBrows микроблейдинг',
+      category: 'brows',
       cover: uploaded,
       details: 'Първи ред\n\nВтори абзац',
     });
-    expect(groups[0]!.items[1]!.cover).toBeUndefined();
+    expect(saved[1]!.cover).toBeUndefined();
+    // the price list is not touched
+    expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
 
     // take the main photo out: deleted from Storage only after the next save
     await form
@@ -227,7 +229,7 @@ test.describe('admin: the page of a procedure', () => {
       .toEqual([JSON.stringify({ prefixes: [`${uploaded}-800.jpg`, `${uploaded}-1600.jpg`] })]);
   });
 
-  test('"+" adds text blocks with "Сгъваемо" and "Лилав фон", saved with the list', async ({
+  test('"+" adds text blocks with "Сгъваемо" and "Лилав фон", saved with the procedures', async ({
     page,
   }) => {
     const calls = await mockSupabase(page, { user: ADMIN });
@@ -265,7 +267,7 @@ test.describe('admin: the page of a procedure', () => {
         .locator('.field__error')
         .filter({ hasText: 'Сгъваемото блокче се отваря от заглавието' }),
     ).toHaveCount(1);
-    expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
+    expect(rpc(calls, 'admin_save_procedures')).toHaveLength(0);
     await title2.fill('Как да се подготвя?');
 
     // a third one, moved up and removed again
@@ -278,10 +280,8 @@ test.describe('admin: the page of a procedure', () => {
 
     await form.getByRole('button', { name: 'Запази процедурите' }).click();
     await expect(form.locator('[data-form-status]')).toContainText('Процедурите са запазени');
-    const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
-      items: Item[];
-    }[];
-    expect(groups[0]!.items[0]!.blocks).toEqual([
+    const saved = rpc(calls, 'admin_save_procedures').at(-1)!.body!.p_items as Item[];
+    expect(saved[0]!.blocks).toEqual([
       { text: 'Обикновен текст.' },
       {
         text: 'Без кафе.\n\nБез алкохол.',
@@ -290,34 +290,46 @@ test.describe('admin: the page of a procedure', () => {
         title: 'Как да се подготвя?',
       },
     ]);
-    expect(groups[0]!.items[1]!.blocks).toBeUndefined();
+    expect(saved[1]!.blocks).toBeUndefined();
     const axe = await new AxeBuilder({ page }).include('#procedures').analyze();
     expect(axe.violations).toEqual([]);
   });
 
-  test('"Махни описанието" keeps the photos and the page of the procedure', async ({ page }) => {
+  test('saving the price list leaves the procedures alone, and the other way round', async ({
+    page,
+  }) => {
     const c = content();
-    (c.prices[0]!.items[0] as Item & { description?: string }).description = 'Кратко';
+    (c.prices[0]!.items[0] as { description?: string }).description = 'Кратко';
     const calls = await mockSupabase(page, {
       user: ADMIN,
       handler: ({ path }) =>
         path.startsWith('/rest/v1/rpc/site_content') ? { status: 200, body: c } : undefined,
     });
     await page.goto('/account.html#prices');
-    const form = page.locator('form[data-content-editor="prices"]');
-    await form.getByRole('button', { name: 'Махни описанието' }).first().click();
-    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
-    await expect(form.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
+    const prices = page.locator('form[data-content-editor="prices"]');
+    await prices.getByRole('button', { name: 'Махни описанието' }).first().click();
+    await prices.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await expect(prices.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
     const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
-      items: (Item & { description?: string })[];
+      items: Record<string, unknown>[];
     }[];
-    expect(groups[0]!.items[0]).toEqual({
+    // only what the price page shows: no photos or page texts in the price list
+    expect(groups[0]!.items[0]).toEqual({ name: 'PhiBrows микроблейдинг', price: '249 €' });
+    expect(rpc(calls, 'admin_save_procedures')).toHaveLength(0);
+
+    await page.goto('/account.html#procedures');
+    const procs = page.locator('form[data-content-editor="procedures"]');
+    await procs.getByRole('button', { name: 'Запази процедурите' }).click();
+    await expect(procs.locator('[data-form-status]')).toContainText('Процедурите са запазени');
+    const saved = rpc(calls, 'admin_save_procedures').at(-1)!.body!.p_items as Item[];
+    expect(saved[0]).toEqual({
       name: 'PhiBrows микроблейдинг',
-      price: '249 €',
+      category: 'brows',
       details: 'Косъм по косъм.\nДо 18 месеца.\n\nВтори абзац.',
       cover: A,
       photos: [A, B],
-      blocks: (content().prices[0]!.items[0] as Item).blocks,
+      blocks: content().procedures[0]!.blocks,
     });
+    expect(rpc(calls, 'admin_save_prices')).toHaveLength(1);
   });
 });

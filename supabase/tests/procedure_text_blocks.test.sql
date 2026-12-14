@@ -12,25 +12,25 @@ create function pg_temp.login(uid uuid) returns void language sql as $$
   set local role authenticated;
 $$;
 
-select is(public.site_content() #> '{prices,0,items,0}' -> 'blocks', '[]'::jsonb,
+select is(public.site_content() #> '{procedures,0}' -> 'blocks', '[]'::jsonb,
   'the existing procedures have no extra blocks');
 
 -- The calls run as "authenticated", which may not call pg_temp functions: no save helper.
 select pg_temp.login('77777777-7777-7777-7777-777777777777');
-select lives_ok($$select public.admin_save_prices('[{"title": "Вежди", "items": [{"name": "Микроблейдинг", "price": "249 €", "blocks": [{"text": "  Обикновен   текст  "}, {"title": "Как се подготвям?", "text": "Без кафе.\n\nБез алкохол.", "collapse": true, "accent": true}, {"text": "Лилав", "accent": "yes", "collapse": false}]}, {"name": "Ретуш", "price": "79 €"}]}]')$$,
+select lives_ok($$select public.admin_save_procedures('[{"name": "Микроблейдинг", "category": "brows", "blocks": [{"text": "  Обикновен   текст  "}, {"title": "Как се подготвям?", "text": "Без кафе.\n\nБез алкохол.", "collapse": true, "accent": true}, {"text": "Лилав", "accent": "yes", "collapse": false}]}, {"name": "Ретуш", "category": "brows"}]')$$,
   'admin saves a procedure with text blocks');
-select is(public.site_content() #> '{prices,0,items,0}' -> 'blocks',
+select is(public.site_content() #> '{procedures,0}' -> 'blocks',
   '[{"text": "Обикновен текст"}, {"title": "Как се подготвям?", "text": "Без кафе.\n\nБез алкохол.", "collapse": true, "accent": true}, {"text": "Лилав"}]'::jsonb,
   'blocks are cleaned and kept in order; only JSON true turns a checkbox on');
-select is(public.site_content() #> '{prices,0,items,1}' -> 'blocks', '[]'::jsonb,
-  'a procedure without blocks (older admin page) has none');
-select throws_ok($$select public.admin_save_prices('[{"title": "Вежди", "items": [{"name": "А", "price": "1 €", "blocks": [{"text": "x", "collapse": true}]}]}]')$$,
+select is(public.site_content() #> '{procedures,1}' -> 'blocks', '[]'::jsonb,
+  'a procedure without blocks has none');
+select throws_ok($$select public.admin_save_procedures('[{"name": "А", "category": "brows", "blocks": [{"text": "x", "collapse": true}]}]')$$,
   '22023', 'text_required', 'a collapsible block needs a title');
-select throws_ok($$select public.admin_save_prices('[{"title": "Вежди", "items": [{"name": "А", "price": "1 €", "blocks": [{"title": "Само заглавие", "text": " "}]}]}]')$$,
+select throws_ok($$select public.admin_save_procedures('[{"name": "А", "category": "brows", "blocks": [{"title": "Само заглавие", "text": " "}]}]')$$,
   '22023', 'text_required', 'a block needs a text');
-select throws_ok($$select public.admin_save_prices(jsonb_build_array(jsonb_build_object('title', 'Вежди', 'items', jsonb_build_array(jsonb_build_object('name', 'А', 'price', '1 €', 'blocks', (select jsonb_agg(jsonb_build_object('text', 'т')) from generate_series(1, 11))))))) $$,
+select throws_ok($$select public.admin_save_procedures(jsonb_build_array(jsonb_build_object('name', 'А', 'category', 'brows', 'blocks', (select jsonb_agg(jsonb_build_object('text', 'т')) from generate_series(1, 11))))) $$,
   '22023', 'invalid_input', 'at most 10 blocks');
-select throws_ok($$select public.admin_save_prices('[{"title": "Вежди", "items": [{"name": "А", "price": "1 €", "blocks": {"text": "x"}}]}]')$$,
+select throws_ok($$select public.admin_save_procedures('[{"name": "А", "category": "brows", "blocks": {"text": "x"}}]')$$,
   '22023', 'invalid_input', 'blocks must be a list');
 reset role;
 

@@ -30,20 +30,33 @@ export interface SitePhoto {
   path: string;
   alt: string;
 }
+/** A row of the price list (prices.html). */
 export interface PriceItem {
   name: string;
   price: string;
-  /** Optional short text under the procedure on the price page (line breaks kept). */
+  /** Optional short text under the name on the price page (line breaks kept). */
   description?: string;
-  /** Upload paths ('uploads/<32 hex>') of its photos, shown in a carousel. */
-  photos?: string[];
-  /** Text of the procedure's own page (procedure.html), line breaks kept. */
-  details?: string;
-  /** Upload path of the main photo on the procedure's own page. */
-  cover?: string;
-  /** Show the name in bold on the price and procedures pages ("Удебели" in the admin). */
+  /** Show the name in bold on the price page ("Удебели" in the admin). */
   bold?: boolean;
-  /** Extra text blocks of the procedure's own page, under its text ("+" in the admin). */
+}
+/**
+ * A procedure: a card on the procedures page (services.html) and its own page (procedure.html).
+ * Independent of the price list (client, 14 Dec): a procedure may have no price row and a price
+ * row may have no procedure.
+ */
+export interface Procedure {
+  name: string;
+  /** The tab of the procedures page it is shown under. */
+  category: PriceCategory;
+  /** Show the name in bold on its card ("Удебели" in the admin). */
+  bold?: boolean;
+  /** Text of its own page, line breaks kept. */
+  details?: string;
+  /** Upload path ('uploads/<32 hex>') of the main photo of its page (and of its card). */
+  cover?: string;
+  /** Upload paths of its photos, shown in a carousel on its page. */
+  photos?: string[];
+  /** Extra text blocks of its page, under its text ("+" in the admin). */
   blocks?: ProcedureBlock[];
 }
 /**
@@ -202,6 +215,7 @@ export interface SiteContent {
   reviews: Review[];
   photos: SitePhoto[];
   prices: PriceGroup[];
+  procedures: Procedure[];
   about: AboutContent;
   faq: FaqItem[];
 }
@@ -234,6 +248,7 @@ export const LIMITS = {
   itemName: 160,
   price: 30,
   itemDescription: 600,
+  procedures: 60,
   itemPhotos: 12,
   itemDetails: 4000,
   itemBlocks: 10,
@@ -273,6 +288,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     path: `builtin/ba-${String(i + 1).padStart(2, '0')}`,
     alt: `Вежди преди и след процедура PhiBrows при Мария Пеева – резултат ${i + 1}`,
   })),
+  procedures: [], // filled in below from the price list
   prices: [
     {
       title: 'Перманентен грим',
@@ -350,6 +366,11 @@ export const DEFAULT_CONTENT: SiteContent = {
   ],
 };
 
+// Before 14 Dec every price row was also a procedure; the built-in procedures are the same.
+DEFAULT_CONTENT.procedures = DEFAULT_CONTENT.prices.flatMap((g) =>
+  g.items.map((i) => ({ name: i.name, category: g.category })),
+);
+
 // ------------------------------------------------------------------------------ parsing
 
 const str = (v: unknown, max: number): string | null =>
@@ -407,40 +428,12 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
       const price = str(it.price, LIMITS.price);
       if (!name || !price) return [];
       const description = str(it.description, LIMITS.itemDescription)?.trim();
-      const details = str(it.details, LIMITS.itemDetails)?.trim();
-      const cover = typeof it.cover === 'string' && UPLOAD_PATH.test(it.cover) ? it.cover : '';
-      const photos = [
-        ...new Set(
-          list(it.photos).filter((x): x is string => typeof x === 'string' && UPLOAD_PATH.test(x)),
-        ),
-      ].slice(0, LIMITS.itemPhotos);
-      const blocks = list(it.blocks)
-        .flatMap((b): ProcedureBlock[] => {
-          const o = rec(b);
-          const text = str(o.text, LIMITS.blockText)?.trim();
-          const title = str(o.title, LIMITS.blockTitle)?.trim();
-          const collapse = o.collapse === true && !!title;
-          if (!text) return [];
-          return [
-            {
-              ...(title ? { title } : {}),
-              text,
-              ...(collapse ? { collapse: true } : {}),
-              ...(o.accent === true ? { accent: true } : {}),
-            },
-          ];
-        })
-        .slice(0, LIMITS.itemBlocks);
       return [
         {
           name,
           price,
           ...(description ? { description } : {}),
-          ...(photos.length ? { photos } : {}),
-          ...(details ? { details } : {}),
-          ...(cover ? { cover } : {}),
           ...(it.bold === true ? { bold: true } : {}),
-          ...(blocks.length ? { blocks } : {}),
         },
       ];
     });
@@ -448,6 +441,21 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
     const category = isPriceCategory(o.category) ? o.category : guessCategory(title);
     return [{ title, category, items }];
   });
+  // A database from before 14 Dec has no procedures of its own: every price row is one.
+  const procedures = Array.isArray(r.procedures)
+    ? list(r.procedures).flatMap((p) => parseProcedure(p, rec(p).category))
+    : list(r.prices).flatMap((g) => {
+        const o = rec(g);
+        const title = str(o.title, LIMITS.groupTitle) ?? '';
+        const category = isPriceCategory(o.category) ? o.category : guessCategory(title);
+        return list(o.items).flatMap((i) => {
+          const it = rec(i);
+          if (!str(it.price, LIMITS.price)) return [];
+          // its page showed the price row's short text while it had no text of its own
+          const details = str(it.details, LIMITS.itemDetails)?.trim() || it.description;
+          return parseProcedure({ ...it, details }, category);
+        });
+      });
   const a = rec(r.about);
   const about: AboutContent = {
     quote: str(a.quote, LIMITS.quote) ?? '',
@@ -492,9 +500,52 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
     reviews,
     photos,
     prices,
+    procedures: procedures.slice(0, LIMITS.procedures),
     about,
     faq,
   };
+}
+
+/** One procedure of site_content(), or none when it is malformed. */
+function parseProcedure(raw: unknown, category: unknown): Procedure[] {
+  const it = rec(raw);
+  const name = str(it.name, LIMITS.itemName)?.trim();
+  if (!name || !isPriceCategory(category)) return [];
+  const details = str(it.details, LIMITS.itemDetails)?.trim();
+  const cover = typeof it.cover === 'string' && UPLOAD_PATH.test(it.cover) ? it.cover : '';
+  const photos = [
+    ...new Set(
+      list(it.photos).filter((x): x is string => typeof x === 'string' && UPLOAD_PATH.test(x)),
+    ),
+  ].slice(0, LIMITS.itemPhotos);
+  const blocks = list(it.blocks)
+    .flatMap((b): ProcedureBlock[] => {
+      const o = rec(b);
+      const text = str(o.text, LIMITS.blockText)?.trim();
+      const title = str(o.title, LIMITS.blockTitle)?.trim();
+      const collapse = o.collapse === true && !!title;
+      if (!text) return [];
+      return [
+        {
+          ...(title ? { title } : {}),
+          text,
+          ...(collapse ? { collapse: true } : {}),
+          ...(o.accent === true ? { accent: true } : {}),
+        },
+      ];
+    })
+    .slice(0, LIMITS.itemBlocks);
+  return [
+    {
+      name,
+      category,
+      ...(it.bold === true ? { bold: true } : {}),
+      ...(details ? { details } : {}),
+      ...(cover ? { cover } : {}),
+      ...(photos.length ? { photos } : {}),
+      ...(blocks.length ? { blocks } : {}),
+    },
+  ];
 }
 
 /** Reads the content anonymously (plain fetch, no SDK). Throws on any failure. */
@@ -689,24 +740,21 @@ export function slugify(name: string): string {
 
 export interface ProcedureRef {
   slug: string;
-  group: PriceGroup;
-  item: PriceItem;
+  procedure: Procedure;
 }
 
 /**
- * Every procedure with the address of its own page, in the price list's order. The address comes
+ * Every procedure with the address of its own page, in the admin's order. The address comes
  * from the name; a second procedure with the same name gets "-2", and so on.
  */
-export function procedureRefs(groups: PriceGroup[]): ProcedureRef[] {
+export function procedureRefs(procedures: Procedure[]): ProcedureRef[] {
   const seen = new Map<string, number>();
-  return groups.flatMap((group) =>
-    group.items.map((item) => {
-      const base = slugify(item.name);
-      const n = (seen.get(base) ?? 0) + 1;
-      seen.set(base, n);
-      return { slug: n === 1 ? base : `${base}-${n}`, group, item };
-    }),
-  );
+  return procedures.map((procedure) => {
+    const base = slugify(procedure.name);
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    return { slug: n === 1 ? base : `${base}-${n}`, procedure };
+  });
 }
 
 export const procedureHref = (slug: string): string =>
@@ -714,12 +762,15 @@ export const procedureHref = (slug: string): string =>
 
 /**
  * One tab panel per category (Вежди / Мигли / Премахване на стар пигмент) with the price
- * groups of that category, in the admin's order, or a short note when it has none yet. The
- * tabs themselves are in the page; modules/procedure-tabs.ts shows one panel at a time.
+ * groups or procedures of that category, in the admin's order, or a short note when it has none
+ * yet. The tabs themselves are in the page; modules/procedure-tabs.ts shows one panel at a time.
  */
-function categoryPanels(groups: PriceGroup[], body: (own: PriceGroup[], label: string) => string) {
+function categoryPanels<T extends { category: PriceCategory }>(
+  list: T[],
+  body: (own: T[], label: string) => string,
+) {
   return PRICE_CATEGORIES.map(({ key, label }) => {
-    const own = groups.filter((g) => g.category === key);
+    const own = list.filter((g) => g.category === key);
     const inner = own.length
       ? body(own, label)
       : `<p class="procedures__empty">Скоро ще добавим процедури в тази категория.</p>`;
@@ -785,7 +836,7 @@ export function renderPriceTabs(groups: PriceGroup[]): string {
  * edge to edge (its middle; the procedure's own page shows it whole). Without a photo (or
  * without Supabase) the first letter of the name fills the frame, so the cards stay the same size.
  */
-function procedureCardPhoto(item: PriceItem, urls?: PhotoUrls): string {
+function procedureCardPhoto(item: Procedure, urls?: PhotoUrls): string {
   // the main photo of the procedure's own page; without one, the first photo of the carousel
   const first = item.cover ?? item.photos?.[0];
   if (urls?.supabaseUrl && first) {
@@ -809,17 +860,16 @@ function procedureCardPhoto(item: PriceItem, urls?: PhotoUrls): string {
  * and the name lead to the same page; the photo link is hidden from keyboard and screen readers
  * so the page is not read twice.
  */
-export function renderProcedureTabs(groups: PriceGroup[], urls?: PhotoUrls): string {
-  const slugs = new Map(procedureRefs(groups).map((r) => [r.item, r.slug]));
+export function renderProcedureTabs(procedures: Procedure[], urls?: PhotoUrls): string {
+  const slugs = new Map(procedureRefs(procedures).map((r) => [r.procedure, r.slug]));
   // relative, like the procedure links: services.html sits next to the home page
   const booking = './#booking';
   // one grid per category: the tab names it, so the groups get no headings of their own
   return categoryPanels(
-    groups,
+    procedures,
     (own) =>
       `<ul class="procedure-cards">` +
       own
-        .flatMap((g) => g.items)
         .map((i) => {
           const href = escapeHtml(procedureHref(slugs.get(i) ?? slugify(i.name)));
           const name = escapeHtml(i.name);
@@ -924,7 +974,7 @@ export function renderRegion(region: ContentRegion, c: SiteContent, urls: PhotoU
     case 'prices':
       return renderPriceTabs(c.prices);
     case 'procedures':
-      return renderProcedureTabs(c.prices, urls);
+      return renderProcedureTabs(c.procedures, urls);
     case 'about':
       return renderAbout(c.about);
     case 'faq':
@@ -958,9 +1008,7 @@ export function regionSignature(region: ContentRegion, c: SiteContent): string {
       ? c.photos.map(({ path, alt }) => ({ path, alt }))
       : region === 'hero'
         ? { ...c.hero, layout: c.heroLayout }
-        : region === 'procedures'
-          ? c.prices
-          : (c[region] as unknown);
+        : (c[region] as unknown);
   const s = JSON.stringify(data);
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
@@ -1000,8 +1048,8 @@ export function fillContentMarkers(html: string, c: SiteContent, urls: PhotoUrls
         `data-content-section="${region}" hidden`,
       );
   }
-  // The price list as JSON for the page of a procedure (procedure.html), so it shows at once.
-  out = out.replace('<!-- content:price-data -->', () => scriptJson(c.prices));
+  // The procedures as JSON for the page of a procedure (procedure.html), so it shows at once.
+  out = out.replace('<!-- content:procedure-data -->', () => scriptJson(c.procedures));
   out = out.replace(
     '<!-- content:photo-count -->',
     `1 / ${Math.max(1, shownPhotoCount(c.photos, urls))}`,

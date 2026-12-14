@@ -9,6 +9,7 @@ import {
   type FaqItem,
   type HeroContent,
   type PriceGroup,
+  type Procedure,
   type SectionKey,
 } from './site-content.ts';
 import type { Review } from './reviews.ts';
@@ -176,22 +177,33 @@ export function validatePrices(groups: PriceGroup[]): ContentErrors {
         max: LIMITS.itemDescription,
         multiline: true,
       });
-      check(e, `groups.${gi}.items.${ii}.details`, it.details ?? '', {
-        min: 0,
-        max: LIMITS.itemDetails,
-        multiline: true,
-      });
-      const blocks = it.blocks ?? [];
-      if (blocks.length > LIMITS.itemBlocks)
-        e[`groups.${gi}.items.${ii}.blocks`] = `Най-много ${LIMITS.itemBlocks} блокчета.`;
-      blocks.forEach((b, bi) => {
-        const key = `groups.${gi}.items.${ii}.blocks.${bi}`;
-        // a collapsible block opens by its title, so it needs one
-        check(e, `${key}.title`, b.title ?? '', { min: 0, max: LIMITS.blockTitle });
-        if (b.collapse && !cleanLength(b.title ?? ''))
-          e[`${key}.title`] = 'Сгъваемото блокче се отваря от заглавието – напиши го.';
-        check(e, `${key}.text`, b.text, { min: 1, max: LIMITS.blockText, multiline: true });
-      });
+    });
+  });
+  return e;
+}
+
+/** The procedures ("Процедури"): name, page text and text blocks of each. */
+export function validateProcedures(procedures: Procedure[]): ContentErrors {
+  const e: ContentErrors = {};
+  if (procedures.length > LIMITS.procedures) e.list = `Най-много ${LIMITS.procedures} процедури.`;
+  procedures.forEach((p, pi) => {
+    const k = `procedures.${pi}`;
+    check(e, `${k}.name`, p.name, { min: 1, max: LIMITS.itemName });
+    check(e, `${k}.details`, p.details ?? '', {
+      min: 0,
+      max: LIMITS.itemDetails,
+      multiline: true,
+    });
+    const blocks = p.blocks ?? [];
+    if (blocks.length > LIMITS.itemBlocks)
+      e[`${k}.blocks`] = `Най-много ${LIMITS.itemBlocks} блокчета.`;
+    blocks.forEach((b, bi) => {
+      const key = `${k}.blocks.${bi}`;
+      // a collapsible block opens by its title, so it needs one
+      check(e, `${key}.title`, b.title ?? '', { min: 0, max: LIMITS.blockTitle });
+      if (b.collapse && !cleanLength(b.title ?? ''))
+        e[`${key}.title`] = 'Сгъваемото блокче се отваря от заглавието – напиши го.';
+      check(e, `${key}.text`, b.text, { min: 1, max: LIMITS.blockText, multiline: true });
     });
   });
   return e;

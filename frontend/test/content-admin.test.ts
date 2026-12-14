@@ -9,6 +9,7 @@ import {
   validateFaq,
   validatePhotoAlt,
   validatePrices,
+  validateProcedures,
   formToHero,
   heroToForm,
   moveTo,
@@ -52,25 +53,39 @@ describe('validation (mirrors the database)', () => {
       'groups.0.items.0.description': `Най-много ${LIMITS.itemDescription} знака.`,
     });
   });
-  it('prices: text blocks need a text; a collapsible one also a title', () => {
+  it('procedures: text blocks need a text; a collapsible one also a title', () => {
     const row = (
       blocks: { title?: string; text: string; collapse?: boolean; accent?: boolean }[],
-    ) => [{ title: 'Г', category: 'brows' as const, items: [{ name: 'Р', price: '1 €', blocks }] }];
+    ) => [{ name: 'Р', category: 'brows' as const, blocks }];
     expect(
-      validatePrices(row([{ text: 'Т' }, { title: 'В', text: 'О', collapse: true, accent: true }])),
+      validateProcedures(
+        row([{ text: 'Т' }, { title: 'В', text: 'О', collapse: true, accent: true }]),
+      ),
     ).toEqual({});
     expect(
-      validatePrices(
+      validateProcedures(
         row([{ text: ' ' }, { text: 'О', collapse: true }, { title: 'х'.repeat(201), text: 'О' }]),
       ),
     ).toEqual({
-      'groups.0.items.0.blocks.0.text': 'Попълни полето.',
-      'groups.0.items.0.blocks.1.title': 'Сгъваемото блокче се отваря от заглавието – напиши го.',
-      'groups.0.items.0.blocks.2.title': `Най-много ${LIMITS.blockTitle} знака.`,
+      'procedures.0.blocks.0.text': 'Попълни полето.',
+      'procedures.0.blocks.1.title': 'Сгъваемото блокче се отваря от заглавието – напиши го.',
+      'procedures.0.blocks.2.title': `Най-много ${LIMITS.blockTitle} знака.`,
     });
-    expect(validatePrices(row(Array.from({ length: 11 }, () => ({ text: 'Т' }))))).toEqual({
-      'groups.0.items.0.blocks': `Най-много ${LIMITS.itemBlocks} блокчета.`,
+    expect(validateProcedures(row(Array.from({ length: 11 }, () => ({ text: 'Т' }))))).toEqual({
+      'procedures.0.blocks': `Най-много ${LIMITS.itemBlocks} блокчета.`,
     });
+  });
+  it('procedures: a name is required, the page text has a limit, at most 60', () => {
+    expect(validateProcedures([{ name: ' ', category: 'lashes' }])).toEqual({
+      'procedures.0.name': 'Попълни полето.',
+    });
+    expect(
+      validateProcedures([
+        { name: 'Р', category: 'brows', details: 'х'.repeat(LIMITS.itemDetails + 1) },
+      ]),
+    ).toEqual({ 'procedures.0.details': `Най-много ${LIMITS.itemDetails} знака.` });
+    const many = Array.from({ length: 61 }, () => ({ name: 'Р', category: 'brows' as const }));
+    expect(validateProcedures(many).list).toMatch(/60/);
   });
   it('prices: the boundary length is allowed', () => {
     expect(

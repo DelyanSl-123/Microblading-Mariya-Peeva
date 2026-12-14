@@ -29,6 +29,7 @@ import {
   procedureRefs,
   slugify,
   type PriceGroup,
+  type Procedure,
   type SiteContent,
 } from '../src/lib/site-content';
 
@@ -162,7 +163,10 @@ describe('rendering', () => {
         ],
       },
     ];
-    const info = renderProcedureTabs(groups);
+    const info = renderProcedureTabs([
+      { name: 'Ламиниране', category: 'lashes' },
+      { name: 'Lash Filler', category: 'lashes' },
+    ]);
     // no group headings: the tab names the category; the panel title (h2) is followed by the cards
     expect(info).not.toContain('procedures__group');
     expect(info).not.toContain('>Мигли</h3>');
@@ -193,7 +197,7 @@ describe('rendering', () => {
     );
     expect(prices).toContain('<th scope="row">Lash Filler</th>');
     expect(prices).toContain('59 €');
-    expect(renderProcedureTabs(groups).match(/data-panel=/g)).toHaveLength(3);
+    expect(renderProcedureTabs([]).match(/data-panel=/g)).toHaveLength(3);
   });
   it('reads the description of a procedure; an empty or too long one is dropped', () => {
     const c = parseSiteContent({
@@ -259,25 +263,22 @@ describe('rendering', () => {
       '<th scope="row"><span class="pricelist__name is-bold">Микроблейдинг &lt;b&gt;</span><div class="pricelist__desc">',
     );
     expect(prices).toContain('<th scope="row">Ретуш</th>');
-    const cards = renderProcedureTabs(groups);
+    const cards = renderProcedureTabs([
+      { name: 'Микроблейдинг <b>', category: 'brows', bold: true },
+      { name: 'Ретуш', category: 'brows' },
+    ]);
     expect(cards.match(/procedure-card__name is-bold/g)).toHaveLength(1);
     expect(cards).toContain('<h3 class="procedure-card__name"><a');
   });
   it('procedures page: only the first photo of a procedure, on top of its card', () => {
     const A = 'uploads/0123456789abcdef0123456789abcdef';
     const B = 'uploads/fedcba9876543210fedcba9876543210';
-    const groups = [
-      {
-        title: 'Вежди',
-        category: 'brows' as const,
-        items: [
-          { name: 'PhiBrows <x>', price: '249 €', photos: [A, B] },
-          { name: 'Ретуш', price: '79 €', photos: [B] },
-          { name: 'оформяне', price: '' },
-        ],
-      },
+    const procedures: Procedure[] = [
+      { name: 'PhiBrows <x>', category: 'brows', photos: [A, B] },
+      { name: 'Ретуш', category: 'brows', photos: [B] },
+      { name: 'оформяне', category: 'brows' },
     ];
-    const html = renderProcedureTabs(groups, urls);
+    const html = renderProcedureTabs(procedures, urls);
     // no carousels and no carousel buttons on the procedures page
     expect(html).not.toContain('data-ba-carousel');
     expect(html).not.toContain('<button');
@@ -297,16 +298,16 @@ describe('rendering', () => {
     // the name is escaped
     expect(html).toContain('>PhiBrows &lt;x&gt;</a></h3>');
     // a long name with a slash may wrap after it
-    expect(
-      renderProcedureTabs([{ ...groups[0]!, items: [{ name: 'PhiBrows/Boldbrows', price: '' }] }]),
-    ).toContain('>PhiBrows/<wbr>Boldbrows</a></h3>');
+    expect(renderProcedureTabs([{ name: 'PhiBrows/Boldbrows', category: 'brows' }])).toContain(
+      '>PhiBrows/<wbr>Boldbrows</a></h3>',
+    );
     expect(html).not.toContain('procedure-card__price');
     // without a photo: the first letter, capitalised, inside the hidden photo link
     expect(html).toContain(
       '<span class="procedure-card__photo procedure-card__photo--empty" data-letter="О"></span>',
     );
     // without Supabase (no address for the files) every card gets the letter
-    const plain = renderProcedureTabs(groups, { assetBase: '/', supabaseUrl: null });
+    const plain = renderProcedureTabs(procedures, { assetBase: '/', supabaseUrl: null });
     expect(plain).not.toContain('<img');
     expect(plain.match(/procedure-card__photo--empty/g)).toHaveLength(3);
   });
@@ -315,15 +316,9 @@ describe('rendering', () => {
     const C = 'uploads/c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0';
     const html = renderProcedureTabs(
       [
-        {
-          title: 'Вежди',
-          category: 'brows' as const,
-          items: [
-            { name: 'С главна', price: '1 €', photos: [A], cover: C },
-            { name: 'Само каросел', price: '1 €', photos: [A] },
-            { name: 'Само главна', price: '1 €', cover: C },
-          ],
-        },
+        { name: 'С главна', category: 'brows', photos: [A], cover: C },
+        { name: 'Само каросел', category: 'brows', photos: [A] },
+        { name: 'Само главна', category: 'brows', cover: C },
       ],
       urls,
     );
@@ -339,31 +334,71 @@ describe('rendering', () => {
     const c = parseSiteContent({
       photos: [],
       faq: [],
+      prices: [],
+      procedures: [
+        {
+          name: 'А',
+          category: 'brows',
+          photos: [
+            ok(1),
+            'https://evil.example/x.jpg',
+            ok(1),
+            5,
+            ...Array.from({ length: 14 }, (_, i) => ok(i + 2)),
+          ],
+        },
+        { name: 'Б', category: 'brows', photos: [] },
+      ],
+    })!;
+    const photos = c.procedures[0]!.photos!;
+    expect(photos[0]).toBe(ok(1));
+    expect(photos).toHaveLength(12);
+    expect(new Set(photos).size).toBe(12);
+    expect(c.procedures[1]).toEqual({ name: 'Б', category: 'brows' });
+  });
+  it('procedures and prices are separate lists (client, 14 Dec)', () => {
+    const c = parseSiteContent({
+      photos: [],
+      faq: [],
+      prices: [{ title: 'Вежди', category: 'brows', items: [{ name: 'Само цена', price: '9 €' }] }],
+      procedures: [
+        { name: 'Само процедура', category: 'lashes', details: ' Текст ' },
+        { name: 'Без раздел' },
+        { name: ' ', category: 'brows' },
+      ],
+    })!;
+    expect(c.prices[0]!.items).toEqual([{ name: 'Само цена', price: '9 €' }]);
+    expect(c.procedures).toEqual([
+      { name: 'Само процедура', category: 'lashes', details: 'Текст' },
+    ]);
+    const cards = renderProcedureTabs(c.procedures);
+    expect(cards).toContain('Само процедура');
+    expect(cards).not.toContain('Само цена');
+    const prices = renderPriceTabs(c.prices);
+    expect(prices).toContain('Само цена');
+    expect(prices).not.toContain('Само процедура');
+  });
+  it('a database from before 14 Dec (no procedures): every price row is a procedure', () => {
+    const A = 'uploads/0123456789abcdef0123456789abcdef';
+    const c = parseSiteContent({
+      photos: [],
+      faq: [],
       prices: [
         {
-          title: 'Вежди',
+          title: 'Процедури за мигли',
           items: [
-            {
-              name: 'А',
-              price: '1 €',
-              photos: [
-                ok(1),
-                'https://evil.example/x.jpg',
-                ok(1),
-                5,
-                ...Array.from({ length: 14 }, (_, i) => ok(i + 2)),
-              ],
-            },
-            { name: 'Б', price: '1 €', photos: [] },
+            { name: 'Ламиниране', price: '59 €', description: 'Кратко', photos: [A], bold: true },
+            { name: 'С текст', price: '1 €', description: 'Кратко', details: 'Дълго', cover: A },
           ],
         },
       ],
     })!;
-    const photos = c.prices[0]!.items[0]!.photos!;
-    expect(photos[0]).toBe(ok(1));
-    expect(photos).toHaveLength(12);
-    expect(new Set(photos).size).toBe(12);
-    expect(c.prices[0]!.items[1]).toEqual({ name: 'Б', price: '1 €' });
+    expect(c.procedures).toEqual([
+      { name: 'Ламиниране', category: 'lashes', bold: true, details: 'Кратко', photos: [A] },
+      { name: 'С текст', category: 'lashes', details: 'Дълго', cover: A },
+    ]);
+    // the price rows keep only what the price page shows
+    expect(c.prices[0]!.items[1]).toEqual({ name: 'С текст', price: '1 €', description: 'Кратко' });
   });
   it('renders one tbody per price group, without the group titles', () => {
     const html = renderPrices(DEFAULT_CONTENT.prices);
@@ -622,23 +657,11 @@ describe('hero layout (arrange mode)', () => {
 });
 
 describe('pages of the procedures', () => {
-  const groups: PriceGroup[] = [
-    {
-      title: 'Перманентен грим',
-      category: 'brows',
-      items: [
-        { name: 'PhiBrows микроблейдинг', price: '249 €' },
-        { name: 'Микроблейдинг + шейдинг', price: '249 €' },
-      ],
-    },
-    {
-      title: 'Nano Removal',
-      category: 'removal',
-      items: [
-        { name: 'Вежди/устни/очна линия', price: '89 €' },
-        { name: 'PhiBrows микроблейдинг', price: '1 €' },
-      ],
-    },
+  const procedures: Procedure[] = [
+    { name: 'PhiBrows микроблейдинг', category: 'brows' },
+    { name: 'Микроблейдинг + шейдинг', category: 'brows' },
+    { name: 'Вежди/устни/очна линия', category: 'removal' },
+    { name: 'PhiBrows микроблейдинг', category: 'removal' },
   ];
   it('makes an address in Latin letters from the name', () => {
     expect(slugify('PhiBrows микроблейдинг')).toBe('phibrows-mikrobleyding');
@@ -648,7 +671,7 @@ describe('pages of the procedures', () => {
     expect(slugify('а'.repeat(200))).toHaveLength(80);
   });
   it('gives every procedure its own address; the same name twice gets "-2"', () => {
-    expect(procedureRefs(groups).map((r) => r.slug)).toEqual([
+    expect(procedureRefs(procedures).map((r) => r.slug)).toEqual([
       'phibrows-mikrobleyding',
       'mikrobleyding-sheyding',
       'vezhdi-ustni-ochna-liniya',
