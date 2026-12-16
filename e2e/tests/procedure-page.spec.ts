@@ -213,7 +213,7 @@ test.describe('admin: the page of a procedure', () => {
     // the price list is not touched
     expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
 
-    // take the main photo out: deleted from Storage only after the next save
+    // take the main photo out
     await form
       .locator('.edit-row__page')
       .first()
@@ -224,9 +224,9 @@ test.describe('admin: the page of a procedure', () => {
     ).toBeFocused();
     expect(calls.filter((x) => x.method === 'DELETE')).toHaveLength(0);
     await form.getByRole('button', { name: 'Запази процедурите' }).click();
-    await expect
-      .poll(() => calls.filter((x) => x.method === 'DELETE').map((x) => JSON.stringify(x.body)))
-      .toEqual([JSON.stringify({ prefixes: [`${uploaded}-800.jpg`, `${uploaded}-1600.jpg`] })]);
+    await expect(form.locator('[data-form-status]')).toContainText('Процедурите са запазени');
+    // the files stay in Storage: "История на промените" can put the photo back
+    expect(calls.filter((x) => x.method === 'DELETE')).toHaveLength(0);
   });
 
   test('"+" adds text blocks with "Сгъваемо" and "Лилав фон", saved with the procedures', async ({

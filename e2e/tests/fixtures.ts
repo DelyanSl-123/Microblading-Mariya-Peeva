@@ -305,6 +305,16 @@ function defaultAnswer(call: SupabaseCall, user: MockUser): { status: number; bo
     return { status: 200, body: { Key: path.slice('/storage/v1/object/'.length), Id: 'x' } };
   if (path.startsWith('/storage/v1/object/site-photos') && method === 'DELETE')
     return { status: 200, body: [] };
+  if (path.startsWith('/rest/v1/rpc/admin_list_history'))
+    return { status: 200, body: demoHistory() };
+  if (path.startsWith('/rest/v1/rpc/admin_history_entry')) {
+    const entry = demoHistoryEntry(Number(call.body?.p_id));
+    return entry ? { status: 200, body: entry } : dbError(404, 'not_found', 'P0002');
+  }
+  if (path.startsWith('/rest/v1/rpc/admin_restore_history')) {
+    const item = demoHistory().find((h) => h.id === Number(call.body?.p_id));
+    return item ? { status: 200, body: item.section } : dbError(404, 'not_found', 'P0002');
+  }
   if (path.startsWith('/rest/v1/rpc/admin_set_work_days')) {
     const days = (call.body?.p_days as string[] | undefined) ?? [];
     return { status: 200, body: days.length };
@@ -394,4 +404,75 @@ export function demoContent() {
       { question: 'Колко трае ефектът?', answer: 'Между 12 и 24 месеца.' },
     ],
   };
+}
+
+// ------------------------------------------------------------------------------ history
+
+/** History of changes, newest first (admin_list_history). */
+export function demoHistory() {
+  return [
+    { id: 41, section: 'prices', changedAt: '2026-12-16T06:19:59Z', by: 'maria@test.bg' },
+    { id: 40, section: 'procedures', changedAt: '2026-12-14T19:05:00Z', by: 'maria@test.bg' },
+    { id: 39, section: 'faq', changedAt: '2026-12-13T08:00:00Z', by: null },
+  ];
+}
+
+const demoProcedure = (over: Record<string, unknown> = {}) => ({
+  id: 2,
+  name: 'Hairstroke',
+  category: 'brows',
+  bold: false,
+  details: 'Машинна техника „косъм по косъм“.',
+  cover: 'uploads/0123456789abcdef0123456789abcdef',
+  photos: ['uploads/1123456789abcdef0123456789abcdef', 'uploads/2123456789abcdef0123456789abcdef'],
+  blocks: [{ title: 'Трайност', text: '1–2 години' }],
+  position: 2,
+  ...over,
+});
+
+/** admin_history_entry: the state before and after a change. */
+export function demoHistoryEntry(id: number) {
+  const item = demoHistory().find((h) => h.id === id);
+  if (!item) return null;
+  const states: Record<string, { before: unknown; after: unknown }> = {
+    prices: {
+      before: {
+        price_groups: [{ id: 1, title: 'Вежди', category: 'brows', position: 1 }],
+        price_items: [
+          {
+            id: 1,
+            group_id: 1,
+            name: 'Микроблейдинг',
+            price: '249 €',
+            description: '',
+            bold: true,
+            position: 1,
+          },
+        ],
+      },
+      after: {
+        price_groups: [{ id: 5, title: 'Перманентен грим', category: 'brows', position: 1 }],
+        price_items: [
+          {
+            id: 9,
+            group_id: 5,
+            name: 'Микроблейдинг',
+            price: '249 €',
+            description: 'Ръчна техника',
+            bold: true,
+            position: 1,
+          },
+        ],
+      },
+    },
+    procedures: {
+      before: { procedures: [demoProcedure()] },
+      after: { procedures: [demoProcedure({ details: '', photos: [], blocks: [] })] },
+    },
+    faq: {
+      before: { faq_items: [{ id: 1, question: 'Боли ли?', answer: 'Почти не.', position: 1 }] },
+      after: { faq_items: [] },
+    },
+  };
+  return { ...item, ...states[item.section] };
 }

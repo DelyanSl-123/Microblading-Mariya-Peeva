@@ -7,7 +7,7 @@
  * Every change is saved at once. Permissions are enforced by the database and Storage policies.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { STORAGE_BUCKET, UPLOAD_PATH, uploadUrl, type SitePhoto } from '../lib/site-content.ts';
+import { STORAGE_BUCKET, uploadUrl, type SitePhoto } from '../lib/site-content.ts';
 import {
   DEFAULT_PHOTO_ALT,
   PHOTO_SIZES,
@@ -77,17 +77,13 @@ export async function initAdminPhotos(
   async function remove(photo: SitePhoto, index: number) {
     if (busy) return;
     setBusy(true);
-    const { data, error } = await supabase.rpc('admin_delete_photo', { p_id: photo.id });
+    const { error } = await supabase.rpc('admin_delete_photo', { p_id: photo.id });
     if (error) {
       setBusy(false);
       say(contentErrorMessage(error), 'error');
       return;
     }
-    const path = typeof data === 'string' ? data : photo.path;
-    if (UPLOAD_PATH.test(path)) {
-      // The photo is already off the site; a failed file clean-up only wastes a little space.
-      await storage.remove(PHOTO_SIZES.map((s) => `${path}-${s}.jpg`));
-    }
+    // The files stay in Storage: "История на промените" can put the photo back.
     photos = photos.filter((p) => p.id !== photo.id);
     setBusy(false);
     focus(photos.length ? `photo.${Math.max(0, index - 1)}.alt` : 'add');
