@@ -1,6 +1,6 @@
 /**
  * Admin page sections ("Работни дни", "Начална страница", "Снимки", "Процедури", "Ценоразпис",
- * "Отзиви", "Коя съм аз", "Въпроси", "Парола", "Защита"): one is shown at a time, chosen by a
+ * "Отзиви", "Коя съм аз", "Въпроси", "История на промените", "Парола", "Защита"): one is shown at a time, chosen by a
  * link in the hamburger menu or by the URL hash, so a section can be bookmarked or reloaded.
  *
  * The menu button shows the name of the open section. The menu closes on a link click, Escape

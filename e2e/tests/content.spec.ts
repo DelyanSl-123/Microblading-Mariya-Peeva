@@ -231,7 +231,7 @@ test.describe('admin page: content', () => {
     );
     await expect(tabs.getByRole('link', { name: 'Работни дни' })).toBeFocused();
     await expect(tabs.getByText('Съдържание на сайта')).toBeVisible();
-    await expect(tabs.getByRole('link')).toHaveCount(10);
+    await expect(tabs.getByRole('link')).toHaveCount(11);
 
     await tabs.getByRole('link', { name: 'Ценоразпис' }).click();
     await expect(page).toHaveURL(/#prices$/);
@@ -462,10 +462,9 @@ test.describe('admin page: content', () => {
     }[];
     expect(saved[0]!.photos).toEqual([A, added]);
     expect(saved[1]!.photos).toBeUndefined();
-    // only after the save is the removed photo deleted from Storage
-    await expect
-      .poll(() => calls.filter((x) => x.method === 'DELETE').map((x) => JSON.stringify(x.body)))
-      .toEqual([JSON.stringify({ prefixes: [`${B}-800.jpg`, `${B}-1600.jpg`] })]);
+    // the removed photo keeps its files: "История на промените" can put it back
+    await page.waitForTimeout(300);
+    expect(calls.filter((x) => x.method === 'DELETE')).toHaveLength(0);
   });
 
   test('procedure photos: "Отмени промените" deletes the photos uploaded since', async ({
@@ -743,7 +742,7 @@ test.describe('admin page: content', () => {
     await expect(panel.locator('[data-form-status]')).toHaveText('Редът на снимките е запазен.');
     expect(rpc(calls, 'admin_order_photos').at(-1)!.body).toEqual({ p_ids: [2, 1, 3, 101] });
 
-    // delete an upload: asks once more, then removes the row and both files
+    // delete an upload: asks once more, then removes the row but keeps its files (history)
     const del = panel.locator('.photo-row').nth(2).getByRole('button', { name: 'Изтрий' });
     await del.click();
     await expect(
@@ -754,10 +753,7 @@ test.describe('admin page: content', () => {
     await expect(panel.locator('[data-form-status]')).toHaveText('Снимката е изтрита.');
     await expect(panel.locator('.photo-row')).toHaveCount(3);
     expect(rpc(calls, 'admin_delete_photo').at(-1)!.body).toEqual({ p_id: 3 });
-    const removed = calls.filter((c) => c.method === 'DELETE' && c.path.includes('/storage/'));
-    expect(removed.at(-1)!.body).toEqual({
-      prefixes: [`${DEMO_UPLOAD}-800.jpg`, `${DEMO_UPLOAD}-1600.jpg`],
-    });
+    expect(calls.filter((c) => c.method === 'DELETE' && c.path.includes('/storage/'))).toEqual([]);
   });
 
   test('photos: a file that is not a photo is refused', async ({ page }) => {

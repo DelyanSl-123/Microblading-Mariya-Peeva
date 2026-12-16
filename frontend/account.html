@@ -157,6 +157,7 @@
                 <li><a class="admin-tabs__link" href="#reviews">Отзиви</a></li>
                 <li><a class="admin-tabs__link" href="#about">Коя съм аз</a></li>
                 <li><a class="admin-tabs__link" href="#faq">Въпроси</a></li>
+                <li><a class="admin-tabs__link" href="#history">История на промените</a></li>
               </ul>
             </div>
             <div class="admin-tabs__group">
@@ -337,6 +338,42 @@
             Първият въпрос е отворен на сайта. Празен ред в отговора започва нов абзац.
           </p>
           <form class="content-form" novalidate data-content-editor="faq"></form>
+        </section>
+
+        <section
+          class="panel"
+          id="history"
+          aria-labelledby="history-title"
+          tabindex="-1"
+          hidden
+          data-admin-panel
+          data-admin-history
+        >
+          <h2 class="panel__title" id="history-title">История на <em>промените</em></h2>
+          <p class="panel__lead">
+            Всяка промяна по сайта се записва тук: кой, кога и какво е променил. Отвори промяната,
+            за да видиш какво е сменено, и ако трябва – върни раздела както беше преди нея. Самото
+            връщане също се записва, така че може да се отмени.
+          </p>
+          <div class="field history-filter">
+            <label class="field__label" for="history-filter">Раздел</label>
+            <select class="input select" id="history-filter" data-history-filter>
+              <option value="">Всички раздели</option>
+            </select>
+          </div>
+          <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+          <ol class="history-list" data-history-list aria-labelledby="history-title"></ol>
+          <p class="panel__empty" data-history-empty hidden>
+            Още няма записани промени. Отсега нататък всяка промяна ще се вижда тук.
+          </p>
+          <button
+            class="btn btn--outline-ink btn--sm history-more"
+            type="button"
+            data-history-more
+            hidden
+          >
+            Покажи по-стари промени
+          </button>
         </section>
 
         <section

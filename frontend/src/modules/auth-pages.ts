@@ -21,6 +21,7 @@ import { initAdminTabs } from './admin-tabs.ts';
 import { initAdminPassword } from './admin-password.ts';
 import { initContentEditors } from './admin-content.ts';
 import { initAdminPhotos } from './admin-photos.ts';
+import { initAdminHistory } from './admin-history.ts';
 import { parseSiteContent } from '../lib/site-content.ts';
 import { contentErrorMessage } from '../lib/content-admin.ts';
 import { supabaseConfig } from '../lib/supabase.ts';
@@ -230,6 +231,7 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
   initAdminTabs();
   initPasswordRules();
   initAdminPassword(supabase, user.email ?? '');
+  initAdminHistory(supabase);
   initSecurityPanel(supabase, fresh);
   await Promise.all([initAdminWorkDays(supabase), initContentAdmin(supabase)]);
 }

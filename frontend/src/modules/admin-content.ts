@@ -1298,7 +1298,8 @@ function renderPriceList(api: EditorApi<PriceGroup[]>): Node[] {
  * have no procedure (client, 14 Dec). Saved as a whole with admin_save_procedures.
  */
 const proceduresSpec: EditorSpec<Procedure[]> = {
-  onSaved: (sb, before, after) => void removeUploads(sb, droppedPhotos(before, after)),
+  // A photo taken off a saved procedure keeps its files: "История на промените" may put it back.
+  // Only uploads that were never saved are deleted ("Отмени промените").
   onDiscard: (sb, discarded, kept) => void removeUploads(sb, droppedPhotos(discarded, kept)),
   from: (c) => clone(c.procedures),
   saveLabel: 'Запази процедурите',
