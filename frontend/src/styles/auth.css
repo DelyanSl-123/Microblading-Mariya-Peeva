@@ -1673,3 +1673,26 @@
     animation: none;
   }
 }
+
+/* admin price list: the currency sits locked inside the price field (client, 16 Dec) */
+.input-wrap--price .input {
+  padding-right: 52px;
+}
+.input-wrap--price.is-before .input {
+  padding-right: 18px;
+  padding-left: 46px;
+}
+.input-currency {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  transform: translateY(-50%);
+  color: var(--ink);
+  font-size: 1rem;
+  pointer-events: none;
+  user-select: none;
+}
+.input-currency--before {
+  right: auto;
+  left: 18px;
+}

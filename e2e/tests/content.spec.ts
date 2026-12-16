@@ -501,9 +501,50 @@ test.describe('admin page: content', () => {
       'Сървърът върна грешка (21000: DELETE requires a WHERE clause)',
     );
     await expect(form.locator('.save-bar__note')).toHaveText('Има незапазени промени.');
+    // the field holds the amount; the € is locked next to it
     await expect(form.getByRole('textbox', { name: 'Цена', exact: true }).first()).toHaveValue(
-      '259 €',
+      '259',
     );
+  });
+
+  test('price list: the currency cannot be deleted, only the amount is typed', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#prices');
+    const form = page.locator('form[data-content-editor="prices"]');
+    const price = form.getByRole('textbox', { name: 'Цена', exact: true }).first();
+    const currency = form.locator('.input-currency').first();
+    await expect(price).toHaveValue('249');
+    await expect(currency).toHaveText('€');
+    await expect(currency).toBeVisible();
+    await expect(price).toHaveAccessibleDescription(/€/);
+
+    // Backspace on everything removes the amount, never the €
+    await price.click();
+    await price.press('End');
+    for (let i = 0; i < 6; i++) await price.press('Backspace');
+    await expect(price).toHaveValue('');
+    await expect(currency).toHaveText('€');
+    // an empty amount is still required
+    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await expect(price).toBeFocused();
+    expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
+
+    // a typed € is not doubled; a new row gets the € too
+    await price.pressSequentially('269 €');
+    await expect(price).toHaveValue('269');
+    await form.getByRole('button', { name: 'Добави ред' }).first().click();
+    await expect(form.locator('.input-currency')).toHaveCount(4);
+    await expect(form.locator('.input-currency').nth(2)).toHaveText('€');
+    await form.getByRole('textbox', { name: 'Процедура', exact: true }).nth(2).fill('Нова');
+    await form.getByRole('textbox', { name: 'Цена', exact: true }).nth(2).fill('15');
+    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await expect(form.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
+    const items = (
+      rpc(calls, 'admin_save_prices').at(-1)!.body as {
+        p_groups: { items: { price: string }[] }[];
+      }
+    ).p_groups[0]!.items.map((it) => it.price);
+    expect(items).toEqual(['269 €', '79 €', '15 €']);
   });
 
   test('price list: "Отмени промените" brings back the saved list', async ({ page }) => {
