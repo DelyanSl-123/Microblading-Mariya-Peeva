@@ -6,9 +6,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # Daily rebuild so the HTML search engines see carries the admin's latest photos, prices,
-  # "Коя съм аз" and FAQ (visitors already get them live from Supabase).
   schedule:
+    # Every 10 minutes: rebuild only when the admin changed the content since the last build
+    # (job "check"), so the built HTML – what search engines, a slow phone or a cached page
+    # show first – follows a save within minutes (visitors already get it live from Supabase).
+    - cron: '*/10 * * * *'
+    # Daily rebuild in any case (sitemap dates, relative review dates in the built HTML).
     - cron: '41 3 * * *'
 
 permissions:
@@ -31,8 +34,41 @@ env:
   VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
 
 jobs:
+  check:
+    name: Content changed since the last build?
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - id: compare
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+        run: |
+          if [ "$EVENT" != "schedule" ] || [ "$CRON" = "41 3 * * *" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ -z "$VITE_SUPABASE_URL" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Same request as the build: a hash of the admin's content, compared with the one the
+          # live site was built from (content-version.txt). Unreachable live file = rebuild.
+          now=$(curl -fsS --retry 2 -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/site_content" \
+            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' \
+            -d '{}' | sha256sum | cut -d' ' -f1) || { echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          live=$(curl -fsS --retry 2 "$VITE_SITE_URL/content-version.txt?t=$(date +%s)" || true)
+          if [ "$now" = "$live" ]; then
+            echo "Content unchanged ($now) – no rebuild."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Content changed (live: ${live:-none}, now: $now) – rebuilding."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Build static site
+    needs: check
+    if: needs.check.outputs.changed == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,7 +77,21 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Hash of the content BEFORE the build: if it changes during the build, the next check
+      # sees a different hash and builds again.
+      - name: Content version
+        id: version
+        run: |
+          if [ -n "$VITE_SUPABASE_URL" ]; then
+            hash=$(curl -fsS --retry 2 -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/site_content" \
+              -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'Content-Type: application/json' \
+              -d '{}' | sha256sum | cut -d' ' -f1) || hash=unknown
+          else
+            hash=none
+          fi
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
       - run: npm run build -w frontend
+      - run: printf '%s' "${{ steps.version.outputs.hash }}" > frontend/dist/content-version.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -22,6 +22,7 @@ import { initAdminPassword } from './admin-password.ts';
 import { initContentEditors } from './admin-content.ts';
 import { initAdminPhotos } from './admin-photos.ts';
 import { initAdminHistory } from './admin-history.ts';
+import { initAdminToast } from './admin-toast.ts';
 import { parseSiteContent } from '../lib/site-content.ts';
 import { contentErrorMessage } from '../lib/content-admin.ts';
 import { supabaseConfig } from '../lib/supabase.ts';
@@ -225,7 +226,10 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
   const gate = document.querySelector<HTMLElement>('[data-auth-gate]');
   if (gate) gate.hidden = true;
   const admin = document.querySelector<HTMLElement>('[data-admin]');
-  if (admin) admin.hidden = false;
+  if (admin) {
+    admin.hidden = false;
+    initAdminToast(admin);
+  }
   const email = document.querySelector('[data-admin] [data-slot="email"]');
   if (email) email.textContent = user.email ?? '';
   initAdminTabs();

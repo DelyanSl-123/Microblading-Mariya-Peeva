@@ -2,8 +2,13 @@
  * Home page: loads the latest hero text, section order, photos, price list, "Коя съм аз" and
  * FAQ that the admin saved (plain fetch, no SDK) and replaces a region only when it differs from
  * what the build put in the HTML. If the request fails, the built content simply stays.
+ *
+ * It loads again when the visitor comes back to the page: the browser's back/forward cache shows
+ * a page exactly as it was left, without running it again, so a change saved in the admin in the
+ * meantime would not show (Delyan, 16 Dec).
  */
 import { supabaseConfig } from '../lib/supabase.ts';
+import { reloadOnReturn } from './reload-on-return.ts';
 import type { SupabaseConfig } from '../lib/supabase-config.ts';
 import { faqJsonLd, jsonLdScript, priceCatalogJsonLd } from '../lib/seo.ts';
 import { plainText } from '../lib/rich-text.ts';
@@ -32,13 +37,20 @@ export async function initSiteContent(
   fetchImpl: typeof fetch = (...args) => fetch(...args),
 ): Promise<void> {
   if (!config || !root.querySelector('[data-content]')) return;
-  let content: SiteContent;
-  try {
-    content = await fetchSiteContent(config, { fetchImpl });
-  } catch {
-    return; // keep what the build rendered
-  }
-  applySiteContent(root, content, { assetBase: import.meta.env.BASE_URL, supabaseUrl: config.url });
+  const load = async () => {
+    let content: SiteContent;
+    try {
+      content = await fetchSiteContent(config, { fetchImpl });
+    } catch {
+      return; // keep what is shown
+    }
+    applySiteContent(root, content, {
+      assetBase: import.meta.env.BASE_URL,
+      supabaseUrl: config.url,
+    });
+  };
+  await load();
+  reloadOnReturn(() => void load(), root.defaultView ?? window);
 }
 
 /** Replaces the regions whose data changed; returns the regions that were updated. */

@@ -1,9 +1,11 @@
 /**
  * procedure.html?p=<slug>: renders the procedure at once from the procedures the build put in
- * the page (#procedure-data), then loads the admin's latest ones and renders again if they changed.
+ * the page (#procedure-data), then loads the admin's latest ones and renders again if they changed
+ * (also when the visitor comes back to the page, see reloadOnReturn).
  * Title, description and canonical address follow the procedure, for sharing and search.
  */
 import { supabaseConfig } from '../lib/supabase.ts';
+import { reloadOnReturn } from './reload-on-return.ts';
 import type { SupabaseConfig } from '../lib/supabase-config.ts';
 import {
   fetchSiteContent,
@@ -94,10 +96,17 @@ export async function initProcedurePage(
     if (!built) showProcedure(root, [], slug, urls);
     return;
   }
-  try {
-    const latest = await fetchSiteContent(config, { fetchImpl });
-    showProcedure(root, latest.procedures, slug, urls);
-  } catch {
-    if (!built) showProcedure(root, [], slug, urls);
-  }
+  let shown = false;
+  const load = async () => {
+    try {
+      const latest = await fetchSiteContent(config, { fetchImpl });
+      showProcedure(root, latest.procedures, slug, urls);
+      shown = true;
+    } catch {
+      if (!built && !shown) showProcedure(root, [], slug, urls);
+    }
+  };
+  await load();
+  // Back/forward cache or a tab shown again: the admin may have changed it meanwhile.
+  reloadOnReturn(() => void load(), root.defaultView ?? window);
 }

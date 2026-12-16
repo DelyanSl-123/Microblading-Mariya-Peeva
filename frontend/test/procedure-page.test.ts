@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   findProcedure,
   metaDescription,
@@ -221,6 +221,27 @@ describe('procedure.html in the browser', () => {
     });
     expect(calls).toBe(1);
     expect(document.querySelector('.procedure__text')?.textContent).toBe('Нов текст');
+  });
+  it('loads again when the page comes back from the back/forward cache', async () => {
+    window.history.replaceState(null, '', '/procedure.html?p=retush');
+    const latest = procedures();
+    latest[1]!.blocks = [{ title: 'Тест', text: 'Тест тест' }];
+    let answer = latest;
+    let calls = 0;
+    await initProcedurePage(document, { url: SB, key: 'k' }, async () => {
+      calls++;
+      return new Response(
+        JSON.stringify(parseSiteContent({ photos: [], faq: [], prices: [], procedures: answer })),
+      );
+    });
+    expect(document.body.textContent).toContain('Тест тест');
+    // the admin removes the block, the visitor goes back to the page
+    answer = procedures();
+    const e = new Event('pageshow') as PageTransitionEvent;
+    Object.defineProperty(e, 'persisted', { value: true });
+    window.dispatchEvent(e);
+    await vi.waitFor(() => expect(calls).toBe(2));
+    await vi.waitFor(() => expect(document.body.textContent).not.toContain('Тест тест'));
   });
   it('the server fails: the built list stays', async () => {
     window.history.replaceState(null, '', '/procedure.html?p=retush');
