@@ -11,6 +11,7 @@ import {
   type Edit,
   type FormatTag,
 } from '../lib/rich-text.ts';
+import { joinPrice, splitPrice } from '../lib/price-currency.ts';
 
 type Attrs = Record<string, string | number | boolean | undefined>;
 
@@ -76,6 +77,53 @@ export function textField(o: TextFieldOptions): HTMLElement {
     o.hint ? el('p', { class: 'field__hint', id: hintId, text: o.hint }) : null,
     el('p', { class: 'field__error', id: errorId, 'data-error-for': o.key }),
   );
+}
+
+export interface PriceFieldOptions extends Omit<TextFieldOptions, 'multiline' | 'rows'> {}
+
+/**
+ * A price field whose currency cannot be deleted (client, 16 Dec): the input holds only the
+ * amount and the currency ("€", "лв." …) sits locked inside the field, after it. onInput gets
+ * the whole price again, e.g. "249 €", or "" while the amount is empty.
+ */
+export function priceField(o: PriceFieldOptions): HTMLElement {
+  const split = splitPrice(o.value);
+  const field = textField({
+    ...o,
+    value: split.amount,
+    placeholder: o.placeholder ? splitPrice(o.placeholder).amount : undefined,
+    onInput: (amount) => o.onInput(joinPrice(amount, split.currency, split.position)),
+  });
+  field.classList.add('field--price');
+  const input = field.querySelector('input')!;
+  const currencyId = `${input.id}-currency`;
+  input.setAttribute('aria-describedby', `${currencyId} ${input.getAttribute('aria-describedby')}`);
+  input.inputMode = 'decimal';
+  // A currency typed into the amount is taken out again before the field reports it: the
+  // locked one is the only one.
+  input.addEventListener(
+    'input',
+    () => {
+      const clean = input.value.replace(/\s*(?:[€$£]|лв\.?|EUR|BGN|USD|GBP)/giu, '');
+      if (clean === input.value) return;
+      const removed = input.value.length - clean.length;
+      const caret = Math.max(0, (input.selectionStart ?? input.value.length) - removed);
+      input.value = clean;
+      input.setSelectionRange(caret, caret);
+    },
+    { capture: true },
+  );
+  const currency = el('span', {
+    class: `input-currency input-currency--${split.position}`,
+    id: currencyId,
+    'data-currency': split.currency,
+    title: 'Валутата не може да се изтрие',
+    text: split.currency,
+  });
+  const wrap = el('div', { class: `input-wrap input-wrap--price is-${split.position}` });
+  input.replaceWith(wrap);
+  wrap.append(input, currency);
+  return field;
 }
 
 export interface RichFieldOptions extends TextFieldOptions {

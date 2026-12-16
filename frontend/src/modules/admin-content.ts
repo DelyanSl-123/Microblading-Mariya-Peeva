@@ -45,7 +45,15 @@ import {
 import { dragToSort } from './drag-sort.ts';
 import { PhotoError, removeUploads, uploadPhoto } from './photo-upload.ts';
 import { supabaseConfig } from '../lib/supabase.ts';
-import { el, iconButton, richField, setStatusLine, showErrors, textField } from './admin-ui.ts';
+import {
+  el,
+  iconButton,
+  priceField,
+  richField,
+  setStatusLine,
+  showErrors,
+  textField,
+} from './admin-ui.ts';
 
 type Kind = 'hero' | 'sections' | 'reviews' | 'prices' | 'procedures' | 'about' | 'faq';
 
@@ -1234,7 +1242,7 @@ function renderPriceList(api: EditorApi<PriceGroup[]>): Node[] {
               className: `edit-row__name${it.bold ? ' is-bold' : ''}`,
               onInput: (v) => api.edit((s) => (s[gi]!.items[ii]!.name = v)),
             }),
-            textField({
+            priceField({
               key: `groups.${gi}.items.${ii}.price`,
               label: 'Цена',
               value: it.price,
