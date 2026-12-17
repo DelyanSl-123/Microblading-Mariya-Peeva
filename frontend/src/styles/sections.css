@@ -1131,6 +1131,27 @@
     flex-basis: 75%;
   }
 }
+/* Every slide looks the same (client, 17 Dec): the 4:5 photo file across the full width (never
+   zoomed in) and its top and bottom tenth blurred, so a full-width square stays sharp in the middle.
+   A photo uploaded square already has blurred bands there; a lower one shows its own bands inside
+   the square; a taller one loses its top and bottom to the blur, as if cut off. */
+.procedures__photos .ba-photo__link::before,
+.procedures__photos .ba-photo__link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10%;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  pointer-events: none;
+}
+.procedures__photos .ba-photo__link::before {
+  top: 0;
+}
+.procedures__photos .ba-photo__link::after {
+  bottom: 0;
+}
 
 /* Price table (price page) */
 .pricelist__table {
