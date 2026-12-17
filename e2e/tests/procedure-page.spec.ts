@@ -95,22 +95,18 @@ test.describe('page of a procedure', () => {
       'PhiBrows микроблейдинг – снимка 1',
     );
     await expect(page.locator(`img[src*="${A}"]`)).toHaveCount(0);
-    // every slide is the same 4:5 frame: the photo across its full width, the top and bottom
-    // tenth blurred so a sharp square stays in the middle
+    // every slide is the same full-width square: the middle of the photo, no blurred bands
     const slideLink = carousel.locator('.ba-photo__link').first();
     const slide = (await slideLink.boundingBox())!;
-    expect(slide.height / slide.width).toBeCloseTo(1.25, 1);
+    expect(slide.height).toBeCloseTo(slide.width, 0);
     const photo = (await carousel.locator('img').first().boundingBox())!;
     expect(photo.width).toBeCloseTo(slide.width, 0);
     expect(photo.height).toBeCloseTo(slide.height, 0);
-    for (const pseudo of ['::before', '::after']) {
-      const band = await slideLink.evaluate((el, p) => {
-        const cs = getComputedStyle(el, p);
-        return { filter: cs.backdropFilter, height: parseFloat(cs.height) };
-      }, pseudo);
-      expect(band.filter).toBe('blur(14px)');
-      expect(band.height).toBeCloseTo(slide.height / 10, 0);
-    }
+    await expect(carousel.locator('img').first()).toHaveCSS('object-fit', 'cover');
+    for (const pseudo of ['::before', '::after'])
+      expect(await slideLink.evaluate((el, p) => getComputedStyle(el, p).content, pseudo)).toBe(
+        'none',
+      );
     const top = async (sel: string) => (await page.locator(sel).boundingBox())!.y;
     expect(await top('.procedure__gallery')).toBeLessThan(await top('.procedure__crumbs'));
     expect(await top('.procedure__crumbs')).toBeLessThan(await top('h1'));
