@@ -113,54 +113,57 @@
     </header>
 
     <main id="main" class="procedures-page">
-      <section class="section procedures" aria-labelledby="procedures-title">
+      <section class="section procedures procedures--pinned" aria-labelledby="procedures-title">
         <div class="container">
-          <h1 class="section-title procedures__title" id="procedures-title">Процедури</h1>
+          <!-- The title and the tabs stay pinned under the site header while the cards scroll. -->
+          <div class="procedures__head" data-pinned-head>
+            <h1 class="section-title procedures__title" id="procedures-title">Процедури</h1>
 
-          <!-- One tab per category; modules/procedure-tabs.ts shows the chosen panel. Without
+            <!-- One tab per category; modules/procedure-tabs.ts shows the chosen panel. Without
                JavaScript every panel stays visible, one under the other. -->
-          <div
-            class="procedures__tabs"
-            role="tablist"
-            aria-label="Категории процедури"
-            data-tabs
-            hidden
-          >
-            <button
-              class="procedures__tab"
-              type="button"
-              role="tab"
-              id="tab-brows"
-              aria-controls="panel-brows"
-              aria-selected="true"
-              data-tab="brows"
+            <div
+              class="procedures__tabs"
+              role="tablist"
+              aria-label="Категории процедури"
+              data-tabs
+              hidden
             >
-              Вежди
-            </button>
-            <button
-              class="procedures__tab"
-              type="button"
-              role="tab"
-              id="tab-lashes"
-              aria-controls="panel-lashes"
-              aria-selected="false"
-              tabindex="-1"
-              data-tab="lashes"
-            >
-              Мигли
-            </button>
-            <button
-              class="procedures__tab"
-              type="button"
-              role="tab"
-              id="tab-removal"
-              aria-controls="panel-removal"
-              aria-selected="false"
-              tabindex="-1"
-              data-tab="removal"
-            >
-              Премахване на стар пигмент
-            </button>
+              <button
+                class="procedures__tab"
+                type="button"
+                role="tab"
+                id="tab-brows"
+                aria-controls="panel-brows"
+                aria-selected="true"
+                data-tab="brows"
+              >
+                Вежди
+              </button>
+              <button
+                class="procedures__tab"
+                type="button"
+                role="tab"
+                id="tab-lashes"
+                aria-controls="panel-lashes"
+                aria-selected="false"
+                tabindex="-1"
+                data-tab="lashes"
+              >
+                Мигли
+              </button>
+              <button
+                class="procedures__tab"
+                type="button"
+                role="tab"
+                id="tab-removal"
+                aria-controls="panel-removal"
+                aria-selected="false"
+                tabindex="-1"
+                data-tab="removal"
+              >
+                Премахване на стар пигмент
+              </button>
+            </div>
           </div>
 
           <!-- Panels: only the information about each procedure (name and the admin's text, no
