@@ -988,6 +988,10 @@
   .edit-row__proc-head .row-tools {
     justify-content: flex-end;
   }
+  /* in a column the 260px basis became a height: an empty gap under "Раздел" / "Категория" */
+  .edit-group__category {
+    flex: none;
+  }
 }
 @media (max-width: 599px) {
   .save-bar {
