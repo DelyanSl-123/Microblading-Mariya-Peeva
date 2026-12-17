@@ -49,6 +49,43 @@ test.describe('Procedures page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Цени');
   });
 
+  test('procedures page: title and tabs stay in place while the cards scroll', async ({ page }) => {
+    // client, 2026-12-17: less room above "Процедури"; the title and the tabs do not move,
+    // only the procedures scroll
+    await page.goto('/services.html');
+    const title = page.getByRole('heading', { level: 1, name: 'Процедури' });
+    const tabs = page.getByRole('tablist');
+    const header = await page.locator('[data-header]').boundingBox();
+    const titleBefore = (await title.boundingBox())!;
+    // the title starts close under the site header
+    expect(titleBefore.y - (header!.y + header!.height)).toBeLessThan(60);
+
+    await page.mouse.wheel(0, 900);
+    await expect(page.locator('[data-pinned-head]')).toHaveClass(/is-stuck/);
+    const titleAfter = (await title.boundingBox())!;
+    const tabsAfter = (await tabs.boundingBox())!;
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(200);
+    expect(Math.abs(titleAfter.y - titleBefore.y)).toBeLessThan(2);
+    expect(tabsAfter.y).toBeGreaterThan(titleAfter.y);
+    // what lies under the tabs is the bar itself, not a card showing through
+    const hit = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x!, y!)?.closest('[data-pinned-head]') !== null,
+      [tabsAfter.x + 4, tabsAfter.y + tabsAfter.height / 2],
+    );
+    expect(hit).toBe(true);
+
+    // another tab after scrolling down: its cards start from the top, below the pinned bar
+    await page.getByRole('tab', { name: 'Мигли' }).click();
+    const firstCard = page
+      .getByRole('tabpanel', { name: 'Мигли' })
+      .locator('.procedure-card')
+      .first();
+    await expect
+      .poll(async () => (await firstCard.boundingBox())!.y)
+      .toBeGreaterThanOrEqual(tabsAfter.y + tabsAfter.height - 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  });
+
   test('price page: three tabs; a click shows only that category', async ({ page }) => {
     await page.goto('/prices.html');
     await expect(page).toHaveTitle(/^Цени – /);

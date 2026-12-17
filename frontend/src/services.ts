@@ -23,10 +23,12 @@ import { initNav } from './modules/nav.ts';
 import { initSiteContent } from './modules/site-content.ts';
 import { initAdminLink } from './modules/admin-link.ts';
 import { initProcedureTabs } from './modules/procedure-tabs.ts';
+import { initPinnedHead } from './modules/pinned-head.ts';
 
 initTheme();
 initNav();
 initProcedureTabs();
+initPinnedHead();
 void initSiteContent();
 void initAdminLink();
 
