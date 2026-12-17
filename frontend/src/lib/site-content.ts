@@ -787,8 +787,8 @@ const ARROW_NEXT =
 /**
  * The photos of one procedure as a swipeable scroll-snap row (same parts as the before/after
  * carousel on the home page), but without arrows or a "1 / 5" counter: the client wants only
- * swiping/scrolling here (11 Dec). Every slide looks the same (client, 17 Dec): a 4:5 frame with
- * the photo across its width as a square in the middle and blurred bands above and below it.
+ * swiping/scrolling here (11 Dec). Every slide is the same full-width square: the middle of the
+ * 4:5 photo, without blurred bands (client, 17 Dec).
  */
 export function procedurePhotos(
   name: string,
