@@ -63,7 +63,7 @@ const categoryLabel = (ref: ProcedureRef): string =>
   PRICE_CATEGORIES.find((c) => c.key === ref.procedure.category)?.label ?? '';
 
 /**
- * Inside of <article data-procedure>: the photos (main photo first), breadcrumb, name (h1),
+ * Inside of <article data-procedure>: the photos, breadcrumb, name (h1),
  * text and buttons. `base` is the site's base path (links), `supabaseUrl` the photos' host.
  */
 export function renderProcedurePage(
@@ -74,16 +74,14 @@ export function renderProcedurePage(
   const name = escapeHtml(item.name);
   const cat = categoryLabel(ref);
   const text = procedureText(ref);
-  // the main photo is the first slide of the carousel, then the other photos (without it again)
-  const slides = [
-    ...(item.cover ? [item.cover] : []),
-    ...(item.photos ?? []).filter((p) => p !== item.cover),
-  ];
+  // the main photo is only for the procedure's card on the procedures page, never here
+  // (client, 17 Dec): the carousel shows only the other photos
+  const slides = (item.photos ?? []).filter((p) => p !== item.cover);
   const photos =
     supabaseUrl && slides.length
       ? `<section class="procedure__gallery" aria-label="${escapeHtml(`Снимки: ${item.name}`)}">` +
         procedurePhotos(item.name, slides, supabaseUrl, 'procedure-photos', {
-          coverFirst: !!item.cover,
+          eagerFirst: true,
           sizes: '(max-width: 639px) 85vw, 360px',
         }) +
         `</section>`
