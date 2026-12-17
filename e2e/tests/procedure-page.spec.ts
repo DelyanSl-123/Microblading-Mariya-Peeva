@@ -78,22 +78,23 @@ test.describe('page of a procedure', () => {
     expect(await page.locator('.procedure__text').innerHTML()).toBe(
       '<p>Косъм по косъм.<br>До 18 месеца.</p><p>Втори абзац.</p>',
     );
-    // the photos in a carousel at the very top: the main photo first, not shown twice
+    // the photos in a carousel at the very top; the main photo is only for the card (17 Dec)
     const carousel = page.locator('.procedure__gallery [data-ba-carousel]');
     // the photos are swiped or scrolled: no arrows and no "1 / 2" counter
     await expect(carousel.locator('button')).toHaveCount(0);
     const track = carousel.locator('.ba-carousel__track');
     await expect(track).toHaveCSS('overflow-x', 'auto');
     await expect(carousel.locator('[data-carousel-count]')).toHaveCount(0);
-    await expect(carousel.locator('img')).toHaveCount(2);
+    await expect(carousel.locator('img')).toHaveCount(1);
     await expect(carousel.locator('img').first()).toHaveAttribute(
       'src',
-      `${SUPABASE_URL}/storage/v1/object/public/site-photos/${A}-800.jpg`,
+      `${SUPABASE_URL}/storage/v1/object/public/site-photos/${B}-800.jpg`,
     );
     await expect(carousel.locator('img').first()).toHaveAttribute(
       'alt',
-      'PhiBrows микроблейдинг – главна снимка',
+      'PhiBrows микроблейдинг – снимка 1',
     );
+    await expect(page.locator(`img[src*="${A}"]`)).toHaveCount(0);
     // every slide is the same 4:5 frame: the photo across its full width, the top and bottom
     // tenth blurred so a sharp square stays in the middle
     const slideLink = carousel.locator('.ba-photo__link').first();

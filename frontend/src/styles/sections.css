@@ -1019,6 +1019,33 @@
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
+/* Procedures page: less room above the title, and the title + tabs stay pinned under the
+   site header while only the procedure cards scroll. */
+.procedures--pinned {
+  /* the small gap above the title lives inside the pinned bar, so nothing moves at all */
+  padding-top: 0;
+}
+.procedures__head {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 40;
+  padding-top: clamp(16px, 0.5rem + 1.25vw, 32px);
+  margin-bottom: clamp(16px, 0.75rem + 1vw, 28px);
+  background: var(--bg);
+  /* paint the page colour edge to edge, so cards never show beside the pinned bar */
+  box-shadow: 0 0 0 100vmax var(--bg);
+  clip-path: inset(0 -100vmax);
+}
+.procedures__head .procedures__title {
+  margin-bottom: clamp(12px, 0.5rem + 1vw, 24px);
+}
+.procedures__head .procedures__tabs {
+  margin-bottom: 0;
+  padding-bottom: 12px;
+}
+.procedures__head.is-stuck {
+  border-bottom: 1px solid var(--line);
+}
 .procedures__panels {
   display: grid;
   gap: var(--space-7);

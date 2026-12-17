@@ -972,6 +972,10 @@ function coverEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
     'div',
     { class: 'edit-row__cover' },
     el('p', { class: 'field__label', text: 'Главна снимка' }),
+    el('p', {
+      class: 'field__hint',
+      text: 'Само на картата в „Процедури“. В страницата на процедурата не се показва.',
+    }),
     item.cover
       ? el(
           'div',

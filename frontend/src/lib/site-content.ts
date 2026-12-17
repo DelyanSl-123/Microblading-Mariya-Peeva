@@ -795,15 +795,15 @@ export function procedurePhotos(
   paths: string[],
   supabaseUrl: string,
   id: string,
-  { coverFirst = false, sizes = '(max-width: 639px) 75vw, 300px' } = {},
+  { eagerFirst = false, sizes = '(max-width: 639px) 75vw, 300px' } = {},
 ): string {
   const total = paths.length;
   const slides = paths
     .map((path, i) => {
-      // with coverFirst the first slide is the main photo: named so, and loaded at once
-      const main = coverFirst && i === 0;
-      const alt = escapeHtml(main ? `${name} – главна снимка` : `${name} – снимка ${i + 1}`);
-      const load = main ? 'fetchpriority="high"' : 'loading="lazy"';
+      // with eagerFirst the first slide is at the top of the page: loaded at once
+      const eager = eagerFirst && i === 0;
+      const alt = escapeHtml(`${name} – снимка ${i + 1}`);
+      const load = eager ? 'fetchpriority="high"' : 'loading="lazy"';
       const s800 = uploadUrl(supabaseUrl, path, 800);
       const s1600 = uploadUrl(supabaseUrl, path, 1600);
       return (
@@ -838,7 +838,8 @@ export function renderPriceTabs(groups: PriceGroup[]): string {
  * without Supabase) the first letter of the name fills the frame, so the cards stay the same size.
  */
 function procedureCardPhoto(item: Procedure, urls?: PhotoUrls): string {
-  // the main photo of the procedure's own page; without one, the first photo of the carousel
+  // the main photo (shown only here, not on the procedure's own page); without one, the first
+  // photo of the procedure's carousel
   const first = item.cover ?? item.photos?.[0];
   if (urls?.supabaseUrl && first) {
     const s800 = uploadUrl(urls.supabaseUrl, first, 800);
