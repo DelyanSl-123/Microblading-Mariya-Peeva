@@ -174,7 +174,7 @@ describe('rendering', () => {
     expect(info.match(/<li class="procedure-card">/g)).toHaveLength(2);
     // the name leads to the procedure's own page; no price (only on prices.html) and no text
     expect(info).toContain(
-      '<h3 class="procedure-card__name"><a href="procedure.html?p=laminirane">Ламиниране</a></h3><div class="procedure-card__actions">',
+      '<h3 class="procedure-card__name"><a href="procedure/laminirane/">Ламиниране</a></h3><div class="procedure-card__actions">',
     );
     expect(info).not.toContain('59 €');
     expect(info).not.toContain('procedure-card__price');
@@ -184,11 +184,11 @@ describe('rendering', () => {
       '<a class="btn btn--primary procedure-card__book" href="./#booking">Запиши час<span class="visually-hidden"> – Lash Filler</span></a>',
     );
     expect(info).toContain(
-      '<a class="procedure-card__more" href="procedure.html?p=lash-filler">Виж детайли<span class="visually-hidden"> – Lash Filler</span><svg',
+      '<a class="procedure-card__more" href="procedure/lash-filler/">Виж детайли<span class="visually-hidden"> – Lash Filler</span><svg',
     );
     // the photo link repeats the name link, so it is hidden from keyboard and screen readers
     expect(info).toContain(
-      '<a class="procedure-card__media" href="procedure.html?p=laminirane" tabindex="-1" aria-hidden="true">',
+      '<a class="procedure-card__media" href="procedure/laminirane/" tabindex="-1" aria-hidden="true">',
     );
     expect(info).not.toContain('<table');
     const prices = renderPriceTabs(groups);
@@ -450,7 +450,7 @@ describe('fillContentMarkers', () => {
     );
     expect(html.match(/role="tabpanel"/g)).toHaveLength(3);
     expect(html).toContain(
-      '<a href="procedure.html?p=lash-filler-boyadisvane">Lash Filler + боядисване</a></h3>',
+      '<a href="procedure/lash-filler-boyadisvane/">Lash Filler + боядисване</a></h3>',
     );
     expect(html).not.toContain('pricelist__price');
   });
@@ -677,6 +677,6 @@ describe('pages of the procedures', () => {
       'vezhdi-ustni-ochna-liniya',
       'phibrows-mikrobleyding-2',
     ]);
-    expect(procedureHref('a-b')).toBe('procedure.html?p=a-b');
+    expect(procedureHref('a-b')).toBe('procedure/a-b/');
   });
 });

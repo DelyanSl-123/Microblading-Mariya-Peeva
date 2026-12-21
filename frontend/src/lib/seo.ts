@@ -85,7 +85,7 @@ const PRIORITY: Record<string, string> = {
 
 /**
  * sitemap.xml listing only the indexable pages, then `extra` ones such as the page of each
- * procedure ('/procedure.html?p=…').
+ * procedure ('/procedure/<slug>/').
  */
 export function sitemapXml(
   siteUrl: string,
@@ -99,7 +99,7 @@ export function sitemapXml(
     .map(
       (p) =>
         `  <url>\n    <loc>${xml(`${base}${p}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n` +
-        `    <priority>${PRIORITY[p] ?? (p.startsWith('/procedure.html') ? '0.6' : '0.3')}</priority>\n  </url>`,
+        `    <priority>${PRIORITY[p] ?? (p.startsWith('/procedure/') ? '0.6' : '0.3')}</priority>\n  </url>`,
     )
     .join('\n');
   return (
@@ -126,8 +126,11 @@ export const AI_CRAWLERS = [
   'Claude-SearchBot',
   'Claude-User',
   'Google-Extended',
+  'Applebot',
   'Applebot-Extended',
   'Bingbot',
+  'DuckAssistBot',
+  'MistralAI-User',
 ] as const;
 
 export function robotsTxt(siteUrl: string): string {
@@ -259,6 +262,8 @@ export interface LlmsFacts {
   instagram: string;
   prices: SeoPriceGroup[];
   faq: FaqEntry[];
+  /** Every procedure with the address of its own page (relative to the site) and a short text. */
+  procedures?: { name: string; path: string; summary: string }[];
   /** Extra one-line facts shown on the site (award, years of experience). */
   highlights?: string[];
 }
@@ -300,6 +305,12 @@ export function llmsTxt(siteUrl: string, facts: LlmsFacts): string {
       for (const i of g.items) lines.push(`- ${oneLine(i.name)}: ${oneLine(i.price)}`);
       lines.push('');
     }
+  }
+  if (facts.procedures?.length) {
+    lines.push('## Процедури', '');
+    for (const p of facts.procedures)
+      lines.push(`- [${oneLine(p.name)}](${root}${p.path}): ${oneLine(p.summary)}`);
+    lines.push('');
   }
   if (facts.faq.length) {
     lines.push('## Често задавани въпроси', '');

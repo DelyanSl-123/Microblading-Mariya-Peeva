@@ -1,5 +1,6 @@
 /**
- * procedure.html?p=<slug>: renders the procedure at once from the procedures the build put in
+ * procedure/<slug>/ (built with the procedure already in it) and procedure.html?p=<slug> (a
+ * procedure added after the last build): renders the procedure at once from the procedures the build put in
  * the page (#procedure-data), then loads the admin's latest ones and renders again if they changed
  * (also when the visitor comes back to the page, see reloadOnReturn).
  * Title, description and canonical address follow the procedure, for sharing and search.
@@ -18,6 +19,7 @@ import {
   metaDescription,
   renderProcedureMissing,
   renderProcedurePage,
+  slugFromLocation,
 } from '../lib/procedure-page.ts';
 
 const SITE = 'Mariya Peeva PMU Studio';
@@ -66,7 +68,8 @@ export function showProcedure(
     setMeta(root, 'meta[property="og:description"]', description);
     const canonical = root.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonical) {
-      const href = canonical.href.replace(/procedure\.html.*$/, procedureHref(slug));
+      // always the procedure's own built page, also when shown via procedure.html?p=
+      const href = canonical.href.replace(/procedure(?:\.html|\/).*$/, procedureHref(slug));
       canonical.href = href;
       setMeta(root, 'meta[property="og:url"]', href);
     }
@@ -88,7 +91,7 @@ export async function initProcedurePage(
   config: SupabaseConfig | null = supabaseConfig,
   fetchImpl: typeof fetch = (...args) => fetch(...args),
 ): Promise<void> {
-  const slug = new URLSearchParams(root.location?.search ?? '').get('p')?.trim() ?? '';
+  const slug = root.location ? slugFromLocation(root.location) : '';
   const urls = { base: import.meta.env.BASE_URL, supabaseUrl: config?.url ?? null };
   const built = builtProcedures(root);
   if (built) showProcedure(root, built, slug, urls);

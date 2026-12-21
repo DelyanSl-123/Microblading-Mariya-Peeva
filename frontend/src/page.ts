@@ -19,3 +19,8 @@ import { initConsentReset } from './modules/consent-banner.ts';
 
 initTheme();
 initConsentReset();
+
+// Only on the "not found" page: a procedure newer than the last build (see the module).
+if (document.querySelector('[data-not-found]')) {
+  void import('./modules/procedure-redirect.ts').then((m) => m.redirectMissingProcedure());
+}

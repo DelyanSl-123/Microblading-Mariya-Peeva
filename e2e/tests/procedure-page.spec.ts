@@ -13,7 +13,7 @@ import {
   type SupabaseCall,
 } from './fixtures';
 
-// The own page of every procedure (procedure.html?p=…) and how the admin fills it in "Процедури".
+// The own page of every procedure (procedure/<slug>/, built; procedure.html?p=… until the next build) and how the admin fills it in "Процедури".
 
 const A = 'uploads/0123456789abcdef0123456789abcdef';
 const B = 'uploads/fedcba9876543210fedcba9876543210';
@@ -53,7 +53,7 @@ test.describe('page of a procedure', () => {
       hasText: 'PhiBrows микроблейдинг',
     });
     const link = card.getByRole('link', { name: 'Виж детайли – PhiBrows микроблейдинг' });
-    await expect(link).toHaveAttribute('href', 'procedure.html?p=phibrows-mikrobleyding');
+    await expect(link).toHaveAttribute('href', 'procedure/phibrows-mikrobleyding/');
     // only its first photo, on top of the card; no photo carousels on this page
     await expect(card.locator('.procedure-card__img')).toHaveAttribute(
       'src',
@@ -62,7 +62,7 @@ test.describe('page of a procedure', () => {
     await expect(page.locator('#panel-brows .procedure-card__img')).toHaveCount(1);
     await expect(page.locator('[data-ba-carousel]')).toHaveCount(0);
     await link.click();
-    await expect(page).toHaveURL(/\/procedure\.html\?p=phibrows-mikrobleyding$/);
+    await expect(page).toHaveURL(/\/procedure\/phibrows-mikrobleyding\/$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('PhiBrows микроблейдинг');
     await expect(page).toHaveTitle('PhiBrows микроблейдинг | Mariya Peeva PMU Studio');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
@@ -71,7 +71,7 @@ test.describe('page of a procedure', () => {
     );
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
-      /\/procedure\.html\?p=phibrows-mikrobleyding$/,
+      /\/procedure\/phibrows-mikrobleyding\/$/,
     );
     // no price on the procedure's page (prices.html has them)
     await expect(page.locator('main')).not.toContainText('249 €');
@@ -120,7 +120,7 @@ test.describe('page of a procedure', () => {
 
   test('text blocks: plain, FAQ-like open/close and on the plum background', async ({ page }) => {
     await routeContent(page, content());
-    await page.goto('/procedure.html?p=phibrows-mikrobleyding');
+    await page.goto('/procedure/phibrows-mikrobleyding/');
     const blocks = page.locator('.procedure__blocks > *');
     await expect(blocks).toHaveCount(4);
     await expect(
@@ -145,11 +145,45 @@ test.describe('page of a procedure', () => {
 
   test('without the server the page shows the procedures of the build', async ({ page }) => {
     await page.route(`${SUPABASE_URL}/**`, (r) => r.abort());
-    await page.goto('/procedure.html?p=retush-do-8-sedmitsi-sled-protsedura');
+    await page.goto('/procedure/retush-do-8-sedmitsi-sled-protsedura/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Ретуш (до 8 седмици след процедура)',
     );
     await expect(page.locator('[data-ba-carousel]')).toHaveCount(0);
+  });
+
+  test('the built page has the procedure in the HTML, also without JavaScript', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    const res = await page.goto('/procedure/phibrows-mikrobleyding/');
+    expect(res?.status()).toBe(200);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PhiBrows микроблейдинг');
+    await expect(page).toHaveTitle('PhiBrows микроблейдинг | Mariya Peeva PMU Studio');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      /\/procedure\/phibrows-mikrobleyding\/$/,
+    );
+    const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+    expect(ld.join('')).toContain('"@type":"Service"');
+    await expect(page.getByRole('link', { name: 'Запази час' }).last()).toBeVisible();
+    await context.close();
+  });
+
+  test('a procedure newer than the build opens through procedure.html?p=', async ({ page }) => {
+    const c = content();
+    c.procedures.push({ name: 'Нова процедура', category: 'lashes', details: 'Съвсем нова.' });
+    await routeContent(page, c);
+    await page.goto('/procedure/nova-protsedura/');
+    await expect(page).toHaveURL(/\/procedure\.html\?p=nova-protsedura$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Нова процедура');
+    // its address for search engines is the built page, which the next build writes
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      /\/procedure\/nova-protsedura\/$/,
+    );
   });
 
   test('an unknown address says so and is not indexed', async ({ page }) => {
@@ -165,7 +199,7 @@ test.describe('page of a procedure', () => {
     test(`fits the screen and has no WCAG 2.1 AA violations (${theme})`, async ({ page }) => {
       await routeContent(page, content());
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-      await page.goto('/procedure.html?p=phibrows-mikrobleyding');
+      await page.goto('/procedure/phibrows-mikrobleyding/');
       await expect(page.locator('.procedure__gallery img').first()).toBeVisible();
       // the collapsible text blocks open, so their texts are checked too
       for (const s of await page.locator('details.procedure-block summary').all()) await s.click();
@@ -192,7 +226,7 @@ test.describe('admin: the page of a procedure', () => {
     ).toBeVisible();
     await expect(block.getByRole('link', { name: /Отвори страницата/ })).toHaveAttribute(
       'href',
-      '/procedure.html?p=phibrows-mikrobleyding',
+      '/procedure/phibrows-mikrobleyding/',
     );
 
     await block

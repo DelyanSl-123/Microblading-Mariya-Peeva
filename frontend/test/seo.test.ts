@@ -119,13 +119,13 @@ describe('sitemap and robots', () => {
   });
   it('lists the page of every procedure after the main pages', () => {
     const xml = sitemapXml('https://studio.bg/', '2026-12-09', undefined, [
-      '/procedure.html?p=retush',
-      '/procedure.html?p=a&b',
+      '/procedure/retush/',
+      '/procedure/a&b/',
     ]);
     expect(xml).toContain(
-      '<loc>https://studio.bg/procedure.html?p=retush</loc>\n    <lastmod>2026-12-09</lastmod>\n    <priority>0.6</priority>',
+      '<loc>https://studio.bg/procedure/retush/</loc>\n    <lastmod>2026-12-09</lastmod>\n    <priority>0.6</priority>',
     );
-    expect(xml).toContain('<loc>https://studio.bg/procedure.html?p=a&amp;b</loc>');
+    expect(xml).toContain('<loc>https://studio.bg/procedure/a&amp;b/</loc>');
     expect(xml.indexOf('cookies.html')).toBeLessThan(xml.indexOf('retush'));
   });
 });
@@ -224,6 +224,21 @@ describe('llmsTxt', () => {
     expect(txt).toContain('### Боли ли?\n\nПочти не.');
     expect(txt).toContain('(https://x.github.io/Repo/prices.html)');
     expect(txt).not.toContain('Repo//');
+  });
+  it('links the own page of every procedure with its short text', () => {
+    const withProcedures = llmsTxt('https://x.bg', {
+      phoneDisplay: '1',
+      instagram: '',
+      prices: [],
+      faq: [],
+      procedures: [
+        { name: 'Ретуш', path: 'procedure/retush/', summary: 'Освежаване <b>на</b> цвета.' },
+      ],
+    });
+    expect(withProcedures).toContain(
+      '## Процедури\n\n- [Ретуш](https://x.bg/procedure/retush/): Освежаване на цвета.',
+    );
+    expect(txt).not.toContain('\n## Процедури\n');
   });
   it('leaves out empty sections and a missing Instagram', () => {
     const bare = llmsTxt('https://x.bg', { phoneDisplay: '1', instagram: '', prices: [], faq: [] });

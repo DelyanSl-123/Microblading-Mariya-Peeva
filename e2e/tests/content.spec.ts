@@ -168,7 +168,7 @@ test.describe('procedures and price pages show the admin lists', () => {
     );
     await expect(card.getByRole('link', { name: /^Виж детайли/ })).toHaveAttribute(
       'href',
-      /^procedure\.html\?p=/,
+      /^procedure\/[a-z0-9-]+\/$/,
     );
     // two cards side by side, also on phones
     const boxes = await page

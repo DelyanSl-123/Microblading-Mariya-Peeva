@@ -685,7 +685,10 @@ export function renderPrices(groups: PriceGroup[], caption = 'Цени на пр
 /** Addresses of the procedures and price pages, relative so they work under any base path. */
 export const PROCEDURES_PAGE = 'services.html';
 export const PRICES_PAGE = 'prices.html';
-/** The own page of a procedure: procedure.html?p=<slug>. */
+/**
+ * The page that renders any procedure in the browser: procedure.html?p=<slug>. Every procedure
+ * also gets its own built page, procedure/<slug>/ (procedureHref), which is what links point to.
+ */
 export const PROCEDURE_PAGE = 'procedure.html';
 
 const LATIN: Record<string, string> = {
@@ -757,8 +760,11 @@ export function procedureRefs(procedures: Procedure[]): ProcedureRef[] {
   });
 }
 
-export const procedureHref = (slug: string): string =>
-  `${PROCEDURE_PAGE}?p=${encodeURIComponent(slug)}`;
+/**
+ * Address of a procedure's own page, relative to the site root: procedure/<slug>/ – a real page
+ * written at build time, so search engines and AI assistants read it without JavaScript.
+ */
+export const procedureHref = (slug: string): string => `procedure/${encodeURIComponent(slug)}/`;
 
 /**
  * One tab panel per category (Вежди / Мигли / Премахване на стар пигмент) with the price

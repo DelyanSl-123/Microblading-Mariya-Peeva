@@ -51,6 +51,25 @@ test.describe('GitHub Pages build', () => {
     await expectNoHorizontalScroll(page);
   });
 
+  test('the built page of a procedure loads everything from the sub-path', async ({ page }) => {
+    const failed: string[] = [];
+    page.on('response', (r) => {
+      if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`);
+    });
+    await page.goto('./procedure/phibrows-mikrobleyding/');
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PhiBrows микроблейдинг');
+    const font = await page.locator('h1').evaluate((h) => getComputedStyle(h).fontFamily);
+    expect(font).toMatch(/Ysabeau Office/);
+    // the way back to the procedures page stays under the sub-path
+    await page
+      .getByRole('navigation', { name: 'Път до страницата' })
+      .getByRole('link', { name: 'Процедури' })
+      .click();
+    await expect(page).toHaveURL(/\/Microblading-Mariya-Peeva\/services\.html$/);
+    expect(failed).toEqual([]);
+  });
+
   test('booking: no calendar without Supabase, only the call button', async ({ page }) => {
     await page.goto('./#booking');
     const card = page.locator('.work-days');
