@@ -1,5 +1,6 @@
 /**
- * The own page of a procedure (procedure.html?p=<slug>): its photos in a carousel at the top
+ * The own page of a procedure (procedure/<slug>/, built for every procedure; procedure.html?p=<slug>
+ * until the next build): its photos in a carousel at the top
  * (the main photo first), then its name and text (no price: it is on prices.html). Everything comes from the procedures the admin edits ("Процедури", separate from the price list); pure functions,
  * rendered in the browser by modules/procedure-page.ts.
  */
@@ -8,7 +9,9 @@ import {
   paragraphs,
   PRICE_CATEGORIES,
   PRICES_PAGE,
+  PROCEDURE_PAGE,
   PROCEDURES_PAGE,
+  procedureHref,
   procedurePhotos,
   procedureRefs,
   uploadUrl,
@@ -114,4 +117,169 @@ export function renderProcedureMissing(base: string): string {
     `<a class="btn btn--primary" href="${escapeHtml(`${base}${PROCEDURES_PAGE}`)}">Всички процедури</a>` +
     `</div>`
   );
+}
+
+// ------------------------------------------------------------------ static page of a procedure
+// Search engines and AI assistants mostly read a page without running JavaScript, so the build
+// also writes every procedure as its own page (procedure/<slug>/index.html) with the procedure's
+// title, description, text and structured data already in the HTML. The browser then renders it
+// again from the admin's latest content, as on procedure.html?p=<slug>.
+
+const SITE_NAME = 'Mariya Peeva PMU Studio';
+
+/** Page title of a procedure ("<name> | Mariya Peeva PMU Studio"). */
+export const procedureTitle = (ref: ProcedureRef): string => `${ref.procedure.name} | ${SITE_NAME}`;
+
+/** The same signature modules/procedure-page.ts gives a rendered procedure (no second render). */
+export const procedureSig = (ref: ProcedureRef): string =>
+  JSON.stringify({ slug: ref.slug, procedure: ref.procedure });
+
+const plain = (s: string): string =>
+  s
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * schema.org data of a procedure's page: the page itself, the procedure as a Service of the
+ * studio (only what the page shows: name, text, category, photos) and the breadcrumb
+ * Начало › Процедури › <category> › <name>.
+ */
+export function procedureJsonLd(
+  ref: ProcedureRef,
+  { siteUrl, supabaseUrl }: { siteUrl: string; supabaseUrl: string | null },
+): Record<string, unknown> {
+  const root = `${siteUrl.replace(/\/+$/, '')}/`;
+  const url = `${root}${procedureHref(ref.slug)}`;
+  const item = ref.procedure;
+  const cat = categoryLabel(ref);
+  const text = plain(procedureText(ref));
+  const photos = supabaseUrl
+    ? [...new Set([item.cover, ...(item.photos ?? [])].filter((p): p is string => !!p))].map((p) =>
+        uploadUrl(supabaseUrl, p, 1600),
+      )
+    : [];
+  const service: Record<string, unknown> = {
+    '@type': 'Service',
+    '@id': `${url}#service`,
+    name: item.name,
+    url,
+    provider: { '@id': `${root}#studio` },
+    areaServed: { '@type': 'City', name: 'София' },
+  };
+  if (text) service.description = text;
+  if (cat) service.serviceType = cat;
+  if (photos.length) service.image = photos;
+  const crumbs = [
+    { name: 'Начало', item: root },
+    { name: 'Процедури', item: `${root}${PROCEDURES_PAGE}` },
+    ...(cat ? [{ name: cat, item: `${root}${PROCEDURES_PAGE}#${item.category}` }] : []),
+    { name: item.name, item: url },
+  ];
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': `${url}#webpage`,
+        url,
+        name: procedureTitle(ref),
+        description: metaDescription(ref),
+        inLanguage: 'bg',
+        isPartOf: { '@id': `${root}#website` },
+        about: { '@id': `${url}#service` },
+        breadcrumb: { '@id': `${url}#breadcrumb` },
+        ...(photos[0] ? { primaryImageOfPage: photos[0] } : {}),
+      },
+      service,
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
+        itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, ...c })),
+      },
+    ],
+  };
+}
+
+/** Sets the content="" of <meta name|property="key"> in built HTML (the attribute may wrap). */
+function setMetaContent(html: string, key: string, value: string): string {
+  const re = new RegExp(`(<meta\\s+(?:name|property)="${key}"\\s+content=")[^"]*(")`);
+  return html.replace(re, (_m, a: string, b: string) => `${a}${escapeHtml(value)}${b}`);
+}
+
+/**
+ * The built procedure.html turned into the static page of one procedure: its title, description,
+ * address (canonical, og:url), the rendered procedure instead of the empty placeholder, and its
+ * structured data. `siteUrl` is the public address of the site (no trailing slash needed).
+ */
+export function staticProcedureHtml(
+  template: string,
+  ref: ProcedureRef,
+  opts: { siteUrl: string; base: string; supabaseUrl: string | null },
+): string {
+  const root = `${opts.siteUrl.replace(/\/+$/, '')}/`;
+  const url = `${root}${procedureHref(ref.slug)}`;
+  const title = procedureTitle(ref);
+  const description = metaDescription(ref);
+  let html = template.replace(
+    /<title>[\s\S]*?<\/title>/,
+    () => `<title>${escapeHtml(title)}</title>`,
+  );
+  html = setMetaContent(html, 'robots', 'index, follow, max-image-preview:large');
+  html = setMetaContent(html, 'description', description);
+  html = setMetaContent(html, 'og:title', title);
+  html = setMetaContent(html, 'og:description', description);
+  html = setMetaContent(html, 'og:url', url);
+  html = setMetaContent(html, 'twitter:title', title);
+  html = setMetaContent(html, 'twitter:description', description);
+  html = html.replace(
+    /(<link\s+rel="canonical"\s+href=")[^"]*(")/,
+    (_m, a: string, b: string) => `${a}${escapeHtml(url)}${b}`,
+  );
+  html = html.replace(
+    /<div class="container" data-procedure>[\s\S]*?(<\/div>\s*<\/article>)/,
+    (_m, end: string) =>
+      `<div class="container" data-procedure data-sig="${escapeHtml(procedureSig(ref))}">` +
+      renderProcedurePage(ref, { base: opts.base, supabaseUrl: opts.supabaseUrl }) +
+      end,
+  );
+  html = html.replace(
+    'class="section procedure" aria-busy="true"',
+    'class="section procedure" aria-busy="false"',
+  );
+  const ld = JSON.stringify(procedureJsonLd(ref, opts)).replace(/</g, '\\u003c');
+  return html.replace(
+    '</head>',
+    () => `<script type="application/ld+json">${ld}</script>\n  </head>`,
+  );
+}
+
+/**
+ * The slug of the procedure the address names: procedure.html?p=<slug> (also the fallback for a
+ * procedure added after the last build) or the static procedure/<slug>/.
+ */
+export function slugFromLocation(loc: { pathname: string; search: string }): string {
+  const q = new URLSearchParams(loc.search).get('p')?.trim();
+  if (q) return q;
+  const m = /\/procedure\/([^/]+)\/?$/.exec(loc.pathname);
+  if (!m) return '';
+  try {
+    return decodeURIComponent(m[1]!).trim();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * On the "not found" page: a procedure the admin added after the last build has no static page
+ * yet (the next build, minutes later, adds it), so its address leads to procedure.html?p=<slug>,
+ * which shows it from the admin's latest content. Returns where to go, or null.
+ */
+export function missingProcedureRedirect(
+  loc: { pathname: string; search: string },
+  base: string,
+): string | null {
+  if (!/\/procedure\/[^/]+\/?$/.test(loc.pathname)) return null;
+  const slug = slugFromLocation({ pathname: loc.pathname, search: '' });
+  return /^[a-z0-9-]{1,90}$/.test(slug) ? `${base}${PROCEDURE_PAGE}?p=${slug}` : null;
 }

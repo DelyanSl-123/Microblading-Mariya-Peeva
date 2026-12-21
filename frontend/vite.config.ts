@@ -25,6 +25,7 @@ import {
   type SiteContent,
 } from './src/lib/site-content.ts';
 import type { SupabaseConfig } from './src/lib/supabase-config.ts';
+import { metaDescription, staticProcedureHtml } from './src/lib/procedure-page.ts';
 
 /**
  * Loads what the admin saved in Supabase once per build (shared by the plugins below). When the
@@ -65,6 +66,11 @@ function seoFiles(siteUrl: string, load: () => Promise<SiteContent>): Plugin {
           instagram: CONTACTS.instagram,
           prices: content.prices,
           faq: content.faq,
+          procedures: procedureRefs(content.procedures).map((r) => ({
+            name: r.procedure.name,
+            path: procedureHref(r.slug),
+            summary: metaDescription(r),
+          })),
           highlights: [
             'Отличие: 1-во място, Hairstroke Bulgaria 2026',
             `Практикува от ${CAREER_START.slice(0, 4)} г.`,
@@ -82,6 +88,47 @@ function seoFiles(siteUrl: string, load: () => Promise<SiteContent>): Plugin {
           procedureRefs(content.procedures).map((r) => `/${procedureHref(r.slug)}`),
         ),
       });
+    },
+  };
+}
+
+/**
+ * Writes every procedure as its own page, procedure/<slug>/index.html, from the built
+ * procedure.html with the procedure already in the HTML (see staticProcedureHtml), so search
+ * engines and AI assistants read its name, text and structured data without JavaScript.
+ * The dev server answers those addresses with procedure.html?p=<slug>.
+ */
+function procedurePages(
+  siteUrl: string,
+  base: string,
+  config: SupabaseConfig | null,
+  load: () => Promise<SiteContent>,
+): Plugin {
+  return {
+    name: 'procedure-pages',
+    enforce: 'post',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const m = /^(.*?\/)procedure\/([a-z0-9-]+)\/?(?:\?.*)?$/.exec(req.url ?? '');
+        if (m) req.url = `${m[1]}procedure.html?p=${m[2]}`;
+        next();
+      });
+    },
+    async generateBundle(_options, bundle) {
+      const page = bundle['procedure.html'];
+      if (!page || page.type !== 'asset') return;
+      const template = String(page.source);
+      for (const ref of procedureRefs((await load()).procedures)) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `procedure/${ref.slug}/index.html`,
+          source: staticProcedureHtml(template, ref, {
+            siteUrl,
+            base,
+            supabaseUrl: config?.url ?? null,
+          }),
+        });
+      }
     },
   };
 }
@@ -245,6 +292,7 @@ export default defineConfig(({ mode }) => {
       reviewsHtml(),
       siteContentHtml(supabase, loadContent),
       seoFiles(siteUrl, loadContent),
+      procedurePages(siteUrl, base, supabase, loadContent),
       seoHead(
         siteUrl,
         env.VITE_GOOGLE_SITE_VERIFICATION ?? process.env.VITE_GOOGLE_SITE_VERIFICATION ?? '',
