@@ -17,6 +17,7 @@ import {
   showFieldErrors,
 } from './forms.ts';
 import { initAdminWorkDays } from './admin-work-days.ts';
+import { initAdminConsultations } from './admin-consultations.ts';
 import { initAdminTabs } from './admin-tabs.ts';
 import { initAdminPassword } from './admin-password.ts';
 import { initContentEditors } from './admin-content.ts';
@@ -237,7 +238,11 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
   initAdminPassword(supabase, user.email ?? '');
   initAdminHistory(supabase);
   initSecurityPanel(supabase, fresh);
-  await Promise.all([initAdminWorkDays(supabase), initContentAdmin(supabase)]);
+  await Promise.all([
+    initAdminWorkDays(supabase),
+    initAdminConsultations(supabase),
+    initContentAdmin(supabase),
+  ]);
 }
 
 function hasStoredSession(): boolean {

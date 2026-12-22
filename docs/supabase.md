@@ -128,6 +128,22 @@ p_facts)` – само за админ, приема само пълна пер�
 - Миграция `20261205190000_drop_process_section.sql` маха секцията „Четири стъпки до
   перфектните вежди“ (`process`) от реда и заглавията; `home_section_keys()` вече има 7 секции.
 
+## Безплатна консултация по снимка (от 22.12.2026)
+
+`consultation.html` изпраща снимка, телефон и съобщение по желание. Мария ги вижда в
+`account.html#consultations` („Запитвания“) и отваря чата във Viber с един бутон.
+
+- Миграция `20261222190000_consultations.sql`: таблица `consultations` (RLS, без достъп през API).
+  Посетителят може само `send_consultation()`. Админът: `admin_list_consultations`,
+  `admin_consultation_photo`, `admin_set_consultation_handled`, `admin_delete_consultation`.
+- Снимката се смалява в браузъра до JPEG (най-много 1600 px, до 1,5 MB, без данни за място) и се пази в
+  реда на запитването, а не в Storage: няма публичен линк и няма права за качване за посетители.
+- Лимити: 5 запитвания на час от един IP адрес (пази се само хеш, до 1 ден), 3 на ден за един телефон,
+  40 на ден и 150 MB снимки общо. Скрито поле спира простите ботове.
+- Запитванията се изтриват след 60 дни – при всяко ново запитване и от ежедневния `keepalive()`.
+- Тестове: `supabase/tests/consultations.test.sql`, `frontend/test/consultation.test.ts`,
+  `e2e/tests/consultation.spec.ts`.
+
 ## Двуфакторен вход с Google Authenticator (от 07.12.2026)
 
 Админът влиза с парола **и** 6-цифрен код от Google Authenticator (TOTP, Supabase Auth MFA –

@@ -139,11 +139,16 @@
               ><span class="visually-hidden">, отворен раздел: </span
               ><span data-admin-menu-current>Работни дни</span></span
             >
+            <span class="new-count" data-consultations-new hidden></span>
           </button>
           <nav class="admin-tabs" id="admin-sections" aria-label="Раздели" data-admin-tabs hidden>
             <div class="admin-tabs__group">
-              <p class="admin-tabs__heading">График</p>
+              <p class="admin-tabs__heading">Клиентки и график</p>
               <ul class="admin-tabs__list">
+                <li class="admin-tabs__item">
+                  <a class="admin-tabs__link" href="#consultations">Запитвания</a>
+                  <span class="new-count" data-consultations-new hidden></span>
+                </li>
                 <li><a class="admin-tabs__link" href="#work-days">Работни дни</a></li>
               </ul>
             </div>
@@ -200,6 +205,26 @@
               <p class="form-status" role="status" aria-live="polite" data-form-status></p>
             </div>
           </div>
+        </section>
+
+        <section
+          class="panel"
+          id="consultations"
+          aria-labelledby="consultations-title"
+          tabindex="-1"
+          hidden
+          data-admin-panel
+          data-admin-consultations
+        >
+          <h2 class="panel__title" id="consultations-title">Запитвания за <em>консултация</em></h2>
+          <p class="panel__lead">
+            Снимките и телефоните, изпратени от страницата „Безплатна консултация“. На клиентката е
+            обещано, че ще ѝ пишеш във Viber в рамките на деня. Всяко запитване се изтрива само след
+            60 дни.
+          </p>
+          <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+          <p class="panel__empty" data-consultations-empty hidden>Още няма запитвания.</p>
+          <ul class="consultation-list" data-consultations-list></ul>
         </section>
 
         <section

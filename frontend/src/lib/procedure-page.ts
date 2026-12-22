@@ -4,6 +4,7 @@
  * (the main photo first), then its name and text (no price: it is on prices.html). Everything comes from the procedures the admin edits ("Процедури", separate from the price list); pure functions,
  * rendered in the browser by modules/procedure-page.ts.
  */
+import { CONSULTATION_PAGE } from './consultation.ts';
 import {
   escapeHtml,
   paragraphs,
@@ -103,6 +104,7 @@ export function renderProcedurePage(
     renderProcedureBlocks(item.blocks) +
     `<div class="procedure__actions">` +
     `<a class="btn btn--primary" href="${escapeHtml(`${base}#booking`)}">Запази час</a>` +
+    `<a class="btn btn--pink" href="${escapeHtml(`${base}${CONSULTATION_PAGE}?p=${ref.slug}`)}">Безплатна консултация</a>` +
     `<a class="btn btn--outline" href="${escapeHtml(`${base}${PRICES_PAGE}#${item.category}`)}">Всички цени</a>` +
     `</div></div>`
   );

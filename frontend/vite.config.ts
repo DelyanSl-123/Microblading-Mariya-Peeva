@@ -142,6 +142,7 @@ function procedurePages(
 const BREADCRUMBS: Record<string, string> = {
   '/services.html': 'Процедури',
   '/prices.html': 'Цени',
+  '/consultation.html': 'Безплатна консултация по снимка',
   '/procedures.html': 'Информация за процедурите',
 };
 
@@ -316,6 +317,7 @@ export default defineConfig(({ mode }) => {
           services: resolve(import.meta.dirname, 'services.html'),
           prices: resolve(import.meta.dirname, 'prices.html'),
           procedure: resolve(import.meta.dirname, 'procedure.html'),
+          consultation: resolve(import.meta.dirname, 'consultation.html'),
           privacy: resolve(import.meta.dirname, 'privacy.html'),
           terms: resolve(import.meta.dirname, 'terms.html'),
           cookies: resolve(import.meta.dirname, 'cookies.html'),

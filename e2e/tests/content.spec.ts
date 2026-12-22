@@ -231,7 +231,7 @@ test.describe('admin page: content', () => {
     );
     await expect(tabs.getByRole('link', { name: 'Работни дни' })).toBeFocused();
     await expect(tabs.getByText('Съдържание на сайта')).toBeVisible();
-    await expect(tabs.getByRole('link')).toHaveCount(11);
+    await expect(tabs.getByRole('link')).toHaveCount(12);
 
     await tabs.getByRole('link', { name: 'Ценоразпис' }).click();
     await expect(page).toHaveURL(/#prices$/);
