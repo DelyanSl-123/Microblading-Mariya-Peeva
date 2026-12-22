@@ -26,16 +26,6 @@ import {
   type SiteContent,
 } from '../lib/site-content.ts';
 import {
-  DEFAULT_FONTS,
-  FONT_PARTS,
-  FONT_SIZES,
-  fontAttributes,
-  fontsFor,
-  type FontPart,
-  type HomeFonts,
-} from '../lib/home-fonts.ts';
-import { renderRich } from '../lib/rich-text.ts';
-import {
   contentErrorMessage,
   formToHero,
   heroToForm,
@@ -65,7 +55,7 @@ import {
   textField,
 } from './admin-ui.ts';
 
-type Kind = 'hero' | 'fonts' | 'sections' | 'reviews' | 'prices' | 'procedures' | 'about' | 'faq';
+type Kind = 'hero' | 'sections' | 'reviews' | 'prices' | 'procedures' | 'about' | 'faq';
 
 interface EditorApi<S> {
   state: S;
@@ -382,108 +372,6 @@ const heroSpec: EditorSpec<HeroForm> = {
           onInput: (v) => api.edit((s) => (s.yearsLabel = v)),
         }),
       ),
-    ];
-  },
-};
-
-// ------------------------------------------------------------------------------ fonts
-
-/** The saved texts, so every preview shows the site's own words in the chosen font. */
-interface FontsState {
-  fonts: HomeFonts;
-  samples: Record<FontPart, string>;
-}
-
-const fontsSpec: EditorSpec<FontsState> = {
-  from: (c) => ({
-    fonts: clone(c.fonts),
-    samples: {
-      slogan: [c.hero.line1, c.hero.line2].filter((l) => l.trim()).join('\n'),
-      titles: c.titles.results ?? DEFAULT_TITLES.results,
-      accents: c.faq[0]?.question ?? 'Боли ли процедурата?',
-      text: c.about.points[0]?.text || 'Форма и нюанс според чертите ти',
-    },
-  }),
-  saveLabel: 'Запази шрифтовете',
-  savedText: 'Шрифтовете са запазени. Началната страница вече ги показва.',
-  validate: () => ({}),
-  save: (sb, s) => sb.rpc('admin_save_fonts', { p_fonts: s.fonts }),
-  render(api) {
-    const picker = <T extends string>(
-      key: string,
-      label: string,
-      describedBy: string,
-      options: { key: T; label: string }[],
-      value: T,
-      onPick: (v: T) => void,
-    ) => {
-      const id = `font-${key.replace('.', '-')}`;
-      const select = el(
-        'select',
-        { id, class: 'input select', 'data-field': key, 'aria-describedby': describedBy },
-        ...options.map((o) => el('option', { value: o.key, text: o.label })),
-      );
-      select.value = value;
-      select.addEventListener('change', () => onPick(select.value as T));
-      return el(
-        'div',
-        { class: 'field' },
-        el('label', { class: 'field__label', for: id, text: label }),
-        select,
-      );
-    };
-    return [
-      el('p', {
-        class: 'field__hint',
-        text:
-          'Промяната е само за началната страница. Менюто най-горе и долната лента остават ' +
-          'еднакви на всички страници.',
-      }),
-      ...FONT_PARTS.map(({ key: part, label, hint }) => {
-        const { fonts, samples } = api.state;
-        const hintId = `font-${part}-hint`;
-        const preview = el('div', {
-          class: `rich-preview font-preview font-preview--${part}`,
-          'aria-hidden': 'true',
-          'data-preview-for': part,
-        });
-        preview.innerHTML = `<div class="font-preview__text">${renderRich(samples[part])}</div>`;
-        const paint = () => {
-          for (const [k, v] of Object.entries(fontAttributes(api.state.fonts)))
-            if (k.endsWith(`-${part}`)) preview.setAttribute(k, v);
-        };
-        paint();
-        const own = DEFAULT_FONTS[part];
-        return el(
-          'fieldset',
-          { class: 'font-part' },
-          el('legend', { class: 'font-part__title', text: label }),
-          el('p', { class: 'field__hint', id: hintId, text: hint }),
-          el(
-            'div',
-            { class: 'font-part__fields' },
-            picker(
-              `${part}.font`,
-              'Шрифт',
-              hintId,
-              fontsFor(part).map((f) => ({
-                key: f.key,
-                label: `${f.label} – ${f.key === own.font ? 'стандартният' : f.note}`,
-              })),
-              fonts[part].font,
-              (v) => {
-                api.edit((s) => (s.fonts[part].font = v));
-                paint();
-              },
-            ),
-            picker(`${part}.size`, 'Размер', hintId, [...FONT_SIZES], fonts[part].size, (v) => {
-              api.edit((s) => (s.fonts[part].size = v));
-              paint();
-            }),
-          ),
-          preview,
-        );
-      }),
     ];
   },
 };
@@ -1701,7 +1589,6 @@ export function initContentEditors(
 ): void {
   const specs = {
     hero: heroSpec,
-    fonts: fontsSpec,
     sections: sectionsSpec,
     reviews: reviewsSpec,
     prices: pricesSpec,

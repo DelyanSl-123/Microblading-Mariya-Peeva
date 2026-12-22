@@ -16,9 +16,9 @@
 
 .section-title {
   /* Same font as the hero slogan, one colour, no italic accent word (client's request). */
-  font-family: var(--font-title);
+  font-family: var(--font-hero);
   font-weight: 400;
-  font-size: calc(var(--fs-h2) * var(--scale-titles));
+  font-size: var(--fs-h2);
   line-height: 1.12;
   text-wrap: balance;
   color: var(--ink);
@@ -38,7 +38,7 @@
 .section-subtitle {
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: calc(clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem) * var(--scale-accents));
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
   line-height: 1.3;
   color: var(--muted);
 }
@@ -341,10 +341,10 @@
   color: var(--accent-text);
 }
 .rt-serif {
-  font-family: var(--ff-bona);
+  font-family: var(--font-serif);
 }
 .rt-sans {
-  font-family: var(--ff-ysabeau);
+  font-family: var(--font-sans);
 }
 .rt-big {
   font-size: 1.2em;

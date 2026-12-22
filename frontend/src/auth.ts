@@ -15,14 +15,12 @@ import '@fontsource/ysabeau-office/cyrillic-600.css';
 import '@fontsource/ysabeau-office/latin-600.css';
 import '@fontsource/ysabeau-office/cyrillic-700.css';
 import '@fontsource/ysabeau-office/latin-700.css';
-import './fonts.ts';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
 import './styles/sections.css';
 import './styles/page.css';
 import './styles/auth.css';
-import './styles/home-fonts.css';
 import { initTheme } from './modules/theme.ts';
 import { initAuthPage, type AuthPage } from './modules/auth-pages.ts';
 

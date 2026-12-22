@@ -52,17 +52,9 @@
   --tag-bg: rgba(91, 31, 73, 0.82);
 
   /* Typography */
-  --ff-bona: 'Bona Nova', 'Times New Roman', Georgia, serif;
-  --ff-ysabeau: 'Ysabeau Office', 'Segoe UI', system-ui, sans-serif;
-  --font-serif: var(--ff-bona);
-  --font-sans: var(--ff-ysabeau);
+  --font-serif: 'Bona Nova', 'Times New Roman', Georgia, serif;
   --font-hero: var(--font-sans); /* same font as the buttons (client's choice) */
-  --font-title: var(--font-hero); /* section titles; the home page can change it (home-fonts.css) */
-  /* Size steps of the home page parts, chosen by the admin (home-fonts.css) */
-  --scale-slogan: 1;
-  --scale-titles: 1;
-  --scale-accents: 1;
-  --scale-text: 1;
+  --font-sans: 'Ysabeau Office', 'Segoe UI', system-ui, sans-serif;
   --fs-h1: clamp(2.5rem, 1.6rem + 3.6vw, 4.625rem); /* 40 → 74 */
   --fs-h2: clamp(2.125rem, 1.7rem + 1.6vw, 3.125rem); /* 34 → 50 */
   --fs-h3: clamp(1.375rem, 1.25rem + 0.4vw, 1.5625rem); /* 22 → 25 */

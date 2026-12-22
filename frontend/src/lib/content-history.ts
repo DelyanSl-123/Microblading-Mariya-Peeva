@@ -279,7 +279,6 @@ const HOME_FIELDS: [string, string][] = [
   ['hero_years_label', 'Променен е текстът за годините опит'],
   ['section_order', 'Променен е редът на секциите'],
   ['section_titles', 'Променени са заглавията на секциите'],
-  ['fonts', 'Променени са шрифтовете'],
   ['hero_blocks', 'Променена е подредбата на първата секция'],
   ['hero_facts', 'Променена е подредбата на първата секция'],
 ];
@@ -287,7 +286,7 @@ const HOME_FIELDS: [string, string][] = [
 function describeHome(b: Snapshot, a: Snapshot): string[] {
   const hb = rows(b, 'home_content')[0] ?? {};
   const ha = rows(a, 'home_content')[0] ?? {};
-  const labels = HOME_FIELDS.filter(([k]) => !same(hb[k] ?? null, ha[k] ?? null)).map(([, l]) => l);
+  const labels = HOME_FIELDS.filter(([k]) => !same(hb[k], ha[k])).map(([, l]) => l);
   return [...new Set(labels)];
 }
 
