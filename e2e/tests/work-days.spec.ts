@@ -144,7 +144,11 @@ test.describe('admin page: "Работни дни"', () => {
     expect(days.length).toBeGreaterThanOrEqual(23);
     expect(days.every((d) => new Date(`${d}T12:00:00Z`).getUTCDay() !== 0)).toBe(true);
     await expect(panel.locator('[data-work-count]')).toContainText(/работни дни/);
-    await expect(panel.locator('.cal__day[aria-pressed="true"]')).toHaveCount(days.length);
+    // only days that were not marked yet are sent; late in a month the demo days (up to 10 days
+    // ahead) already mark some of the next one
+    const month = days[0]!.slice(0, 7);
+    const marked = new Set([...days, ...demoWorkDays().filter((d) => d.startsWith(month))]);
+    await expect(panel.locator('.cal__day[aria-pressed="true"]')).toHaveCount(marked.size);
 
     const clear = panel.locator('[data-clear-month]');
     await clear.click();
