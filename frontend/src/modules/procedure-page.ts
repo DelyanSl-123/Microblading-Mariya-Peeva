@@ -17,6 +17,7 @@ import {
 import {
   findProcedure,
   metaDescription,
+  procedureTitle,
   renderProcedureMissing,
   renderProcedurePage,
   slugFromLocation,
@@ -60,7 +61,7 @@ export function showProcedure(
     : renderProcedureMissing(base);
   box.closest('[aria-busy]')?.setAttribute('aria-busy', 'false');
   if (ref) {
-    const title = `${ref.procedure.name} | ${SITE}`;
+    const title = procedureTitle(ref);
     const description = metaDescription(ref);
     root.title = title;
     setMeta(root, 'meta[name="description"]', description);

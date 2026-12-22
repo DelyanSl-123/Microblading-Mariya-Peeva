@@ -7,12 +7,18 @@ import {
   procedureJsonLd,
   slugFromLocation,
   staticProcedureHtml,
+  pageHeading,
   procedureText,
   renderProcedureMissing,
   renderProcedurePage,
 } from '../src/lib/procedure-page';
 import { builtProcedures, initProcedurePage, showProcedure } from '../src/modules/procedure-page';
-import { parseSiteContent, scriptJson, type Procedure } from '../src/lib/site-content';
+import {
+  parseSiteContent,
+  renderProcedureTabs,
+  scriptJson,
+  type Procedure,
+} from '../src/lib/site-content';
 
 const A = 'uploads/0123456789abcdef0123456789abcdef';
 const B = 'uploads/fedcba9876543210fedcba9876543210';
@@ -53,6 +59,73 @@ describe('the page of a procedure', () => {
     expect(blocks[2]!.classList.contains('procedure-block--accent')).toBe(true);
     // they come after the page text and before the buttons
     expect(document.querySelector('.procedure__blocks + .procedure__actions')).not.toBeNull();
+  });
+  it('has its own title inside the page; the name stays for the card and the address', () => {
+    const list = procedures();
+    list[1]!.pageTitle = 'Ретуш <след> 6 седмици';
+    const ref = findProcedure(list, 'retush')!;
+    document.body.innerHTML = renderProcedurePage(ref, { base: '/', supabaseUrl: SB });
+    expect(document.querySelector('h1')!.textContent).toBe('Ретуш <след> 6 седмици');
+    expect(document.querySelector('[aria-current="page"]')!.textContent).toBe(
+      'Ретуш <след> 6 седмици',
+    );
+    expect(metaDescription(ref)).toContain('Ретуш <след> 6 седмици при Мария Пеева');
+    const cards = renderProcedureTabs(list, { assetBase: '/', supabaseUrl: SB });
+    expect(cards).toContain('Ретуш');
+    expect(cards).not.toContain('6 седмици');
+    // a blank title means the name
+    list[1]!.pageTitle = '  ';
+    expect(pageHeading(ref)).toBe('Ретуш');
+  });
+  it('one box with price, duration and how long it lasts, "Запиши час" under them', () => {
+    const ref = findProcedure(procedures(), 'retush')!;
+    Object.assign(ref.procedure, {
+      price: '79 €',
+      duration: '<1 час>',
+      lasting: 'до 18 месеца',
+    });
+    document.body.innerHTML = renderProcedurePage(ref, { base: '/b/', supabaseUrl: SB });
+    const box = document.querySelector('.procedure__facts')!;
+    expect([...box.querySelectorAll('dt, dd')].map((e) => e.textContent)).toEqual([
+      'Цена',
+      '79 €',
+      'Времетраене',
+      '<1 час>',
+      'Трайност',
+      'до 18 месеца',
+    ]);
+    expect(box.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(3);
+    expect(document.querySelector('h1 + .procedure__facts')).not.toBeNull();
+    // the only booking button of the page is the one in the box
+    const book = document.querySelectorAll('a[href="/b/#booking"]');
+    expect(book).toHaveLength(1);
+    expect(box.lastElementChild).toBe(book[0]);
+    expect(book[0]!.textContent).toBe('Запиши час');
+  });
+  it('an empty fact is left out; none at all: no box, the button stays at the end', () => {
+    const ref = findProcedure(procedures(), 'retush')!;
+    Object.assign(ref.procedure, { duration: '1 час', price: ' ' });
+    document.body.innerHTML = renderProcedurePage(ref, { base: '/', supabaseUrl: SB });
+    expect(document.querySelectorAll('.procedure__fact')).toHaveLength(1);
+    delete ref.procedure.duration;
+    document.body.innerHTML = renderProcedurePage(ref, { base: '/', supabaseUrl: SB });
+    expect(document.querySelector('.procedure__facts')).toBeNull();
+    expect(document.querySelector('.procedure__actions a')!.textContent).toBe('Запиши час');
+  });
+  it('reads the title and the facts from the server; blank or too long ones are dropped', () => {
+    const read = (p: Record<string, unknown>) =>
+      parseSiteContent({
+        photos: [],
+        faq: [],
+        prices: [],
+        procedures: [{ name: 'Р', category: 'brows', ...p }],
+      })!.procedures[0];
+    const all = { pageTitle: 'Т', price: '79 €', duration: '1 час', lasting: '1 г.' };
+    expect(read(all)).toEqual({ name: 'Р', category: 'brows', ...all });
+    expect(read({ pageTitle: '', price: ' ', duration: 5, lasting: 'а'.repeat(61) })).toEqual({
+      name: 'Р',
+      category: 'brows',
+    });
   });
   it('keeps only well-formed blocks from the server', () => {
     const c = parseSiteContent({
@@ -102,7 +175,7 @@ describe('the page of a procedure', () => {
     expect(d.length).toBeLessThanOrEqual(156);
     expect(d.endsWith('дума…')).toBe(true);
   });
-  it('renders name, text, buttons and the photos – escaped, without price or counter', () => {
+  it('renders name, text, buttons and the photos – escaped, without a facts box or counter', () => {
     const html = renderProcedurePage(findProcedure(procedures(), 'phibrows-mikrobleyding')!, {
       base: '/b/',
       supabaseUrl: SB,
@@ -115,10 +188,10 @@ describe('the page of a procedure', () => {
     expect(html).toContain('<p>Абзац 1<br />ред 2</p><p>Абзац 2</p>');
     expect(html).toContain('<a href="/b/services.html#brows">Вежди</a>');
     expect(html).toContain('href="/b/prices.html#brows">Всички цени</a>');
-    expect(html).toContain('href="/b/#booking">Запази час</a>');
+    expect(html).toContain('href="/b/#booking">Запиши час</a>');
     expect(html).toContain('data-ba-carousel');
-    // no price (it lives on prices.html); the photos are swiped: no arrows, no "1 / 2" counter
-    expect(html).not.toContain('procedure__price');
+    // no facts filled in: no box; the photos are swiped: no arrows, no "1 / 2" counter
+    expect(html).not.toContain('procedure__fact');
     expect(html).not.toContain('249 €');
     expect(html).not.toContain('data-carousel-count');
     expect(html).not.toContain('data-carousel-next');
@@ -341,6 +414,21 @@ describe('the built page of a procedure (procedure/<slug>/)', () => {
     });
     expect((bare['@graph'] as Record<string, unknown>[])[1]).not.toHaveProperty('image');
     expect((bare['@graph'] as Record<string, unknown>[])[1]).not.toHaveProperty('description');
+  });
+  it('structured data: the own title and the shown price', () => {
+    const service = (price: string) => {
+      const r = findProcedure(procedures(), 'retush')!;
+      Object.assign(r.procedure, { pageTitle: 'Ретуш на вежди', price });
+      return (procedureJsonLd(r, opts) as { '@graph': Record<string, unknown>[] })['@graph'][1]!;
+    };
+    expect(service('79 €')).toMatchObject({
+      name: 'Ретуш на вежди',
+      offers: { '@type': 'Offer', price: '79', priceCurrency: 'EUR' },
+    });
+    expect(service('89–139 €')).toMatchObject({
+      offers: { priceSpecification: { minPrice: '89', maxPrice: '139' } },
+    });
+    expect(service('по договаряне €')).not.toHaveProperty('offers');
   });
   it('reads the procedure from either address', () => {
     expect(slugFromLocation({ pathname: '/Repo/procedure.html', search: '?p=retush' })).toBe(

@@ -802,6 +802,22 @@
 .edit-row__page > .field__hint {
   margin: 0;
 }
+/* price, duration and how long it lasts: side by side, the hint under them */
+.edit-row__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.edit-row__facts > .field__hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+@media (max-width: 599px) {
+  .edit-row__facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .edit-row__cover {
   display: grid;
   justify-items: start;

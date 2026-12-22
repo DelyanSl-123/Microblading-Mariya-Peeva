@@ -389,6 +389,10 @@ export function demoContent() {
       name: string;
       category: string;
       bold?: boolean;
+      pageTitle?: string;
+      price?: string;
+      duration?: string;
+      lasting?: string;
       details?: string;
       cover?: string;
       photos?: string[];

@@ -127,7 +127,7 @@ const counted =
 const textSay =
   (key: string, label: string): Field['say'] =>
   (b, a) => {
-    const o = /ето$/i.test(label) ? 'о' : '';
+    const o = /ето( |$)/i.test(label) ? 'о' : '';
     const verb = !str(a[key]) ? 'изтрит' : !str(b[key]) ? 'добавен' : 'променен';
     return `${label} е ${verb}${o}`;
   };
@@ -160,7 +160,9 @@ function diffRows(
   for (const [k, rb] of b) {
     const ra = a.get(k);
     if (!ra) continue;
-    const changed = o.fields.filter((x) => !same(rb[x.key], ra[x.key])).map((x) => x.say(rb, ra));
+    const changed = o.fields
+      .filter((x) => !same(rb[x.key] ?? '', ra[x.key] ?? ''))
+      .map((x) => x.say(rb, ra));
     if (changed.length) lines.push(`${q(k)}: ${changed.join(', ')}`);
   }
   const order = (list: Row[], other: Map<string, Row>) =>
@@ -174,6 +176,10 @@ function describeProcedures(b: Snapshot, a: Snapshot): string[] {
     key: (r) => str(r.name),
     noun: ['Изтрита процедура', 'Добавена процедура'],
     fields: [
+      f('page_title', textSay, 'заглавието на страницата'),
+      f('price', valued, 'цена'),
+      f('duration', valued, 'времетраене'),
+      f('lasting', valued, 'трайност'),
       f('details', textSay, 'текстът'),
       f(
         'cover',
