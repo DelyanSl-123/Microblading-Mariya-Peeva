@@ -24,6 +24,7 @@ import {
   procedureRefs,
   type SiteContent,
 } from './src/lib/site-content.ts';
+import type { HomeFont } from './src/lib/home-fonts.ts';
 import type { SupabaseConfig } from './src/lib/supabase-config.ts';
 import { metaDescription, staticProcedureHtml } from './src/lib/procedure-page.ts';
 
@@ -246,17 +247,31 @@ function contactHtml(): Plugin {
 // PLACEHOLDER domain until the real one is known; override with VITE_SITE_URL at build time.
 process.env.VITE_SITE_URL ||= 'https://example.com';
 
+/** Cyrillic file of each extra font (src/fonts.ts); the site's own fonts are always preloaded. */
+const SLOGAN_FONT_FILES: Partial<Record<HomeFont, RegExp>> = {
+  playfair: /playfair-display-cyrillic-wght-normal-.*\.woff2$/,
+  lora: /lora-cyrillic-wght-normal-.*\.woff2$/,
+  philosopher: /philosopher-cyrillic-400-normal-.*\.woff2$/,
+  montserrat: /montserrat-cyrillic-wght-normal-.*\.woff2$/,
+  raleway: /raleway-cyrillic-wght-normal-.*\.woff2$/,
+  marck: /marck-script-cyrillic-400-normal-.*\.woff2$/,
+};
+
 /** Preloads the above-the-fold Cyrillic fonts to avoid layout shift when they swap in. */
-function preloadFonts(patterns: RegExp[], base: string): Plugin {
+function preloadFonts(patterns: RegExp[], base: string, load: () => Promise<SiteContent>): Plugin {
   return {
     name: 'preload-fonts',
     apply: 'build',
     transformIndexHtml: {
       order: 'post',
-      handler(_html, ctx) {
+      async handler(_html, ctx) {
         if (!ctx.bundle) return [];
+        // The home page also needs the slogan's font, if the admin chose another one.
+        const slogan =
+          ctx.path === '/index.html' ? SLOGAN_FONT_FILES[(await load()).fonts.slogan.font] : null;
+        const wanted = slogan ? [...patterns, slogan] : patterns;
         return Object.keys(ctx.bundle)
-          .filter((f) => patterns.some((p) => p.test(f)))
+          .filter((f) => wanted.some((p) => p.test(f)))
           .map((f) => ({
             tag: 'link',
             attrs: {
@@ -305,6 +320,7 @@ export default defineConfig(({ mode }) => {
           /ysabeau-office-cyrillic-400-normal-.*\.woff2$/,
         ],
         base,
+        loadContent,
       ),
     ],
     build: {

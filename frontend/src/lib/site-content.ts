@@ -12,6 +12,7 @@
  */
 import type { SupabaseConfig } from './supabase-config.ts';
 import { escapeHtml, renderRich, richParagraphs } from './rich-text.ts';
+import { DEFAULT_FONTS, fillFonts, parseHomeFonts, type HomeFonts } from './home-fonts.ts';
 import { CAREER_START, yearsSince } from './studio-time.ts';
 import {
   REVIEWS,
@@ -208,6 +209,8 @@ export function titleHtml(key: TitledSection, titles: SectionTitles): string {
 }
 
 export interface SiteContent {
+  /** Fonts of the home page. */
+  fonts: HomeFonts;
   hero: HeroContent;
   heroLayout: HeroLayout;
   sections: SectionKey[];
@@ -272,6 +275,7 @@ const BUILTIN_PATH = /^builtin\/(ba-\d{2})$/;
 // What the site showed before the admin pages existed; the migration seeds the same content.
 
 export const DEFAULT_CONTENT: SiteContent = {
+  fonts: DEFAULT_FONTS,
   hero: {
     line1: 'Не за да бъдеш различна,',
     line2: 'а за да бъдеш себе си!',
@@ -493,6 +497,7 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
       })
     : DEFAULT_CONTENT.reviews;
   return {
+    fonts: parseHomeFonts(r.fonts),
     hero: parseHero(r.hero),
     heroLayout: parseHeroLayout(r.heroLayout),
     sections: normalizeSectionOrder(r.sections),
@@ -1065,7 +1070,7 @@ export function fillContentMarkers(html: string, c: SiteContent, urls: PhotoUrls
   const reviews = validReviews(c.reviews);
   out = out.replace('<!-- content:reviews-summary -->', () => renderReviewsSummary(reviews));
   out = out.replace('<!-- content:review-count -->', `1 / ${Math.max(1, reviews.length)}`);
-  return orderSections(fillTitles(out, c.titles), c.sections);
+  return fillFonts(orderSections(fillTitles(out, c.titles), c.sections), c.fonts);
 }
 
 /**

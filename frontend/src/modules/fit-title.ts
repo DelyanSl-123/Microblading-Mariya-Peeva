@@ -33,6 +33,8 @@ export function initFitTitle(root: Document = document): void {
 
   fit();
   void root.fonts?.ready.then(fit);
+  // Again whenever a font arrives: a size measured with the fallback font would stay wrong.
+  root.fonts?.addEventListener?.('loadingdone', fit);
   root.addEventListener('content:change', fit);
   let frame = 0;
   window.addEventListener('resize', () => {

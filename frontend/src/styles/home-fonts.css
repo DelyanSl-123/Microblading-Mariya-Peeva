@@ -1,0 +1,157 @@
+/*
+ * Fonts of the home page chosen by the admin (lib/home-fonts.ts). The attributes are on <main>
+ * of the home page and on the previews in the admin page. Every font and size of the lists in
+ * home-fonts.ts needs its rule here (checked by test/home-fonts.test.ts).
+ */
+[data-font-slogan='ysabeau'] {
+  --font-hero: var(--ff-ysabeau);
+}
+[data-font-slogan='bona'] {
+  --font-hero: var(--ff-bona);
+}
+[data-font-slogan='playfair'] {
+  --font-hero: 'Playfair Display Variable', Georgia, serif;
+}
+[data-font-slogan='lora'] {
+  --font-hero: 'Lora Variable', Georgia, serif;
+}
+[data-font-slogan='philosopher'] {
+  --font-hero: 'Philosopher', 'Segoe UI', sans-serif;
+}
+[data-font-slogan='montserrat'] {
+  --font-hero: 'Montserrat Variable', 'Segoe UI', sans-serif;
+}
+[data-font-slogan='raleway'] {
+  --font-hero: 'Raleway Variable', 'Segoe UI', sans-serif;
+}
+[data-font-slogan='marck'] {
+  --font-hero: 'Marck Script', cursive;
+}
+[data-size-slogan='small'] {
+  --scale-slogan: 0.9;
+}
+[data-size-slogan='big'] {
+  --scale-slogan: 1.12;
+}
+[data-size-slogan='huge'] {
+  --scale-slogan: 1.25;
+}
+[data-font-titles='ysabeau'] {
+  --font-title: var(--ff-ysabeau);
+}
+[data-font-titles='bona'] {
+  --font-title: var(--ff-bona);
+}
+[data-font-titles='playfair'] {
+  --font-title: 'Playfair Display Variable', Georgia, serif;
+}
+[data-font-titles='lora'] {
+  --font-title: 'Lora Variable', Georgia, serif;
+}
+[data-font-titles='philosopher'] {
+  --font-title: 'Philosopher', 'Segoe UI', sans-serif;
+}
+[data-font-titles='montserrat'] {
+  --font-title: 'Montserrat Variable', 'Segoe UI', sans-serif;
+}
+[data-font-titles='raleway'] {
+  --font-title: 'Raleway Variable', 'Segoe UI', sans-serif;
+}
+[data-font-titles='marck'] {
+  --font-title: 'Marck Script', cursive;
+}
+[data-size-titles='small'] {
+  --scale-titles: 0.9;
+}
+[data-size-titles='big'] {
+  --scale-titles: 1.12;
+}
+[data-size-titles='huge'] {
+  --scale-titles: 1.25;
+}
+[data-font-accents='ysabeau'] {
+  --font-serif: var(--ff-ysabeau);
+}
+[data-font-accents='bona'] {
+  --font-serif: var(--ff-bona);
+}
+[data-font-accents='playfair'] {
+  --font-serif: 'Playfair Display Variable', Georgia, serif;
+}
+[data-font-accents='lora'] {
+  --font-serif: 'Lora Variable', Georgia, serif;
+}
+[data-font-accents='philosopher'] {
+  --font-serif: 'Philosopher', 'Segoe UI', sans-serif;
+}
+[data-font-accents='montserrat'] {
+  --font-serif: 'Montserrat Variable', 'Segoe UI', sans-serif;
+}
+[data-font-accents='raleway'] {
+  --font-serif: 'Raleway Variable', 'Segoe UI', sans-serif;
+}
+[data-font-accents='marck'] {
+  --font-serif: 'Marck Script', cursive;
+}
+[data-size-accents='small'] {
+  --scale-accents: 0.9;
+}
+[data-size-accents='big'] {
+  --scale-accents: 1.12;
+}
+[data-size-accents='huge'] {
+  --scale-accents: 1.25;
+}
+[data-font-text='ysabeau'] {
+  --font-sans: var(--ff-ysabeau);
+}
+[data-font-text='bona'] {
+  --font-sans: var(--ff-bona);
+}
+[data-font-text='playfair'] {
+  --font-sans: 'Playfair Display Variable', Georgia, serif;
+}
+[data-font-text='lora'] {
+  --font-sans: 'Lora Variable', Georgia, serif;
+}
+[data-font-text='philosopher'] {
+  --font-sans: 'Philosopher', 'Segoe UI', sans-serif;
+}
+[data-font-text='montserrat'] {
+  --font-sans: 'Montserrat Variable', 'Segoe UI', sans-serif;
+}
+[data-font-text='raleway'] {
+  --font-sans: 'Raleway Variable', 'Segoe UI', sans-serif;
+}
+[data-size-text='small'] {
+  --scale-text: 0.9;
+}
+[data-size-text='big'] {
+  --scale-text: 1.12;
+}
+[data-size-text='huge'] {
+  --scale-text: 1.25;
+}
+
+/* Phones: a bigger title still has room for the longest word ("естествените") on one line. */
+@media (max-width: 767px) {
+  [data-size-titles='big'] .section-title,
+  [data-size-titles='huge'] .section-title {
+    font-size: min(calc(var(--fs-h2) * var(--scale-titles)), 10vw);
+  }
+}
+/* The call button wraps on the narrowest phones when the chosen font is wide. */
+[data-home-fonts] .work-days .btn {
+  white-space: normal;
+}
+[data-home-fonts] .contacts__value {
+  overflow-wrap: anywhere;
+}
+[data-home-fonts] .section-title {
+  overflow-wrap: break-word;
+}
+
+/* The body's font is inherited as a finished value, so the page part asks for its own again. */
+[data-home-fonts] {
+  font-family: var(--font-sans);
+}
