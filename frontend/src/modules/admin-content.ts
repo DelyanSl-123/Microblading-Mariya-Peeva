@@ -18,6 +18,7 @@ import {
   sectionLabel,
   type AboutContent,
   type FaqItem,
+  type HeroContent,
   type PriceGroup,
   type PriceItem,
   type Procedure,
@@ -27,8 +28,6 @@ import {
 } from '../lib/site-content.ts';
 import {
   contentErrorMessage,
-  formToHero,
-  heroToForm,
   move,
   moveTo,
   validateAbout,
@@ -40,7 +39,6 @@ import {
   validateReviews,
   validateSectionTitles,
   type ContentErrors,
-  type HeroForm,
 } from '../lib/content-admin.ts';
 import { dragToSort } from './drag-sort.ts';
 import { PhotoError, removeUploads, uploadPhoto } from './photo-upload.ts';
@@ -320,26 +318,33 @@ const listError = (key: string) => el('p', { class: 'field__error', 'data-error-
 
 // ------------------------------------------------------------------------------ hero
 
-const heroSpec: EditorSpec<HeroForm> = {
-  from: (c) => heroToForm(c.hero),
+const heroSpec: EditorSpec<HeroContent> = {
+  from: (c) => ({ ...c.hero }),
   saveLabel: 'Запази',
   savedText: 'Първата секция е запазена. Сайтът вече показва новия текст.',
   validate: validateHero,
-  save: (sb, form) => sb.rpc('admin_save_hero', { p_hero: formToHero(form) }),
+  save: (sb, hero) => sb.rpc('admin_save_hero', { p_hero: hero }),
   render(api) {
     const h = api.state;
     return [
       richField({
-        key: 'slogan',
-        label: 'Слоган',
-        value: h.slogan,
-        max: LIMITS.heroLine * 2 + 1,
-        multiline: true,
-        rows: 2,
+        key: 'line1',
+        label: 'Главно заглавие (H1)',
+        value: h.line1,
+        max: LIMITS.heroLine,
         required: true,
-        hint: 'Нов ред (Enter) = втори ред на сайта. Най-много 2 реда.',
+        hint: 'По него Google разбира за какво е страницата. Пиши услугата с думите, с които я търсят.',
         previewClass: 'rich-preview--hero',
-        onInput: (v) => api.edit((s) => (s.slogan = v)),
+        onInput: (v) => api.edit((s) => (s.line1 = v)),
+      }),
+      richField({
+        key: 'line2',
+        label: 'Слоган',
+        value: h.line2,
+        max: LIMITS.heroLine,
+        hint: 'Редът под главното заглавие. Може да остане празен.',
+        previewClass: 'rich-preview--hero',
+        onInput: (v) => api.edit((s) => (s.line2 = v)),
       }),
       el(
         'div',
