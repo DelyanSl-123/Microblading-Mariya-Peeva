@@ -210,7 +210,11 @@ describe('describeChanges', () => {
         { home_content: [{ id: 1, hero_line1: 'А', hero_line2: 'Б', section_order: ['a', 'b'] }] },
         { home_content: [{ id: 1, hero_line1: 'В', hero_line2: 'Г', section_order: ['b', 'a'] }] },
       ),
-    ).toEqual(['Променен е слоганът', 'Променен е редът на секциите']);
+    ).toEqual([
+      'Променено е главното заглавие',
+      'Променен е слоганът',
+      'Променен е редът на секциите',
+    ]);
     expect(
       entry(
         'work_days',

@@ -117,9 +117,9 @@ export interface FaqItem {
 }
 /** The first section (the hero over the photo). */
 export interface HeroContent {
-  /** First line of the slogan (format tags allowed). */
+  /** The page's h1: what people search for on Google (format tags allowed). */
   line1: string;
-  /** Second line of the slogan, optional (format tags allowed). */
+  /** The slogan under it, optional (format tags allowed). */
   line2: string;
   /** Text of the main button (to "Запази час"). */
   ctaMain: string;
@@ -282,8 +282,8 @@ const BUILTIN_PATH = /^builtin\/(ba-\d{2})$/;
 
 export const DEFAULT_CONTENT: SiteContent = {
   hero: {
-    line1: 'Не за да бъдеш различна,',
-    line2: 'а за да бъдеш себе си!',
+    line1: '[serif][b]Микроблейдинг и микропигментация на вежди[/b][/serif]',
+    line2: '[accent]Не за да бъдеш различна, а за да бъдеш себе си![/accent]',
     ctaMain: 'Запиши час',
     ctaAlt: 'Процедури',
     yearsLabel: 'години опит',
@@ -918,8 +918,10 @@ export function renderProcedureTabs(procedures: Procedure[], urls?: PhotoUrls): 
 }
 
 /**
- * The text part of the hero: the two-line slogan, the two buttons and the facts (award and
- * years). The slogan may carry format tags; the buttons and the label are plain text.
+ * The text part of the hero: the h1 with the main service, the slogan under it, the two
+ * buttons and the facts (award and years). The h1 and the slogan may carry format tags; the
+ * buttons and the label are plain text. Only the service is in the h1 (client, 22 Dec): it tells
+ * search engines what the page is about.
  */
 export function renderHero(
   hero: HeroContent,
@@ -928,7 +930,7 @@ export function renderHero(
   layout: HeroLayout = DEFAULT_HERO_LAYOUT,
 ): string {
   const line2 = hero.line2.trim()
-    ? `<em class="hero__line">${renderRich(hero.line2.trim())}</em>`
+    ? `<p class="hero__line">${renderRich(hero.line2.trim())}</p>`
     : '';
   const facts: Record<HeroFact, string> = {
     award:
@@ -943,8 +945,8 @@ export function renderHero(
   };
   const blocks: Record<HeroBlock, string> = {
     slogan:
-      `<h1 class="hero__title" id="hero-title" data-hero-title data-block="slogan">` +
-      `<span class="hero__line">${renderRich(hero.line1.trim())}</span>${line2}</h1>`,
+      `<div class="hero__title" data-hero-title data-block="slogan">` +
+      `<h1 class="hero__line" id="hero-title">${renderRich(hero.line1.trim())}</h1>${line2}</div>`,
     actions:
       `<div class="hero__actions" data-hero-actions data-block="actions">` +
       `<a class="btn hero__btn hero__btn--main" href="#booking">${escapeHtml(hero.ctaMain)}</a>` +

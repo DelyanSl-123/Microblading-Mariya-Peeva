@@ -342,8 +342,8 @@ export const DEMO_UPLOAD = 'uploads/0123456789abcdef0123456789abcdef';
 export function demoContent() {
   return {
     hero: {
-      line1: 'Не за да бъдеш различна,',
-      line2: 'а за да бъдеш себе си!',
+      line1: '[serif][b]Микроблейдинг и микропигментация на вежди[/b][/serif]',
+      line2: '[accent]Не за да бъдеш различна, а за да бъдеш себе си![/accent]',
       ctaMain: 'Запиши час',
       ctaAlt: 'Процедури',
       yearsLabel: 'години опит',

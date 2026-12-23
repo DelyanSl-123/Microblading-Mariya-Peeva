@@ -446,9 +446,10 @@
   text-wrap: balance;
   text-shadow: 0 2px 18px rgba(40, 0, 25, 0.25);
 }
-.hero__title em.hero__line {
-  color: #fff;
-  font-style: normal; /* no italic (client's request) */
+/* The h1 and the slogan under it are one block of two lines, in the same size. */
+.hero__title .hero__line {
+  font: inherit;
+  color: inherit;
 }
 /* Accent words in the slogan: the light pink reads well on the plum photo in both themes. */
 .hero__title .rt-accent {

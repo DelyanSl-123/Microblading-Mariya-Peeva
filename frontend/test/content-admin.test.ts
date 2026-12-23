@@ -10,8 +10,6 @@ import {
   validatePhotoAlt,
   validatePrices,
   validateProcedures,
-  formToHero,
-  heroToForm,
   moveTo,
   todayInSofia,
   validateHero,
@@ -191,31 +189,19 @@ describe('errors and names', () => {
 });
 
 describe('home page editors', () => {
-  it('validates the hero: one slogan field of at most two lines', () => {
-    const form = { slogan: 'А\nБ', ctaMain: 'В', ctaAlt: 'Г', yearsLabel: 'Д' };
-    expect(validateHero(form)).toEqual({});
-    expect(validateHero({ ...form, slogan: ' \n ', ctaMain: '' })).toEqual({
-      slogan: 'Попълни полето.',
+  it('validates the hero: the h1 is required, the slogan under it is not', () => {
+    const hero = { line1: '[b]А[/b]', line2: '', ctaMain: 'В', ctaAlt: 'Г', yearsLabel: 'Д' };
+    expect(validateHero(hero)).toEqual({});
+    expect(validateHero({ ...hero, line1: ' ', ctaMain: '' })).toEqual({
+      line1: 'Попълни полето.',
       ctaMain: 'Попълни полето.',
     });
-    expect(validateHero({ ...form, slogan: 'а\nб\nв' })).toEqual({
-      slogan: 'Слоганът е най-много на 2 реда.',
+    expect(validateHero({ ...hero, line1: '[b] [/b]' })).toEqual({ line1: 'Попълни полето.' });
+    const long = 'x'.repeat(121);
+    expect(validateHero({ ...hero, line1: long, line2: long })).toEqual({
+      line1: 'Най-много 120 знака.',
+      line2: 'Най-много 120 знака.',
     });
-    expect(validateHero({ ...form, slogan: `а\n${'x'.repeat(121)}` })).toEqual({
-      slogan: 'Най-много 120 знака на ред.',
-    });
-  });
-
-  it('turns the slogan field into the two lines and back', () => {
-    const hero = { line1: 'Ред 1', line2: 'Ред 2', ctaMain: 'В', ctaAlt: 'Г', yearsLabel: 'Д' };
-    expect(heroToForm(hero).slogan).toBe('Ред 1\nРед 2');
-    expect(heroToForm({ ...hero, line2: '' }).slogan).toBe('Ред 1');
-    expect(formToHero({ ...heroToForm(hero), slogan: '  [b]А[/b] \n\n Б ' })).toEqual({
-      ...hero,
-      line1: '[b]А[/b]',
-      line2: 'Б',
-    });
-    expect(formToHero({ ...heroToForm(hero), slogan: 'Само един' }).line2).toBe('');
   });
 
   it('section titles may be empty but not too long', () => {

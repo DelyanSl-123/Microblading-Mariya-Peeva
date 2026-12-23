@@ -23,7 +23,8 @@ test.describe('Home page', () => {
     );
     await expect(page.locator('html')).toHaveAttribute('lang', 'bg');
     await expect(page.locator('h1')).toHaveCount(1);
-    // The h1 is the client's slogan only; the service keywords live in the title and description.
+    // The h1 is the service people search for, not the slogan (client, 22 Dec).
+    await expect(page.locator('h1')).toHaveText('Микроблейдинг и микропигментация на вежди');
     await expect(page).toHaveTitle(/Микроблейдинг/);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       'content',
@@ -496,13 +497,16 @@ test.describe('Home page', () => {
     await page.goto('/');
     const hero = page.locator('.hero');
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText(
-      /Не за да бъдеш различна,\s*а за да бъдеш себе си!/,
+      'Микроблейдинг и микропигментация на вежди',
+    );
+    await expect(hero.locator('.hero__title p')).toHaveText(
+      'Не за да бъдеш различна, а за да бъдеш себе си!',
     );
     const links = hero.getByRole('link');
     await expect(links).toHaveText(['Запиши час', 'Процедури']);
     await expect(links.nth(0)).toHaveAttribute('href', '#booking');
     await expect(links.nth(1)).toHaveAttribute('href', 'services.html');
-    await expect(hero.locator('.hero__title em')).toHaveCSS('font-style', 'normal');
+    await expect(hero.locator('.hero__title p')).toHaveCSS('font-style', 'normal');
     await expect(hero.locator('.hero__fact')).toHaveText([
       /^\s*1-во\s*място за България\s*Шампионат “The\sQueen’s\sNight”\s*$/,
       /^\s*\d+\s+години опит\s*$/,

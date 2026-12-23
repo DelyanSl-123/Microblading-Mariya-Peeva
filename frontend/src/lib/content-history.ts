@@ -278,7 +278,7 @@ function describeFaq(b: Snapshot, a: Snapshot): string[] {
 }
 
 const HOME_FIELDS: [string, string][] = [
-  ['hero_line1', 'Променен е слоганът'],
+  ['hero_line1', 'Променено е главното заглавие'],
   ['hero_line2', 'Променен е слоганът'],
   ['hero_cta_main', 'Променени са бутоните'],
   ['hero_cta_alt', 'Променени са бутоните'],

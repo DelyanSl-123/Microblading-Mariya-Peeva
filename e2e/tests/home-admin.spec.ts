@@ -37,7 +37,7 @@ test.describe('home page shows the admin settings', () => {
   test('the built page has the default hero, order and titles', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      /Не за да бъдеш различна,\s*а за да бъдеш себе си!/,
+      'Микроблейдинг и микропигментация на вежди',
     );
     expect(await sectionOrder(page)).toEqual(DEFAULT_ORDER);
     await expect(page.locator('#results-title')).toHaveText('Реални резултати');
@@ -61,6 +61,7 @@ test.describe('home page shows the admin settings', () => {
 
     const h1 = page.getByRole('heading', { level: 1 });
     await expect(h1).toHaveText('Красотата е в детайлите');
+    await expect(page.locator('.hero__title p')).toHaveCount(0);
     await expect(h1.locator('strong')).toHaveText('детайлите');
     await expect(page.locator('.hero').getByRole('link')).toHaveText(['Обади се', 'Услуги']);
     await expect(page.locator('.hero__fact--years')).toHaveText(/^\s*\d+\s+години с вас\s*$/);
@@ -114,29 +115,34 @@ test.describe('admin page: home page, sections and reviews', () => {
     await signInAs(page, ADMIN);
   });
 
-  test('hero: the slogan is one field, a new line is the second line', async ({ page }) => {
+  test('hero: the main title (h1) and the slogan are separate fields', async ({ page }) => {
     const calls = await mockSupabase(page, { user: ADMIN });
     await page.goto('/account.html#home');
     const form = page.locator('form[data-content-editor="hero"]');
+    const title = form.getByRole('textbox', { name: 'Главно заглавие (H1)', exact: true });
     const slogan = form.getByRole('textbox', { name: 'Слоган', exact: true });
-    await expect(slogan).toHaveValue('Не за да бъдеш различна,\nа за да бъдеш себе си!');
-    await expect(form.getByRole('textbox')).toHaveCount(4);
+    await expect(title).toHaveValue(
+      '[serif][b]Микроблейдинг и микропигментация на вежди[/b][/serif]',
+    );
+    await expect(slogan).toHaveValue(
+      '[accent]Не за да бъдеш различна, а за да бъдеш себе си![/accent]',
+    );
+    await expect(form.getByRole('textbox')).toHaveCount(5);
 
-    await slogan.fill('Красотата е в детайлите\nи в теб');
-    // select "детайлите" and make it bold with the toolbar
-    await slogan.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(14, 23));
-    await form.getByRole('button', { name: 'Б – удебелен, Слоган' }).click();
-    await expect(slogan).toHaveValue('Красотата е в [b]детайлите[/b]\nи в теб');
-    const preview = form.locator('[data-preview-for="slogan"]');
-    await expect(preview.locator('strong')).toHaveText('детайлите');
-    await expect(preview.locator('br')).toHaveCount(1);
-    // no selection: an empty pair with the cursor inside, then "Изчисти" removes all tags
-    await slogan.evaluate((el: HTMLTextAreaElement) =>
+    await title.fill('Микроблейдинг в София');
+    // select "София" and make it bold with the toolbar
+    await title.evaluate((el: HTMLInputElement) => el.setSelectionRange(16, 21));
+    await form.getByRole('button', { name: 'Б – удебелен, Главно заглавие (H1)' }).click();
+    await expect(title).toHaveValue('Микроблейдинг в [b]София[/b]');
+    await expect(form.locator('[data-preview-for="line1"] strong')).toHaveText('София');
+    // no selection: an empty pair with the cursor inside
+    await slogan.fill('Красотата е в теб');
+    await slogan.evaluate((el: HTMLInputElement) =>
       el.setSelectionRange(el.value.length, el.value.length),
     );
     await form.getByRole('button', { name: 'Акцент – акцентен цвят, Слоган' }).click();
     await page.keyboard.type('!');
-    await expect(slogan).toHaveValue('Красотата е в [b]детайлите[/b]\nи в теб[accent]![/accent]');
+    await expect(slogan).toHaveValue('Красотата е в теб[accent]![/accent]');
 
     await form.getByRole('textbox', { name: 'Главен бутон', exact: true }).fill('Обади се');
     await form.getByRole('button', { name: 'Запази' }).click();
@@ -145,8 +151,8 @@ test.describe('admin page: home page, sections and reviews', () => {
     );
     expect(rpc(calls, 'admin_save_hero').at(-1)!.body).toEqual({
       p_hero: {
-        line1: 'Красотата е в [b]детайлите[/b]',
-        line2: 'и в теб[accent]![/accent]',
+        line1: 'Микроблейдинг в [b]София[/b]',
+        line2: 'Красотата е в теб[accent]![/accent]',
         ctaMain: 'Обади се',
         ctaAlt: 'Процедури',
         yearsLabel: 'години опит',
@@ -154,24 +160,24 @@ test.describe('admin page: home page, sections and reviews', () => {
     });
   });
 
-  test('hero: the slogan is required, at most two lines; buttons are required', async ({
-    page,
-  }) => {
+  test('hero: the main title and the buttons are required, the slogan is not', async ({ page }) => {
     const calls = await mockSupabase(page, { user: ADMIN });
     await page.goto('/account.html#home');
     const form = page.locator('form[data-content-editor="hero"]');
-    const slogan = form.getByRole('textbox', { name: 'Слоган', exact: true });
-    await slogan.fill('Едно\nДве\nТри');
-    await form.getByRole('textbox', { name: 'Втори бутон', exact: true }).fill('');
+    const title = form.getByRole('textbox', { name: 'Главно заглавие (H1)', exact: true });
+    await title.fill('[b][/b]');
+    await form.getByRole('textbox', { name: 'Слоган', exact: true }).fill('');
+    const second = form.getByRole('textbox', { name: 'Втори бутон', exact: true });
+    await second.fill('');
     await form.getByRole('button', { name: 'Запази' }).click();
-    await expect(form.locator('[data-error-for="slogan"]')).toHaveText(
-      'Слоганът е най-много на 2 реда.',
-    );
+    await expect(form.locator('[data-error-for="line1"]')).toHaveText('Попълни полето.');
     await expect(form.locator('[data-error-for="ctaAlt"]')).toHaveText('Попълни полето.');
-    await slogan.fill(' ');
-    await form.getByRole('button', { name: 'Запази' }).click();
-    await expect(form.locator('[data-error-for="slogan"]')).toHaveText('Попълни полето.');
+    await expect(form.locator('[data-error-for="line2"]')).toHaveText('');
     expect(rpc(calls, 'admin_save_hero')).toHaveLength(0);
+    await title.fill('Микроблейдинг');
+    await second.fill('Процедури');
+    await form.getByRole('button', { name: 'Запази' }).click();
+    await expect.poll(() => rpc(calls, 'admin_save_hero').length).toBe(1);
   });
 
   test('sections: drag and drop, arrows, keyboard and own titles', async ({ page }) => {
