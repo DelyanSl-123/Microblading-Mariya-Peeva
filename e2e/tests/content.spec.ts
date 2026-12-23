@@ -565,13 +565,16 @@ test.describe('admin page: content', () => {
     const calls = await mockSupabase(page, { user: ADMIN });
     await page.goto('/account.html#procedures');
     const procs = page.locator('form[data-content-editor="procedures"]');
-    // one section per tab of the procedures page, no prices here
+    // one section per tab of the procedures page
     await expect(procs.getByRole('heading', { level: 3 })).toHaveText([
       'Вежди',
       'Мигли',
       'Премахване на стар пигмент',
     ]);
-    await expect(procs.getByRole('textbox', { name: 'Цена' })).toHaveCount(0);
+    // the price of a procedure's own page: optional and not taken from the price list
+    const pagePrices = procs.getByRole('textbox', { name: 'Цена' });
+    await expect(pagePrices).toHaveCount(3);
+    for (const price of await pagePrices.all()) await expect(price).toHaveValue('');
     const names = procs.getByRole('textbox', { name: 'Име на процедурата' });
     await expect(names).toHaveCount(3);
     await expect(procs.getByText('Няма процедури в този раздел.')).toBeVisible();

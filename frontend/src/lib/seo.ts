@@ -181,6 +181,23 @@ export function parsePrice(text: string): ParsedPrice | null {
   return fixed ? { kind: 'fixed', price: num(fixed[1]!) } : null;
 }
 
+/** The price of a schema.org Offer in euro; empty when the shown price has no clear number. */
+export function offerPrice(text: string): Record<string, unknown> {
+  const p = parsePrice(text);
+  if (p?.kind === 'fixed') return { price: p.price, priceCurrency: 'EUR' };
+  if (p?.kind === 'range')
+    return {
+      priceSpecification: {
+        '@type': 'PriceSpecification',
+        minPrice: p.min,
+        maxPrice: p.max,
+        priceCurrency: 'EUR',
+        valueAddedTaxIncluded: true,
+      },
+    };
+  return {};
+}
+
 const base = (siteUrl: string) => `${trimSlash(siteUrl)}/`;
 
 /**
@@ -214,18 +231,8 @@ export function priceCatalogJsonLd(
           itemOffered: service,
           url: pageUrl,
           availability: 'https://schema.org/InStock',
+          ...offerPrice(item.price),
         };
-        const p = parsePrice(item.price);
-        if (p?.kind === 'fixed') Object.assign(offer, { price: p.price, priceCurrency: 'EUR' });
-        if (p?.kind === 'range') {
-          offer.priceSpecification = {
-            '@type': 'PriceSpecification',
-            minPrice: p.min,
-            maxPrice: p.max,
-            priceCurrency: 'EUR',
-            valueAddedTaxIncluded: true,
-          };
-        }
         return offer;
       }),
     }));

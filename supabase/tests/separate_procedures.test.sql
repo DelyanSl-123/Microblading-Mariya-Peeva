@@ -18,7 +18,8 @@ select is(jsonb_array_length(public.site_content() -> 'procedures'),
   (select count(*)::int from public.price_items), 'every price row became a procedure');
 select is(public.site_content() #> '{procedures,0}',
   '{"name": "PhiBrows микроблейдинг", "category": "brows", "bold": false, "details": "",
-    "cover": null, "photos": [], "blocks": []}'::jsonb,
+    "cover": null, "photos": [], "blocks": [],
+    "pageTitle": "", "price": "249 €", "duration": "", "lasting": ""}'::jsonb,
   'the first procedure keeps its name and tab');
 select is((select array_agg(p ->> 'category' order by o) from jsonb_array_elements(
            public.site_content() -> 'procedures') with ordinality x(p, o) where o in (1, 8, 11)),

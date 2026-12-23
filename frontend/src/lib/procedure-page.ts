@@ -1,8 +1,9 @@
 /**
  * The own page of a procedure (procedure/<slug>/, built for every procedure; procedure.html?p=<slug>
  * until the next build): its photos in a carousel at the top
- * (the main photo first), then its name and text (no price: it is on prices.html). Everything comes from the procedures the admin edits ("Процедури", separate from the price list); pure functions,
- * rendered in the browser by modules/procedure-page.ts.
+ * then its title, the box with its price, duration and how long it lasts, and its text. Everything
+ * comes from the procedures the admin edits ("Процедури", separate from the price list, also the
+ * price); pure functions, rendered in the browser by modules/procedure-page.ts.
  */
 import {
   escapeHtml,
@@ -19,6 +20,7 @@ import {
   type ProcedureBlock,
   type ProcedureRef,
 } from './site-content.ts';
+import { offerPrice } from './seo.ts';
 
 export function findProcedure(procedures: Procedure[], slug: string): ProcedureRef | null {
   return procedureRefs(procedures).find((r) => r.slug === slug) ?? null;
@@ -29,10 +31,14 @@ export function procedureText(ref: ProcedureRef): string {
   return ref.procedure.details?.trim() ?? '';
 }
 
+/** The title inside the page: its own one, or the name shown on the card. */
+export const pageHeading = (ref: ProcedureRef): string =>
+  ref.procedure.pageTitle?.trim() || ref.procedure.name;
+
 /** Up to ~155 characters of the text for the meta description, cut at a word. */
 export function metaDescription(ref: ProcedureRef): string {
   const text = procedureText(ref).replace(/\s+/g, ' ').trim();
-  const fallback = `${ref.procedure.name} при Мария Пеева – Mariya Peeva PMU Studio.`;
+  const fallback = `${pageHeading(ref)} при Мария Пеева – Mariya Peeva PMU Studio.`;
   if (!text) return fallback;
   if (text.length <= 155) return text;
   const cut = text.slice(0, 154);
@@ -62,19 +68,64 @@ export function renderProcedureBlocks(blocks: ProcedureBlock[] | undefined): str
   return `<div class="procedure__blocks">${items.join('')}</div>`;
 }
 
+const icon = (paths: string): string =>
+  `<svg class="procedure__fact-icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">${paths}</svg>`;
+
+/** The facts of the box, in the order they are shown. */
+const FACTS = [
+  {
+    key: 'price',
+    label: 'Цена',
+    icon: icon(
+      '<path d="M3.5 11.2V5a1.5 1.5 0 0 1 1.5-1.5h6.2a2 2 0 0 1 1.4.6l7.3 7.3a2 2 0 0 1 0 2.8l-5.7 5.7a2 2 0 0 1-2.8 0l-7.3-7.3a2 2 0 0 1-.6-1.4Z" /><circle cx="8" cy="8" r="1.4" />',
+    ),
+  },
+  {
+    key: 'duration',
+    label: 'Времетраене',
+    icon: icon('<circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.2 2" />'),
+  },
+  {
+    key: 'lasting',
+    label: 'Трайност',
+    icon: icon(
+      '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2.2 2.2L15.2 13" />',
+    ),
+  },
+] as const;
+
+const bookButton = (base: string): string =>
+  `<a class="btn btn--primary" href="${escapeHtml(`${base}#booking`)}">Запиши час</a>`;
+
+/**
+ * One box with price, duration and how long the result lasts, each with an icon, and "Запиши час"
+ * under them (client, 22 Dec). A fact the admin left empty is not shown; none at all: no box.
+ */
+export function renderProcedureFacts(item: Procedure, base: string): string {
+  const facts = FACTS.flatMap(({ key, label, icon }) => {
+    const value = item[key]?.trim();
+    return value
+      ? [`<div class="procedure__fact">${icon}<dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`]
+      : [];
+  });
+  if (!facts.length) return '';
+  return `<div class="procedure__facts"><dl>${facts.join('')}</dl>${bookButton(base)}</div>`;
+}
+
 const categoryLabel = (ref: ProcedureRef): string =>
   PRICE_CATEGORIES.find((c) => c.key === ref.procedure.category)?.label ?? '';
 
 /**
- * Inside of <article data-procedure>: the photos, breadcrumb, name (h1),
- * text and buttons. `base` is the site's base path (links), `supabaseUrl` the photos' host.
+ * Inside of <article data-procedure>: the photos, breadcrumb, title (h1),
+ * key facts, text and buttons. `base` is the site's base path (links), `supabaseUrl` the photos' host.
  */
 export function renderProcedurePage(
   ref: ProcedureRef,
   { base, supabaseUrl }: { base: string; supabaseUrl: string | null },
 ): string {
   const item = ref.procedure;
-  const name = escapeHtml(item.name);
+  const heading = escapeHtml(pageHeading(ref));
+  const facts = renderProcedureFacts(item, base);
   const cat = categoryLabel(ref);
   const text = procedureText(ref);
   // the main photo is only for the procedure's card on the procedures page, never here
@@ -96,13 +147,15 @@ export function renderProcedurePage(
     `<nav class="procedure__crumbs" aria-label="Път до страницата"><ol>` +
     `<li><a href="${escapeHtml(`${base}${PROCEDURES_PAGE}`)}">Процедури</a></li>` +
     (cat ? `<li><a href="${escapeHtml(catHref)}">${escapeHtml(cat)}</a></li>` : '') +
-    `<li><span aria-current="page">${name}</span></li></ol></nav>` +
+    `<li><span aria-current="page">${heading}</span></li></ol></nav>` +
     `<div class="procedure__body">` +
-    `<h1 class="section-title procedure__title">${name}</h1>` +
+    `<h1 class="section-title procedure__title">${heading}</h1>` +
+    facts +
     (text ? `<div class="procedure__text">${paragraphs(text)}</div>` : '') +
     renderProcedureBlocks(item.blocks) +
     `<div class="procedure__actions">` +
-    `<a class="btn btn--primary" href="${escapeHtml(`${base}#booking`)}">Запази час</a>` +
+    // the booking button is in the box above; without a box it is here
+    (facts ? '' : bookButton(base)) +
     `<a class="btn btn--outline" href="${escapeHtml(`${base}${PRICES_PAGE}#${item.category}`)}">Всички цени</a>` +
     `</div></div>`
   );
@@ -127,8 +180,8 @@ export function renderProcedureMissing(base: string): string {
 
 const SITE_NAME = 'Mariya Peeva PMU Studio';
 
-/** Page title of a procedure ("<name> | Mariya Peeva PMU Studio"). */
-export const procedureTitle = (ref: ProcedureRef): string => `${ref.procedure.name} | ${SITE_NAME}`;
+/** Page title of a procedure ("<title> | Mariya Peeva PMU Studio"). */
+export const procedureTitle = (ref: ProcedureRef): string => `${pageHeading(ref)} | ${SITE_NAME}`;
 
 /** The same signature modules/procedure-page.ts gives a rendered procedure (no second render). */
 export const procedureSig = (ref: ProcedureRef): string =>
@@ -142,7 +195,7 @@ const plain = (s: string): string =>
 
 /**
  * schema.org data of a procedure's page: the page itself, the procedure as a Service of the
- * studio (only what the page shows: name, text, category, photos) and the breadcrumb
+ * studio (only what the page shows: title, text, category, price, photos) and the breadcrumb
  * Начало › Процедури › <category> › <name>.
  */
 export function procedureJsonLd(
@@ -162,7 +215,7 @@ export function procedureJsonLd(
   const service: Record<string, unknown> = {
     '@type': 'Service',
     '@id': `${url}#service`,
-    name: item.name,
+    name: pageHeading(ref),
     url,
     provider: { '@id': `${root}#studio` },
     areaServed: { '@type': 'City', name: 'София' },
@@ -170,11 +223,13 @@ export function procedureJsonLd(
   if (text) service.description = text;
   if (cat) service.serviceType = cat;
   if (photos.length) service.image = photos;
+  const price = offerPrice(item.price ?? '');
+  if (Object.keys(price).length) service.offers = { '@type': 'Offer', url, ...price };
   const crumbs = [
     { name: 'Начало', item: root },
     { name: 'Процедури', item: `${root}${PROCEDURES_PAGE}` },
     ...(cat ? [{ name: cat, item: `${root}${PROCEDURES_PAGE}#${item.category}` }] : []),
-    { name: item.name, item: url },
+    { name: pageHeading(ref), item: url },
   ];
   return {
     '@context': 'https://schema.org',

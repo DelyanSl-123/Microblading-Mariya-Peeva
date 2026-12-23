@@ -182,13 +182,17 @@ export function validatePrices(groups: PriceGroup[]): ContentErrors {
   return e;
 }
 
-/** The procedures ("Процедури"): name, page text and text blocks of each. */
+/** The procedures ("Процедури"): name, page title, key facts, page text and text blocks of each. */
 export function validateProcedures(procedures: Procedure[]): ContentErrors {
   const e: ContentErrors = {};
   if (procedures.length > LIMITS.procedures) e.list = `Най-много ${LIMITS.procedures} процедури.`;
   procedures.forEach((p, pi) => {
     const k = `procedures.${pi}`;
     check(e, `${k}.name`, p.name, { min: 1, max: LIMITS.itemName });
+    check(e, `${k}.pageTitle`, p.pageTitle ?? '', { min: 0, max: LIMITS.itemName });
+    check(e, `${k}.price`, p.price ?? '', { min: 0, max: LIMITS.price });
+    check(e, `${k}.duration`, p.duration ?? '', { min: 0, max: LIMITS.itemFact });
+    check(e, `${k}.lasting`, p.lasting ?? '', { min: 0, max: LIMITS.itemFact });
     check(e, `${k}.details`, p.details ?? '', {
       min: 0,
       max: LIMITS.itemDetails,

@@ -95,6 +95,21 @@ describe('describeChanges', () => {
     ]);
   });
 
+  it('procedures: title and facts of the page, also against a state from before they existed', () => {
+    const facts = { page_title: 'Микроблейдинг', price: '249 €', duration: null, lasting: null };
+    expect(
+      entry('procedures', { procedures: [proc()] }, { procedures: [proc({ ...facts })] }),
+    ).toEqual(['„Hairstroke“: заглавието на страницата е добавено, цена (празно) → 249 €']);
+    const none = { page_title: null, price: null, duration: null, lasting: null };
+    expect(
+      entry(
+        'procedures',
+        { procedures: [proc()] },
+        { procedures: [proc({ ...none, bold: true })] },
+      ),
+    ).toEqual(['„Hairstroke“: удебеляване']);
+  });
+
   it('procedures: added, removed, renamed-as-new and moved', () => {
     const a = proc({ name: 'А', position: 1 });
     const b = proc({ name: 'Б', position: 2 });

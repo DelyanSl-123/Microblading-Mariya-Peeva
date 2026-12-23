@@ -45,11 +45,19 @@ export interface PriceItem {
  * row may have no procedure.
  */
 export interface Procedure {
+  /** Shown on its card; its address comes from it. */
   name: string;
   /** The tab of the procedures page it is shown under. */
   category: PriceCategory;
   /** Show the name in bold on its card ("Удебели" in the admin). */
   bold?: boolean;
+  /** Title of its own page, when it differs from the name on the card. */
+  pageTitle?: string;
+  /** Key facts in the box with icons on its own page; an empty one is not shown. */
+  price?: string;
+  duration?: string;
+  /** How long the result lasts ("Трайност"). */
+  lasting?: string;
   /** Text of its own page, line breaks kept. */
   details?: string;
   /** Upload path ('uploads/<32 hex>') of the main photo of its page (and of its card). */
@@ -251,6 +259,7 @@ export const LIMITS = {
   procedures: 60,
   itemPhotos: 12,
   itemDetails: 4000,
+  itemFact: 60,
   itemBlocks: 10,
   blockTitle: 200,
   blockText: 4000,
@@ -453,7 +462,7 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
           if (!str(it.price, LIMITS.price)) return [];
           // its page showed the price row's short text while it had no text of its own
           const details = str(it.details, LIMITS.itemDetails)?.trim() || it.description;
-          return parseProcedure({ ...it, details }, category);
+          return parseProcedure({ ...it, details, price: undefined }, category);
         });
       });
   const a = rec(r.about);
@@ -512,6 +521,10 @@ function parseProcedure(raw: unknown, category: unknown): Procedure[] {
   const name = str(it.name, LIMITS.itemName)?.trim();
   if (!name || !isPriceCategory(category)) return [];
   const details = str(it.details, LIMITS.itemDetails)?.trim();
+  const pageTitle = str(it.pageTitle, LIMITS.itemName)?.trim();
+  const price = str(it.price, LIMITS.price)?.trim();
+  const duration = str(it.duration, LIMITS.itemFact)?.trim();
+  const lasting = str(it.lasting, LIMITS.itemFact)?.trim();
   const cover = typeof it.cover === 'string' && UPLOAD_PATH.test(it.cover) ? it.cover : '';
   const photos = [
     ...new Set(
@@ -540,6 +553,10 @@ function parseProcedure(raw: unknown, category: unknown): Procedure[] {
       name,
       category,
       ...(it.bold === true ? { bold: true } : {}),
+      ...(pageTitle ? { pageTitle } : {}),
+      ...(price ? { price } : {}),
+      ...(duration ? { duration } : {}),
+      ...(lasting ? { lasting } : {}),
       ...(details ? { details } : {}),
       ...(cover ? { cover } : {}),
       ...(photos.length ? { photos } : {}),

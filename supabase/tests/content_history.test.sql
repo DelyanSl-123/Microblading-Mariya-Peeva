@@ -97,7 +97,8 @@ select lives_ok($$select public.admin_restore_history(current_setting('test.id')
 select is(public.site_content() -> 'procedures',
   '[{"name": "Hairstroke", "category": "brows", "bold": false, "details": "Машинна техника",
      "cover": null, "photos": ["uploads/0123456789abcdef0123456789abcdef"],
-     "blocks": [{"title": "Трайност", "text": "1–2 години"}]}]'::jsonb,
+     "blocks": [{"title": "Трайност", "text": "1–2 години"}],
+     "pageTitle": "", "price": "", "duration": "", "lasting": ""}]'::jsonb,
   'the text, the photo and the block are back');
 
 -- prices: groups and their rows

@@ -53,6 +53,23 @@ describe('validation (mirrors the database)', () => {
       'groups.0.items.0.description': `Най-много ${LIMITS.itemDescription} знака.`,
     });
   });
+  it('procedures: own title and facts are optional, with a limit', () => {
+    const row = (p: object) => [{ name: 'Р', category: 'brows' as const, ...p }];
+    const fill = (extra: number) => ({
+      pageTitle: 'х'.repeat(LIMITS.itemName + extra),
+      price: '1'.repeat(LIMITS.price + extra),
+      duration: 'х'.repeat(LIMITS.itemFact + extra),
+      lasting: 'х'.repeat(LIMITS.itemFact + extra),
+    });
+    expect(validateProcedures(row({}))).toEqual({});
+    expect(validateProcedures(row(fill(0)))).toEqual({});
+    expect(Object.keys(validateProcedures(row(fill(1))))).toEqual([
+      'procedures.0.pageTitle',
+      'procedures.0.price',
+      'procedures.0.duration',
+      'procedures.0.lasting',
+    ]);
+  });
   it('procedures: text blocks need a text; a collapsible one also a title', () => {
     const row = (
       blocks: { title?: string; text: string; collapse?: boolean; accent?: boolean }[],
