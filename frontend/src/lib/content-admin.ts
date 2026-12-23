@@ -13,6 +13,7 @@ import {
   type SectionKey,
 } from './site-content.ts';
 import type { Review } from './reviews.ts';
+import { plainText } from './rich-text.ts';
 
 const NETWORK = 'Няма връзка със сървъра. Провери интернета и опитай отново.';
 const GENERIC = 'Нещо се обърка. Опитай отново след малко.';
@@ -82,42 +83,15 @@ function check(
   else if (n > max) errors[key] = tooLong(max);
 }
 
-/** The hero as the admin edits it: the slogan in one field, a new line = the second line. */
-export interface HeroForm {
-  slogan: string;
-  ctaMain: string;
-  ctaAlt: string;
-  yearsLabel: string;
-}
-
-/** Non-empty, trimmed lines of the slogan field. */
-const sloganLines = (slogan: string): string[] =>
-  slogan
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-
-export function heroToForm(hero: HeroContent): HeroForm {
-  const { line1, line2, ...rest } = hero;
-  return { slogan: line2.trim() ? `${line1}\n${line2}` : line1, ...rest };
-}
-
-export function formToHero(form: HeroForm): HeroContent {
-  const [line1 = '', line2 = ''] = sloganLines(form.slogan);
-  const { slogan: _slogan, ...rest } = form;
-  return { line1, line2, ...rest };
-}
-
-export function validateHero(form: HeroForm): ContentErrors {
+export function validateHero(hero: HeroContent): ContentErrors {
   const e: ContentErrors = {};
-  const lines = sloganLines(form.slogan);
-  if (!lines.length) e.slogan = 'Попълни полето.';
-  else if (lines.length > 2) e.slogan = 'Слоганът е най-много на 2 реда.';
-  else if (lines.some((l) => cleanLength(l) > LIMITS.heroLine))
-    e.slogan = `Най-много ${LIMITS.heroLine} знака на ред.`;
-  check(e, 'ctaMain', form.ctaMain, { min: 1, max: LIMITS.cta });
-  check(e, 'ctaAlt', form.ctaAlt, { min: 1, max: LIMITS.cta });
-  check(e, 'yearsLabel', form.yearsLabel, { min: 1, max: LIMITS.yearsLabel });
+  // Without its text the format tags are left alone, and the page would have an empty h1.
+  if (!plainText(hero.line1).trim()) e.line1 = REQUIRED;
+  else check(e, 'line1', hero.line1, { min: 1, max: LIMITS.heroLine });
+  check(e, 'line2', hero.line2, { min: 0, max: LIMITS.heroLine });
+  check(e, 'ctaMain', hero.ctaMain, { min: 1, max: LIMITS.cta });
+  check(e, 'ctaAlt', hero.ctaAlt, { min: 1, max: LIMITS.cta });
+  check(e, 'yearsLabel', hero.yearsLabel, { min: 1, max: LIMITS.yearsLabel });
   return e;
 }
 
@@ -182,13 +156,17 @@ export function validatePrices(groups: PriceGroup[]): ContentErrors {
   return e;
 }
 
-/** The procedures ("Процедури"): name, page text and text blocks of each. */
+/** The procedures ("Процедури"): name, page title, key facts, page text and text blocks of each. */
 export function validateProcedures(procedures: Procedure[]): ContentErrors {
   const e: ContentErrors = {};
   if (procedures.length > LIMITS.procedures) e.list = `Най-много ${LIMITS.procedures} процедури.`;
   procedures.forEach((p, pi) => {
     const k = `procedures.${pi}`;
     check(e, `${k}.name`, p.name, { min: 1, max: LIMITS.itemName });
+    check(e, `${k}.pageTitle`, p.pageTitle ?? '', { min: 0, max: LIMITS.itemName });
+    check(e, `${k}.price`, p.price ?? '', { min: 0, max: LIMITS.price });
+    check(e, `${k}.duration`, p.duration ?? '', { min: 0, max: LIMITS.itemFact });
+    check(e, `${k}.lasting`, p.lasting ?? '', { min: 0, max: LIMITS.itemFact });
     check(e, `${k}.details`, p.details ?? '', {
       min: 0,
       max: LIMITS.itemDetails,

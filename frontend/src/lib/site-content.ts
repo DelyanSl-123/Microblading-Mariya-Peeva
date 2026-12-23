@@ -45,11 +45,19 @@ export interface PriceItem {
  * row may have no procedure.
  */
 export interface Procedure {
+  /** Shown on its card; its address comes from it. */
   name: string;
   /** The tab of the procedures page it is shown under. */
   category: PriceCategory;
   /** Show the name in bold on its card ("Удебели" in the admin). */
   bold?: boolean;
+  /** Title of its own page, when it differs from the name on the card. */
+  pageTitle?: string;
+  /** Key facts in the box with icons on its own page; an empty one is not shown. */
+  price?: string;
+  duration?: string;
+  /** How long the result lasts ("Трайност"). */
+  lasting?: string;
   /** Text of its own page, line breaks kept. */
   details?: string;
   /** Upload path ('uploads/<32 hex>') of the main photo of its page (and of its card). */
@@ -109,9 +117,9 @@ export interface FaqItem {
 }
 /** The first section (the hero over the photo). */
 export interface HeroContent {
-  /** First line of the slogan (format tags allowed). */
+  /** The page's h1: what people search for on Google (format tags allowed). */
   line1: string;
-  /** Second line of the slogan, optional (format tags allowed). */
+  /** The slogan under it, optional (format tags allowed). */
   line2: string;
   /** Text of the main button (to "Запази час"). */
   ctaMain: string;
@@ -251,6 +259,7 @@ export const LIMITS = {
   procedures: 60,
   itemPhotos: 12,
   itemDetails: 4000,
+  itemFact: 60,
   itemBlocks: 10,
   blockTitle: 200,
   blockText: 4000,
@@ -273,8 +282,8 @@ const BUILTIN_PATH = /^builtin\/(ba-\d{2})$/;
 
 export const DEFAULT_CONTENT: SiteContent = {
   hero: {
-    line1: 'Не за да бъдеш различна,',
-    line2: 'а за да бъдеш себе си!',
+    line1: '[serif][b]Микроблейдинг и микропигментация на вежди[/b][/serif]',
+    line2: '[accent]Не за да бъдеш различна, а за да бъдеш себе си![/accent]',
     ctaMain: 'Запиши час',
     ctaAlt: 'Процедури',
     yearsLabel: 'години опит',
@@ -453,7 +462,7 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
           if (!str(it.price, LIMITS.price)) return [];
           // its page showed the price row's short text while it had no text of its own
           const details = str(it.details, LIMITS.itemDetails)?.trim() || it.description;
-          return parseProcedure({ ...it, details }, category);
+          return parseProcedure({ ...it, details, price: undefined }, category);
         });
       });
   const a = rec(r.about);
@@ -512,6 +521,10 @@ function parseProcedure(raw: unknown, category: unknown): Procedure[] {
   const name = str(it.name, LIMITS.itemName)?.trim();
   if (!name || !isPriceCategory(category)) return [];
   const details = str(it.details, LIMITS.itemDetails)?.trim();
+  const pageTitle = str(it.pageTitle, LIMITS.itemName)?.trim();
+  const price = str(it.price, LIMITS.price)?.trim();
+  const duration = str(it.duration, LIMITS.itemFact)?.trim();
+  const lasting = str(it.lasting, LIMITS.itemFact)?.trim();
   const cover = typeof it.cover === 'string' && UPLOAD_PATH.test(it.cover) ? it.cover : '';
   const photos = [
     ...new Set(
@@ -540,6 +553,10 @@ function parseProcedure(raw: unknown, category: unknown): Procedure[] {
       name,
       category,
       ...(it.bold === true ? { bold: true } : {}),
+      ...(pageTitle ? { pageTitle } : {}),
+      ...(price ? { price } : {}),
+      ...(duration ? { duration } : {}),
+      ...(lasting ? { lasting } : {}),
       ...(details ? { details } : {}),
       ...(cover ? { cover } : {}),
       ...(photos.length ? { photos } : {}),
@@ -901,8 +918,10 @@ export function renderProcedureTabs(procedures: Procedure[], urls?: PhotoUrls): 
 }
 
 /**
- * The text part of the hero: the two-line slogan, the two buttons and the facts (award and
- * years). The slogan may carry format tags; the buttons and the label are plain text.
+ * The text part of the hero: the h1 with the main service, the slogan under it, the two
+ * buttons and the facts (award and years). The h1 and the slogan may carry format tags; the
+ * buttons and the label are plain text. Only the service is in the h1 (client, 22 Dec): it tells
+ * search engines what the page is about.
  */
 export function renderHero(
   hero: HeroContent,
@@ -911,7 +930,7 @@ export function renderHero(
   layout: HeroLayout = DEFAULT_HERO_LAYOUT,
 ): string {
   const line2 = hero.line2.trim()
-    ? `<em class="hero__line">${renderRich(hero.line2.trim())}</em>`
+    ? `<p class="hero__line">${renderRich(hero.line2.trim())}</p>`
     : '';
   const facts: Record<HeroFact, string> = {
     award:
@@ -926,8 +945,8 @@ export function renderHero(
   };
   const blocks: Record<HeroBlock, string> = {
     slogan:
-      `<h1 class="hero__title" id="hero-title" data-hero-title data-block="slogan">` +
-      `<span class="hero__line">${renderRich(hero.line1.trim())}</span>${line2}</h1>`,
+      `<div class="hero__title" data-hero-title data-block="slogan">` +
+      `<h1 class="hero__line" id="hero-title">${renderRich(hero.line1.trim())}</h1>${line2}</div>`,
     actions:
       `<div class="hero__actions" data-hero-actions data-block="actions">` +
       `<a class="btn hero__btn hero__btn--main" href="#booking">${escapeHtml(hero.ctaMain)}</a>` +

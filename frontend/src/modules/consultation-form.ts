@@ -12,7 +12,7 @@ import {
   sendConsultation,
 } from '../lib/consultation.ts';
 import { CONTACTS } from '../lib/contacts.ts';
-import { findProcedure } from '../lib/procedure-page.ts';
+import { findProcedure, pageHeading } from '../lib/procedure-page.ts';
 import { supabaseConfig } from '../lib/supabase.ts';
 import { smallJpeg, toBase64 } from './consultation-photo.ts';
 import { clearErrorOnInput, fieldValue, setBusy, setStatus, showFieldErrors } from './forms.ts';
@@ -41,9 +41,9 @@ export function initConsultationForm(
   }
 
   const slug = new URLSearchParams(root.location?.search ?? '').get('p')?.trim() ?? '';
-  const procedure = slug
-    ? (findProcedure(builtProcedures(root) ?? [], slug)?.procedure.name ?? '')
-    : '';
+  // the title the visitor saw on the procedure's page
+  const ref = slug ? findProcedure(builtProcedures(root) ?? [], slug) : null;
+  const procedure = ref ? pageHeading(ref) : '';
   const procedureLine = form.querySelector<HTMLElement>('[data-consultation-procedure]');
   if (procedure && procedureLine) {
     procedureLine.querySelector('[data-slot="procedure"]')!.textContent = procedure;

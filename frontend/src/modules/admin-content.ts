@@ -18,6 +18,7 @@ import {
   sectionLabel,
   type AboutContent,
   type FaqItem,
+  type HeroContent,
   type PriceGroup,
   type PriceItem,
   type Procedure,
@@ -27,8 +28,6 @@ import {
 } from '../lib/site-content.ts';
 import {
   contentErrorMessage,
-  formToHero,
-  heroToForm,
   move,
   moveTo,
   validateAbout,
@@ -40,7 +39,6 @@ import {
   validateReviews,
   validateSectionTitles,
   type ContentErrors,
-  type HeroForm,
 } from '../lib/content-admin.ts';
 import { dragToSort } from './drag-sort.ts';
 import { PhotoError, removeUploads, uploadPhoto } from './photo-upload.ts';
@@ -320,26 +318,33 @@ const listError = (key: string) => el('p', { class: 'field__error', 'data-error-
 
 // ------------------------------------------------------------------------------ hero
 
-const heroSpec: EditorSpec<HeroForm> = {
-  from: (c) => heroToForm(c.hero),
+const heroSpec: EditorSpec<HeroContent> = {
+  from: (c) => ({ ...c.hero }),
   saveLabel: 'Запази',
   savedText: 'Първата секция е запазена. Сайтът вече показва новия текст.',
   validate: validateHero,
-  save: (sb, form) => sb.rpc('admin_save_hero', { p_hero: formToHero(form) }),
+  save: (sb, hero) => sb.rpc('admin_save_hero', { p_hero: hero }),
   render(api) {
     const h = api.state;
     return [
       richField({
-        key: 'slogan',
-        label: 'Слоган',
-        value: h.slogan,
-        max: LIMITS.heroLine * 2 + 1,
-        multiline: true,
-        rows: 2,
+        key: 'line1',
+        label: 'Главно заглавие (H1)',
+        value: h.line1,
+        max: LIMITS.heroLine,
         required: true,
-        hint: 'Нов ред (Enter) = втори ред на сайта. Най-много 2 реда.',
+        hint: 'По него Google разбира за какво е страницата. Пиши услугата с думите, с които я търсят.',
         previewClass: 'rich-preview--hero',
-        onInput: (v) => api.edit((s) => (s.slogan = v)),
+        onInput: (v) => api.edit((s) => (s.line1 = v)),
+      }),
+      richField({
+        key: 'line2',
+        label: 'Слоган',
+        value: h.line2,
+        max: LIMITS.heroLine,
+        hint: 'Редът под главното заглавие. Може да остане празен.',
+        previewClass: 'rich-preview--hero',
+        onInput: (v) => api.edit((s) => (s.line2 = v)),
       }),
       el(
         'div',
@@ -1004,8 +1009,8 @@ function coverEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
 }
 
 /**
- * Everything on the procedure's own page (procedure.html?p=…): main photo, its text and the
- * photos (also shown on the procedures page). The page's title is the procedure's name.
+ * Everything on the procedure's own page (procedure.html?p=…): its title (when it differs from
+ * the name on the card), main photo, key facts, text and photos.
  */
 function pageEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
   const slug = procedureRefs(api.state).find((r) => r.procedure === item)?.slug;
@@ -1025,13 +1030,75 @@ function pageEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
     el('legend', { class: 'edit-row__page-title', text: 'Страница на процедурата' }),
     el('p', {
       class: 'field__hint',
-      text: 'Отваря се при клик върху процедурата на страница „Процедури“. Заглавието е името на процедурата.',
+      text: 'Отваря се при клик върху процедурата на страница „Процедури“.',
     }),
+    textField({
+      key: `procedures.${pi}.pageTitle`,
+      label: 'Заглавие вътре в страницата',
+      value: item.pageTitle ?? '',
+      max: LIMITS.itemName,
+      hint: 'Остави го празно, ако е същото като името отвън.',
+      onInput: (v) => setOptional(api, pi, 'pageTitle', v),
+    }),
+    factsFields(api, pi, item),
     coverEditor(api, pi, item),
     detailsField(api, pi, item),
     blocksEditor(api, pi, item),
     photosEditor(api, pi, item),
     link,
+  );
+}
+
+/** Typing in an optional text of a procedure: an empty one is not kept. */
+function setOptional(
+  api: EditorApi<Procedure[]>,
+  pi: number,
+  key: 'pageTitle' | 'price' | 'duration' | 'lasting' | 'details',
+  value: string,
+) {
+  api.edit((s) => {
+    if (value.trim()) s[pi]![key] = value;
+    else delete s[pi]![key];
+  });
+}
+
+/** The box with the three icons on the page: price, duration and how long the result lasts. */
+function factsFields(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
+  const hintId = `proc-facts-hint-${pi}`;
+  return el(
+    'div',
+    {
+      class: 'edit-row__facts',
+      role: 'group',
+      'aria-label': 'Поле с иконки',
+      'aria-describedby': hintId,
+    },
+    priceField({
+      key: `procedures.${pi}.price`,
+      label: 'Цена',
+      value: item.price ?? '',
+      max: LIMITS.price,
+      onInput: (v) => setOptional(api, pi, 'price', v),
+    }),
+    textField({
+      key: `procedures.${pi}.duration`,
+      label: 'Времетраене',
+      value: item.duration ?? '',
+      max: LIMITS.itemFact,
+      onInput: (v) => setOptional(api, pi, 'duration', v),
+    }),
+    textField({
+      key: `procedures.${pi}.lasting`,
+      label: 'Трайност',
+      value: item.lasting ?? '',
+      max: LIMITS.itemFact,
+      onInput: (v) => setOptional(api, pi, 'lasting', v),
+    }),
+    el('p', {
+      class: 'field__hint',
+      id: hintId,
+      text: 'Показват се с иконки под заглавието. Празното не се показва. Цената тук е отделна от „Ценоразпис“ – при промяна смени и двете.',
+    }),
   );
 }
 
@@ -1047,12 +1114,7 @@ function detailsField(api: EditorApi<Procedure[]>, pi: number, item: Procedure) 
     multiline: true,
     rows: 6,
     hint: 'Празен ред = нов абзац.',
-    onInput: (v) =>
-      api.edit((s) => {
-        const it = s[pi]!;
-        if (v.trim()) it.details = v;
-        else delete it.details;
-      }),
+    onInput: (v) => setOptional(api, pi, 'details', v),
   });
   const full = blocks.length >= LIMITS.itemBlocks;
   const add = iconButton(
@@ -1419,7 +1481,7 @@ function renderProcedures(api: EditorApi<Procedure[]>): Node[] {
                   { class: 'edit-row__proc-head' },
                   textField({
                     key: `procedures.${pi}.name`,
-                    label: 'Име на процедурата',
+                    label: 'Име на процедурата (на картата)',
                     value: it.name,
                     max: LIMITS.itemName,
                     required: true,

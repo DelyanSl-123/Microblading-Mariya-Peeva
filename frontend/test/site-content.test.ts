@@ -564,9 +564,9 @@ describe('hero, sections, titles and reviews', () => {
       new Date('2026-12-05T12:00:00Z'),
     );
     expect(html).toContain(
-      '<span class="hero__line"><strong class="rt-b">А</strong>&lt;x&gt;</span></h1>',
+      '<h1 class="hero__line" id="hero-title"><strong class="rt-b">А</strong>&lt;x&gt;</h1></div>',
     );
-    expect(html).not.toContain('<em class="hero__line">');
+    expect(html).not.toContain('<p class="hero__line">');
     expect(html).toContain('href="#booking">&lt;b&gt;</a>');
     expect(html).toContain('<strong>1<sup>-во</sup></strong>');
     expect(html).toContain('<span>Шампионат “The\u00a0Queen’s\u00a0Night”</span>');
@@ -603,7 +603,7 @@ describe('hero, sections, titles and reviews', () => {
       '<ul data-content="reviews"><!-- content:reviews --><!-- /content:reviews --></ul>' +
       '<p><!-- content:review-count --></p></section>';
     const out = fillContentMarkers(html, DEFAULT_CONTENT, urls);
-    expect(out).toContain('Не за да бъдеш различна,');
+    expect(out).toContain('Микроблейдинг и микропигментация на вежди');
     expect(out).toContain('10 мнения в Google');
     expect(out).toContain('1 / 10');
     expect((out.match(/class="review"/g) ?? []).length).toBe(10);

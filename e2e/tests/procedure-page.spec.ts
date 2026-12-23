@@ -19,7 +19,23 @@ const A = 'uploads/0123456789abcdef0123456789abcdef';
 const B = 'uploads/fedcba9876543210fedcba9876543210';
 
 type Block = { title?: string; text: string; collapse?: boolean; accent?: boolean };
-type Item = { details?: string; cover?: string; photos?: string[]; blocks?: Block[] };
+type Item = {
+  pageTitle?: string;
+  price?: string;
+  duration?: string;
+  lasting?: string;
+  details?: string;
+  cover?: string;
+  photos?: string[];
+  blocks?: Block[];
+};
+// example values, only for the tests
+const facts = {
+  pageTitle: 'Микроблейдинг на вежди по метода PhiBrows',
+  price: '249 €',
+  duration: '2 часа и 30 минути',
+  lasting: '12–18 месеца',
+};
 function content() {
   const c = demoContent();
   Object.assign(c.procedures[0]!, {
@@ -73,7 +89,8 @@ test.describe('page of a procedure', () => {
       'href',
       /\/procedure\/phibrows-mikrobleyding\/$/,
     );
-    // no price on the procedure's page (prices.html has them)
+    // no facts filled in: no box, and no price taken from the price list
+    await expect(page.locator('.procedure__facts')).toHaveCount(0);
     await expect(page.locator('main')).not.toContainText('249 €');
     expect(await page.locator('.procedure__text').innerHTML()).toBe(
       '<p>Косъм по косъм.<br>До 18 месеца.</p><p>Втори абзац.</p>',
@@ -116,6 +133,55 @@ test.describe('page of a procedure', () => {
       .getByRole('link', { name: 'Вежди' })
       .click();
     await expect(page).toHaveURL(/\/services\.html#brows$/);
+  });
+
+  test('its own title inside and one box with price, duration and how long it lasts', async ({
+    page,
+  }) => {
+    const c = content();
+    Object.assign(c.procedures[0]!, facts);
+    await routeContent(page, c);
+    await page.goto('/services.html#brows');
+    // outside: the name
+    await expect(page.locator('#panel-brows .procedure-card__name').first()).toHaveText(
+      'PhiBrows микроблейдинг',
+    );
+    await expect(page.locator('main')).not.toContainText(facts.pageTitle);
+    await page.getByRole('link', { name: 'Виж детайли – PhiBrows микроблейдинг' }).click();
+    // inside: its own title, at the address of the name
+    await expect(page).toHaveURL(/\/procedure\/phibrows-mikrobleyding\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(facts.pageTitle);
+    await expect(page).toHaveTitle(`${facts.pageTitle} | Mariya Peeva PMU Studio`);
+
+    const box = page.locator('.procedure__facts');
+    await expect(box.locator('dt')).toHaveText(['Цена', 'Времетраене', 'Трайност']);
+    await expect(box.locator('dd')).toHaveText([facts.price, facts.duration, facts.lasting]);
+    await expect(box.locator('svg')).toHaveCount(3);
+    // the three side by side, the button under them, everything under the title
+    const boxes = await Promise.all(
+      (await box.locator('.procedure__fact').all()).map(async (f) => (await f.boundingBox())!),
+    );
+    expect(new Set(boxes.map((b) => Math.round(b.y))).size).toBe(1);
+    expect(boxes[0]!.x).toBeLessThan(boxes[1]!.x);
+    expect(boxes[1]!.x).toBeLessThan(boxes[2]!.x);
+    const book = page.locator('main').getByRole('link', { name: 'Запиши час' });
+    await expect(book).toHaveCount(1);
+    expect((await book.boundingBox())!.y).toBeGreaterThan(boxes[0]!.y + boxes[0]!.height);
+    await expectNoHorizontalScroll(page);
+    await book.click();
+    await expect(page).toHaveURL(/\/#booking$/);
+  });
+
+  test('the box fits a 320px phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    const c = content();
+    Object.assign(c.procedures[0]!, facts, { price: '89–139 €' });
+    await routeContent(page, c);
+    await page.goto('/procedure/phibrows-mikrobleyding/');
+    await expect(page.locator('.procedure__fact')).toHaveCount(3);
+    for (const el of await page.locator('.procedure__facts :is(dt, dd)').all())
+      expect(await el.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    await expectNoHorizontalScroll(page);
   });
 
   test('text blocks: plain, FAQ-like open/close and on the plum background', async ({ page }) => {
@@ -168,7 +234,7 @@ test.describe('page of a procedure', () => {
     );
     const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
     expect(ld.join('')).toContain('"@type":"Service"');
-    await expect(page.getByRole('link', { name: 'Запази час' }).last()).toBeVisible();
+    await expect(page.locator('main').getByRole('link', { name: 'Запиши час' })).toBeVisible();
     await context.close();
   });
 
@@ -197,7 +263,9 @@ test.describe('page of a procedure', () => {
 
   for (const theme of ['light', 'dark'] as const)
     test(`fits the screen and has no WCAG 2.1 AA violations (${theme})`, async ({ page }) => {
-      await routeContent(page, content());
+      const c = content();
+      Object.assign(c.procedures[0]!, facts);
+      await routeContent(page, c);
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       await page.goto('/procedure/phibrows-mikrobleyding/');
       await expect(page.locator('.procedure__gallery img').first()).toBeVisible();
@@ -274,6 +342,41 @@ test.describe('admin: the page of a procedure', () => {
     await expect(form.locator('[data-form-status]')).toContainText('Процедурите са запазени');
     // the files stay in Storage: "История на промените" can put the photo back
     expect(calls.filter((x) => x.method === 'DELETE')).toHaveLength(0);
+  });
+
+  test('own title and the facts of the box are saved; emptied ones are left out', async ({
+    page,
+  }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#procedures');
+    const form = page.locator('form[data-content-editor="procedures"]');
+    const block = form.locator('.edit-row__page').first();
+    const box = block.getByRole('group', { name: 'Поле с иконки' });
+    const save = async () => {
+      const n = rpc(calls, 'admin_save_procedures').length;
+      await form.getByRole('button', { name: 'Запази процедурите' }).click();
+      await expect.poll(() => rpc(calls, 'admin_save_procedures').length).toBe(n + 1);
+      return (rpc(calls, 'admin_save_procedures').at(-1)!.body!.p_items as Item[])[0]!;
+    };
+    await block.getByRole('textbox', { name: 'Заглавие вътре в страницата' }).fill(facts.pageTitle);
+    await box.getByRole('textbox', { name: 'Цена' }).fill('249');
+    await box.getByRole('textbox', { name: 'Времетраене' }).fill(facts.duration);
+    await box.getByRole('textbox', { name: 'Трайност' }).fill(facts.lasting);
+    expect(await save()).toEqual({ name: 'PhiBrows микроблейдинг', category: 'brows', ...facts });
+
+    await box.getByRole('textbox', { name: 'Цена' }).fill('');
+    await box.getByRole('textbox', { name: 'Трайност' }).fill('х'.repeat(61));
+    await form.getByRole('button', { name: 'Запази процедурите' }).click();
+    await expect(box.getByRole('textbox', { name: 'Трайност' })).toBeFocused();
+    expect(rpc(calls, 'admin_save_procedures')).toHaveLength(1);
+    await box.getByRole('textbox', { name: 'Трайност' }).fill(' ');
+    const saved = await save();
+    expect(saved).not.toHaveProperty('price');
+    expect(saved).not.toHaveProperty('lasting');
+    expect(saved.duration).toBe(facts.duration);
+    await expectNoHorizontalScroll(page);
+    const axe = await new AxeBuilder({ page }).include('#procedures').analyze();
+    expect(axe.violations).toEqual([]);
   });
 
   test('"+" adds text blocks with "Сгъваемо" and "Лилав фон", saved with the procedures', async ({
