@@ -10,7 +10,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('.cal__day.is-work').first()).toBeAttached();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      // The marquee is decorative (aria-hidden) and continuously animated.
+      // The marquee is one named link; its text is aria-hidden and continuously animated.
       .exclude('.marquee')
       .analyze();
     const summary = results.violations.map(

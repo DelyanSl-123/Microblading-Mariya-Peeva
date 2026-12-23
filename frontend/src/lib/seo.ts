@@ -8,6 +8,7 @@ export const INDEXABLE_PAGES = [
   '/',
   '/services.html',
   '/prices.html',
+  '/consultation.html',
   '/procedures.html',
   '/terms.html',
   '/privacy.html',
@@ -80,6 +81,7 @@ const PRIORITY: Record<string, string> = {
   '/': '1.0',
   '/services.html': '0.8',
   '/prices.html': '0.8',
+  '/consultation.html': '0.8',
   '/procedures.html': '0.5',
 };
 
@@ -329,6 +331,7 @@ export function llmsTxt(siteUrl: string, facts: LlmsFacts): string {
     `- [Начало](${root}): резултати преди и след, отзиви, за Мария, въпроси, записване`,
     `- [Процедури](${root}services.html): снимки на всяка процедура`,
     `- [Цени](${root}prices.html): пълен ценоразпис с описания`,
+    `- [Безплатна консултация по снимка](${root}consultation.html): изпращане на снимка и телефон, отговор във Viber в рамките на деня`,
     `- [Информация за процедурите](${root}procedures.html): противопоказания, подготовка, грижа след процедура, информирано съгласие`,
     '',
     '## Optional',

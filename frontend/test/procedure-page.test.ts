@@ -189,6 +189,7 @@ describe('the page of a procedure', () => {
     expect(html).toContain('<a href="/b/services.html#brows">Вежди</a>');
     expect(html).toContain('href="/b/prices.html#brows">Всички цени</a>');
     expect(html).toContain('href="/b/#booking">Запиши час</a>');
+    expect(html).toMatch(/href="\/b\/consultation\.html\?p=[a-z0-9-]+">Безплатна консултация<\/a>/);
     expect(html).toContain('data-ba-carousel');
     // no facts filled in: no box; the photos are swiped: no arrows, no "1 / 2" counter
     expect(html).not.toContain('procedure__fact');

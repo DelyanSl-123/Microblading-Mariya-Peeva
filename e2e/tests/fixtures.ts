@@ -305,6 +305,7 @@ function defaultAnswer(call: SupabaseCall, user: MockUser): { status: number; bo
     return { status: 200, body: { Key: path.slice('/storage/v1/object/'.length), Id: 'x' } };
   if (path.startsWith('/storage/v1/object/site-photos') && method === 'DELETE')
     return { status: 200, body: [] };
+  if (path.startsWith('/rest/v1/rpc/admin_list_consultations')) return { status: 200, body: [] };
   if (path.startsWith('/rest/v1/rpc/admin_list_history'))
     return { status: 200, body: demoHistory() };
   if (path.startsWith('/rest/v1/rpc/admin_history_entry')) {

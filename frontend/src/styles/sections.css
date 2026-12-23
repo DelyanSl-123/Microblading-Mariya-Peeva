@@ -938,6 +938,25 @@
 :root[data-theme='dark'] .marquee {
   background: #4a1840;
 }
+.marquee__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+/* The strip is one big link: it stops while someone is about to press it. */
+.marquee__link:hover .marquee__track,
+.marquee__link:focus-visible .marquee__track {
+  animation-play-state: paused;
+}
+.marquee__link:hover span {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+.marquee__link:focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: -5px;
+}
 .marquee__track {
   display: flex;
   align-items: center;
@@ -2508,5 +2527,175 @@ a.contacts__value::after {
   .procedure-card,
   .procedure-card__more svg {
     transition: none;
+  }
+}
+
+/* ================= Free consultation (consultation.html) ================= */
+.consultation {
+  padding-top: clamp(32px, 1rem + 3vw, 80px);
+}
+.consultation__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: start;
+}
+.consultation__lead {
+  max-width: 52ch;
+  margin-top: 18px;
+  font-size: var(--fs-lead);
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.consultation__steps {
+  display: grid;
+  gap: 14px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.consultation__steps li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 14px;
+  align-items: center;
+  counter-increment: step;
+}
+.consultation__steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--accent-text);
+  border-radius: 50%;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.consultation__card {
+  padding: clamp(22px, 3vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+}
+.consultation__form {
+  display: grid;
+  gap: 22px;
+}
+.consultation__procedure {
+  color: var(--ink-2);
+}
+.consultation__message {
+  height: auto;
+  min-height: 96px;
+  padding: 14px 18px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.consultation__privacy {
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--muted);
+}
+.consultation__privacy a {
+  color: var(--accent-text);
+}
+.consultation .form-status[data-kind='info'] {
+  background: var(--bg-tint);
+  color: var(--ink);
+}
+.photo-pick {
+  position: relative;
+}
+/* Covers the box invisibly, so a click, the keyboard and a dropped file all reach the field. */
+.photo-pick__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.photo-pick__label {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  min-height: 168px;
+  padding: 18px;
+  border: 1.5px dashed var(--accent-text);
+  border-radius: 14px;
+  background: var(--bg-tint);
+  color: var(--accent-text);
+  font-weight: 600;
+  text-align: center;
+}
+.photo-pick__label svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.photo-pick__preview {
+  max-width: 100%;
+  max-height: 280px;
+  border-radius: 10px;
+}
+.photo-pick.has-photo svg {
+  display: none;
+}
+.photo-pick__input:hover + .photo-pick__label {
+  border-style: solid;
+}
+.photo-pick__input:focus-visible + .photo-pick__label {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.photo-pick__input[aria-invalid='true'] + .photo-pick__label {
+  border-color: #b3261e;
+}
+:root[data-theme='dark'] .photo-pick__input[aria-invalid='true'] + .photo-pick__label {
+  border-color: #ffb4ab;
+}
+.consultation__done {
+  scroll-margin-top: calc(var(--header-h) + 40px);
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding-block: 24px;
+  text-align: center;
+  font-size: var(--fs-lead);
+  line-height: 1.6;
+}
+.consultation__done:focus {
+  outline: none;
+}
+.consultation__done strong {
+  white-space: nowrap;
+}
+.consultation__done .btn {
+  margin-top: 8px;
+}
+.consultation__check {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 1.75rem;
+}
+.consultation__done-title {
+  font-weight: 400;
+  font-size: var(--fs-h2);
+  line-height: 1.12;
+}
+@media (max-width: 899px) {
+  .consultation__grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

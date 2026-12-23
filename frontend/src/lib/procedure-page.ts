@@ -5,6 +5,7 @@
  * comes from the procedures the admin edits ("Процедури", separate from the price list, also the
  * price); pure functions, rendered in the browser by modules/procedure-page.ts.
  */
+import { CONSULTATION_PAGE } from './consultation.ts';
 import {
   escapeHtml,
   paragraphs,
@@ -156,6 +157,7 @@ export function renderProcedurePage(
     `<div class="procedure__actions">` +
     // the booking button is in the box above; without a box it is here
     (facts ? '' : bookButton(base)) +
+    `<a class="btn btn--pink" href="${escapeHtml(`${base}${CONSULTATION_PAGE}?p=${ref.slug}`)}">Безплатна консултация</a>` +
     `<a class="btn btn--outline" href="${escapeHtml(`${base}${PRICES_PAGE}#${item.category}`)}">Всички цени</a>` +
     `</div></div>`
   );
