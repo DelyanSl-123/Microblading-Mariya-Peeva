@@ -16,8 +16,8 @@ select is((select count(*)::int from public.procedures p join public.price_items
            on i.name = p.name and i.price = p.price),
   (select count(*)::int from public.procedures),
   'every procedure starts with the price of the row with its name');
-select ok((select bool_and(page_title is null and duration is null and lasting is null)
-           from public.procedures), 'title, duration and lasting start empty');
+select ok((select bool_and(duration is null and lasting is null)
+           from public.procedures), 'duration and lasting start empty');
 
 select pg_temp.login('88888888-8888-8888-8888-888888888888');
 select lives_ok($$select public.admin_save_procedures('[{"name": "Вежди", "category": "brows", "pageTitle": " Микроблейдинг  на вежди ", "price": "249 €", "duration": "2 часа", "lasting": "до 18 месеца"}, {"name": "Мигли", "category": "lashes", "pageTitle": "  "}]')$$,
@@ -26,7 +26,8 @@ select is(public.site_content() #>> '{procedures,0,pageTitle}', 'Микробл�
   'the title is saved, with its spaces tidied');
 select is(public.site_content() #>> '{procedures,0,name}', 'Вежди', 'the name stays separate');
 select is((public.site_content() #> '{procedures,0}') - 'name' - 'category' - 'bold' - 'details'
-          - 'cover' - 'photos' - 'blocks' - 'pageTitle',
+          - 'cover' - 'photos' - 'blocks' - 'pageTitle'
+          - 'slug' - 'sectionOf' - 'photoAlts',
   '{"price": "249 €", "duration": "2 часа", "lasting": "до 18 месеца"}'::jsonb,
   'the facts are saved');
 select is(public.site_content() #>> '{procedures,1,pageTitle}', '', 'a blank title means none');

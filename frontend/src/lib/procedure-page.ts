@@ -1,30 +1,52 @@
 /**
- * The own page of a procedure (procedure/<slug>/, built for every procedure; procedure.html?p=<slug>
- * until the next build): its photos in a carousel at the top
- * then its title, the box with its price, duration and how long it lasts, and its text. Everything
- * comes from the procedures the admin edits ("Процедури", separate from the price list, also the
- * price); pure functions, rendered in the browser by modules/procedure-page.ts.
+ * The own page of a procedure (/<slug>/, built for every procedure that is not a section of
+ * another one; procedure.html?p=<slug> until the next build): its photos in a carousel at the
+ * top, then its title, the box with its price, duration and how long it lasts, its text, and the
+ * procedures shown as its sections. Everything comes from the procedures the admin edits
+ * ("Процедури"), the price from the price list when a row is linked to it; pure functions,
+ * rendered in the browser by modules/procedure-page.ts.
  */
 import { CONSULTATION_PAGE } from './consultation.ts';
 import {
+  defaultPhotoAlt,
   escapeHtml,
   paragraphs,
   PRICE_CATEGORIES,
   PRICES_PAGE,
-  PROCEDURE_PAGE,
   PROCEDURES_PAGE,
+  photoFile,
   procedureHref,
+  procedureLinks,
+  procedurePages,
   procedurePhotos,
   procedureRefs,
+  slugify,
   uploadUrl,
+  type PhotoFiles,
+  type PhotoUrls,
   type Procedure,
   type ProcedureBlock,
   type ProcedureRef,
 } from './site-content.ts';
-import { offerPrice } from './seo.ts';
+import { faqJsonLd, offerPrice } from './seo.ts';
 
+/**
+ * The procedure an address names: by its slug or, for the addresses from before the slugs were
+ * permanent, by its name. With its sections when it has a page of its own.
+ */
 export function findProcedure(procedures: Procedure[], slug: string): ProcedureRef | null {
-  return procedureRefs(procedures).find((r) => r.slug === slug) ?? null;
+  const refs = [...procedurePages(procedures), ...procedureRefs(procedures)];
+  return (
+    refs.find((r) => r.slug === slug) ??
+    refs.find((r) => slugify(r.procedure.name) === slug) ??
+    null
+  );
+}
+
+/** Where that procedure is, relative to the site root ("hairstroke/", "mikrobleyding/#retush"). */
+export function procedureTarget(procedures: Procedure[], slug: string): string | null {
+  const ref = findProcedure(procedures, slug);
+  return ref ? (procedureLinks(procedures).get(ref.slug) ?? null) : null;
 }
 
 /** The text of the procedure's page. */
@@ -36,33 +58,45 @@ export function procedureText(ref: ProcedureRef): string {
 export const pageHeading = (ref: ProcedureRef): string =>
   ref.procedure.pageTitle?.trim() || ref.procedure.name;
 
-/** Up to ~155 characters of the text for the meta description, cut at a word. */
+/** "Микроблейдинг на вежди" from the title "Микроблейдинг на вежди в София". */
+const serviceName = (ref: ProcedureRef): string => pageHeading(ref).replace(/\s+в София$/i, '');
+
+/** Up to 155 characters of the text for the meta description, cut at a word. */
 export function metaDescription(ref: ProcedureRef): string {
   const text = procedureText(ref).replace(/\s+/g, ' ').trim();
-  const fallback = `${pageHeading(ref)} при Мария Пеева – Mariya Peeva PMU Studio.`;
-  if (!text) return fallback;
-  if (text.length <= 155) return text;
-  const cut = text.slice(0, 154);
-  return `${cut.slice(0, cut.lastIndexOf(' ') > 80 ? cut.lastIndexOf(' ') : 154)}…`;
+  if (text.length > 155) {
+    const cut = text.slice(0, 154);
+    return `${cut.slice(0, cut.lastIndexOf(' ') > 80 ? cut.lastIndexOf(' ') : 154)}…`;
+  }
+  // a short text says too little in the search results: the facts in front of it
+  const price = ref.procedure.price?.trim();
+  const facts = `${serviceName(ref)} в София при Мария Пеева${price ? ` – цена ${price}` : ''}.`;
+  const full = [facts, text].filter(Boolean).join(' ');
+  return full.length <= 155 ? full : text || `${full.slice(0, 154)}…`;
 }
 
 /**
  * The extra text blocks under the page text: a collapsible one is an open/close item that looks
  * like the FAQ (closed at first), an accented one sits on the plum booking background.
  */
-export function renderProcedureBlocks(blocks: ProcedureBlock[] | undefined): string {
+export function renderProcedureBlocks(
+  blocks: ProcedureBlock[] | undefined,
+  level: 2 | 3 = 2,
+): string {
   if (!blocks?.length) return '';
   const items = blocks.map((b) => {
     const accent = b.accent ? ' procedure-block--accent' : '';
     if (b.collapse && b.title)
       return (
         `<details class="faq-item procedure-block procedure-block--collapse${accent}">` +
-        `<summary>${escapeHtml(b.title)}</summary>` +
+        `<summary><h${level}>${escapeHtml(b.title)}</h${level}></summary>` +
         `<div class="faq-item__answer">${paragraphs(b.text)}</div></details>`
       );
     return (
       `<div class="procedure-block${accent}">` +
-      (b.title ? `<h2 class="procedure-block__title">${escapeHtml(b.title)}</h2>` : '') +
+      (b.title
+        ? `<h${level} class="procedure-block__title">${escapeHtml(b.title)}</h${level}>`
+        : '') +
       `<div class="procedure-block__text">${paragraphs(b.text)}</div></div>`
     );
   });
@@ -113,31 +147,67 @@ export function renderProcedureFacts(item: Procedure, base: string): string {
   return `<div class="procedure__facts"><dl>${facts.join('')}</dl>${bookButton(base)}</div>`;
 }
 
+/** The photos of a procedure without its main one, which is only for its card (client, 17 Dec). */
+const pagePhotos = (item: Procedure): string[] =>
+  (item.photos ?? []).filter((p) => p !== item.cover);
+
+const FACT_SIZES = '(max-width: 639px) 85vw, 360px';
+
+/**
+ * A procedure shown on the page of another one (the touch-up on "Микроблейдинг"): its title, its
+ * facts on one line, text, blocks and photos. Its slug is the anchor the price list links to.
+ */
+export function renderProcedureSection(ref: ProcedureRef, urls: PhotoUrls): string {
+  const item = ref.procedure;
+  const facts = FACTS.flatMap(({ key, label }) => {
+    const value = item[key]?.trim();
+    return value ? [`<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`] : [];
+  });
+  const text = procedureText(ref);
+  const photos = pagePhotos(item);
+  const id = escapeHtml(ref.slug);
+  return (
+    `<section class="procedure__section" id="${id}" aria-labelledby="${id}-title">` +
+    `<h2 class="procedure__section-title" id="${id}-title">${escapeHtml(pageHeading(ref))}</h2>` +
+    (facts.length ? `<dl class="procedure__section-facts">${facts.join('')}</dl>` : '') +
+    (text ? `<div class="procedure__text">${paragraphs(text)}</div>` : '') +
+    renderProcedureBlocks(item.blocks, 3) +
+    (photos.length && (urls.supabaseUrl || urls.files)
+      ? procedurePhotos(item.name, photos, urls, `${id}-photos`, {
+          sizes: FACT_SIZES,
+          alts: item.photoAlts,
+        })
+      : '') +
+    `</section>`
+  );
+}
+
 const categoryLabel = (ref: ProcedureRef): string =>
   PRICE_CATEGORIES.find((c) => c.key === ref.procedure.category)?.label ?? '';
 
 /**
  * Inside of <article data-procedure>: the photos, breadcrumb, title (h1),
- * key facts, text and buttons. `base` is the site's base path (links), `supabaseUrl` the photos' host.
+ * key facts, text, sections and buttons. `base` is the site's base path (links); `supabaseUrl` and
+ * `files` say where the photos are (see PhotoUrls).
  */
 export function renderProcedurePage(
   ref: ProcedureRef,
-  { base, supabaseUrl }: { base: string; supabaseUrl: string | null },
+  { base, supabaseUrl, files }: { base: string; supabaseUrl: string | null; files?: PhotoFiles },
 ): string {
+  const urls: PhotoUrls = { assetBase: base, supabaseUrl, files };
   const item = ref.procedure;
   const heading = escapeHtml(pageHeading(ref));
   const facts = renderProcedureFacts(item, base);
   const cat = categoryLabel(ref);
   const text = procedureText(ref);
-  // the main photo is only for the procedure's card on the procedures page, never here
-  // (client, 17 Dec): the carousel shows only the other photos
-  const slides = (item.photos ?? []).filter((p) => p !== item.cover);
+  const slides = pagePhotos(item);
   const photos =
-    supabaseUrl && slides.length
+    (supabaseUrl || files) && slides.length
       ? `<section class="procedure__gallery" aria-label="${escapeHtml(`Снимки: ${item.name}`)}">` +
-        procedurePhotos(item.name, slides, supabaseUrl, 'procedure-photos', {
+        procedurePhotos(item.name, slides, urls, 'procedure-photos', {
           eagerFirst: true,
-          sizes: '(max-width: 639px) 85vw, 360px',
+          sizes: FACT_SIZES,
+          alts: item.photoAlts,
         }) +
         `</section>`
       : '';
@@ -154,6 +224,7 @@ export function renderProcedurePage(
     facts +
     (text ? `<div class="procedure__text">${paragraphs(text)}</div>` : '') +
     renderProcedureBlocks(item.blocks) +
+    (ref.sections ?? []).map((x) => renderProcedureSection(x, urls)).join('') +
     `<div class="procedure__actions">` +
     // the booking button is in the box above; without a box it is here
     (facts ? '' : bookButton(base)) +
@@ -176,18 +247,23 @@ export function renderProcedureMissing(base: string): string {
 
 // ------------------------------------------------------------------ static page of a procedure
 // Search engines and AI assistants mostly read a page without running JavaScript, so the build
-// also writes every procedure as its own page (procedure/<slug>/index.html) with the procedure's
-// title, description, text and structured data already in the HTML. The browser then renders it
-// again from the admin's latest content, as on procedure.html?p=<slug>.
+// also writes every procedure as its own page (/<slug>/index.html) with the procedure's
+// title, description, text and structured data already in the HTML. The browser renders the
+// body again only when the admin changed it since; the title, H1 and address stay as built.
 
 const SITE_NAME = 'Mariya Peeva PMU Studio';
 
-/** Page title of a procedure ("<title> | Mariya Peeva PMU Studio"). */
-export const procedureTitle = (ref: ProcedureRef): string => `${pageHeading(ref)} | ${SITE_NAME}`;
+/** "<Процедура> в София – цена и резултати | Mariya Peeva PMU Studio" (client's SEO list). */
+export const procedureTitle = (ref: ProcedureRef): string =>
+  `${serviceName(ref)} в София – цена и резултати | ${SITE_NAME}`;
 
 /** The same signature modules/procedure-page.ts gives a rendered procedure (no second render). */
 export const procedureSig = (ref: ProcedureRef): string =>
-  JSON.stringify({ slug: ref.slug, procedure: ref.procedure });
+  JSON.stringify({
+    slug: ref.slug,
+    procedure: ref.procedure,
+    ...(ref.sections ? { sections: ref.sections } : {}),
+  });
 
 const plain = (s: string): string =>
   s
@@ -197,23 +273,28 @@ const plain = (s: string): string =>
 
 /**
  * schema.org data of a procedure's page: the page itself, the procedure as a Service of the
- * studio (only what the page shows: title, text, category, price, photos) and the breadcrumb
- * Начало › Процедури › <category> › <name>.
+ * studio (only what the page shows: title, text, category, prices, photos), the breadcrumb
+ * Начало › Процедури › <category> › <name>, and the questions of its text blocks as an FAQPage.
  */
 export function procedureJsonLd(
   ref: ProcedureRef,
-  { siteUrl, supabaseUrl }: { siteUrl: string; supabaseUrl: string | null },
+  {
+    siteUrl,
+    supabaseUrl,
+    files,
+  }: { siteUrl: string; supabaseUrl: string | null; files?: PhotoFiles },
 ): Record<string, unknown> {
   const root = `${siteUrl.replace(/\/+$/, '')}/`;
   const url = `${root}${procedureHref(ref.slug)}`;
   const item = ref.procedure;
   const cat = categoryLabel(ref);
   const text = plain(procedureText(ref));
-  const photos = supabaseUrl
-    ? [...new Set([item.cover, ...(item.photos ?? [])].filter((p): p is string => !!p))].map((p) =>
-        uploadUrl(supabaseUrl, p, 1600),
-      )
-    : [];
+  const photos = [...new Set([item.cover, ...(item.photos ?? [])])].flatMap((p) => {
+    if (!p) return [];
+    const stem = files?.[p];
+    if (stem) return [`${root}${photoFile(stem, 'webp')}`];
+    return supabaseUrl ? [uploadUrl(supabaseUrl, p, 1600)] : [];
+  });
   const service: Record<string, unknown> = {
     '@type': 'Service',
     '@id': `${url}#service`,
@@ -225,8 +306,29 @@ export function procedureJsonLd(
   if (text) service.description = text;
   if (cat) service.serviceType = cat;
   if (photos.length) service.image = photos;
-  const price = offerPrice(item.price ?? '');
-  if (Object.keys(price).length) service.offers = { '@type': 'Offer', url, ...price };
+  // the procedure's own price, then the ones of its sections (touch-up, other sizes …)
+  const offers = [ref, ...(ref.sections ?? [])].flatMap((r) => {
+    const price = offerPrice(r.procedure.price ?? '');
+    if (!Object.keys(price).length) return [];
+    const own = r === ref;
+    return [
+      {
+        '@type': 'Offer',
+        name: pageHeading(r),
+        url: own ? url : `${url}#${r.slug}`,
+        availability: 'https://schema.org/InStock',
+        ...price,
+      },
+    ];
+  });
+  if (offers.length) service.offers = offers.length === 1 ? offers[0] : offers;
+  const questions = [ref, ...(ref.sections ?? [])].flatMap((r) =>
+    (r.procedure.blocks ?? []).flatMap((b) =>
+      b.title?.trim().endsWith('?') ? [{ question: b.title.trim(), answer: plain(b.text) }] : [],
+    ),
+  );
+  const faq = faqJsonLd(questions, url);
+  if (faq) delete faq['@context'];
   const crumbs = [
     { name: 'Начало', item: root },
     { name: 'Процедури', item: `${root}${PROCEDURES_PAGE}` },
@@ -254,6 +356,7 @@ export function procedureJsonLd(
         '@id': `${url}#breadcrumb`,
         itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, ...c })),
       },
+      ...(faq ? [faq] : []),
     ],
   };
 }
@@ -272,7 +375,7 @@ function setMetaContent(html: string, key: string, value: string): string {
 export function staticProcedureHtml(
   template: string,
   ref: ProcedureRef,
-  opts: { siteUrl: string; base: string; supabaseUrl: string | null },
+  opts: { siteUrl: string; base: string; supabaseUrl: string | null; files?: PhotoFiles },
 ): string {
   const root = `${opts.siteUrl.replace(/\/+$/, '')}/`;
   const url = `${root}${procedureHref(ref.slug)}`;
@@ -289,6 +392,22 @@ export function staticProcedureHtml(
   html = setMetaContent(html, 'og:url', url);
   html = setMetaContent(html, 'twitter:title', title);
   html = setMetaContent(html, 'twitter:description', description);
+  // shared links show the procedure's own photo; without one the studio's picture stays
+  const photo = ref.procedure.photos?.[0] ?? ref.procedure.cover;
+  const stem = photo && opts.files?.[photo];
+  const image = stem
+    ? `${root}${photoFile(stem, 'jpg')}`
+    : photo && opts.supabaseUrl
+      ? uploadUrl(opts.supabaseUrl, photo, 1600)
+      : null;
+  if (image) {
+    const alt = ref.procedure.photoAlts?.[photo!] ?? defaultPhotoAlt(ref.procedure.name, 1);
+    html = setMetaContent(html, 'og:image', image);
+    html = setMetaContent(html, 'og:image:width', '1600');
+    html = setMetaContent(html, 'og:image:height', '2000');
+    html = setMetaContent(html, 'og:image:alt', alt);
+    html = setMetaContent(html, 'twitter:image', image);
+  }
   html = html.replace(
     /(<link\s+rel="canonical"\s+href=")[^"]*(")/,
     (_m, a: string, b: string) => `${a}${escapeHtml(url)}${b}`,
@@ -296,8 +415,8 @@ export function staticProcedureHtml(
   html = html.replace(
     /<div class="container" data-procedure>[\s\S]*?(<\/div>\s*<\/article>)/,
     (_m, end: string) =>
-      `<div class="container" data-procedure data-sig="${escapeHtml(procedureSig(ref))}">` +
-      renderProcedurePage(ref, { base: opts.base, supabaseUrl: opts.supabaseUrl }) +
+      `<div class="container" data-procedure data-slug="${escapeHtml(ref.slug)}" data-sig="${escapeHtml(procedureSig(ref))}">` +
+      renderProcedurePage(ref, opts) +
       end,
   );
   html = html.replace(
@@ -311,32 +430,60 @@ export function staticProcedureHtml(
   );
 }
 
-/**
- * The slug of the procedure the address names: procedure.html?p=<slug> (also the fallback for a
- * procedure added after the last build) or the static procedure/<slug>/.
- */
-export function slugFromLocation(loc: { pathname: string; search: string }): string {
-  const q = new URLSearchParams(loc.search).get('p')?.trim();
-  if (q) return q;
-  const m = /\/procedure\/([^/]+)\/?$/.exec(loc.pathname);
-  if (!m) return '';
-  try {
-    return decodeURIComponent(m[1]!).trim();
-  } catch {
-    return '';
+/** Addresses the procedures had from 21 to 24 Dec 2026 (procedure/<name>/) → slug now. */
+const OLD_ADDRESSES: Record<string, string> = {
+  'mikrobleyding-na-vezhdi': 'mikrobleyding',
+  'hairstroke-vezhdi': 'hairstroke',
+  'retush-na-vezhdi-do-8-sedmitsi-sled-protsedura': 'retush',
+  'godishna-poddrazhka': 'poddrazhka',
+  'godishna-poddrazhka-na-vezhdi-za-novi-klienti': 'poddrazhka-novi-klienti',
+  'laminirane-i-boyadisvane-na-migli': 'laminirane-na-migli',
+  'keratinova-terapiya-za-migli': 'lash-filler',
+  'keratinova-terapiya-i-boyadisvane-na-migli': 'lash-filler-boyadisvane',
+  'izsvetlyavane-na-vezhdi-ustni-kontur-na-ustni': 'premahvane-na-permanenten-grim',
+  'tatuirovka-do-10-sm': 'tatuirovka-do-10-sm',
+  'tatuirovka-ot-10-do-20-sm': 'tatuirovka-10-20-sm',
+  'sos-premahvane-na-mikrobleyding-i-tatuirovka-do-24-chasa-sled-protsedurata': 'sos-premahvane',
+};
+
+/** Every old address part with where it leads now, for the redirect pages of the build. */
+export function oldAddresses(procedures: Procedure[]): Map<string, string> {
+  const links = procedureLinks(procedures);
+  const out = new Map<string, string>();
+  for (const [old, slug] of Object.entries(OLD_ADDRESSES))
+    if (links.has(slug)) out.set(old, links.get(slug)!);
+  for (const r of procedureRefs(procedures)) {
+    const old = slugify(r.procedure.name);
+    if (!out.has(old)) out.set(old, links.get(r.slug)!);
   }
+  return out;
 }
 
 /**
- * On the "not found" page: a procedure the admin added after the last build has no static page
- * yet (the next build, minutes later, adds it), so its address leads to procedure.html?p=<slug>,
- * which shows it from the admin's latest content. Returns where to go, or null.
+ * The page at an old address. GitHub Pages cannot answer with a 301; search engines treat an
+ * immediate refresh with a canonical address as a permanent move, and it needs no script.
  */
-export function missingProcedureRedirect(
-  loc: { pathname: string; search: string },
-  base: string,
-): string | null {
-  if (!/\/procedure\/[^/]+\/?$/.test(loc.pathname)) return null;
-  const slug = slugFromLocation({ pathname: loc.pathname, search: '' });
-  return /^[a-z0-9-]{1,90}$/.test(slug) ? `${base}${PROCEDURE_PAGE}?p=${slug}` : null;
+export function redirectHtml(
+  target: string,
+  { siteUrl, base }: { siteUrl: string; base: string },
+): string {
+  const to = escapeHtml(`${base}${target}`);
+  const canonical = `${siteUrl.replace(/\/+$/, '')}/${target.replace(/#.*$/, '')}`;
+  return (
+    `<!doctype html>\n<html lang="bg">\n  <head>\n    <meta charset="utf-8" />\n` +
+    `    <title>Страницата е преместена | ${SITE_NAME}</title>\n` +
+    `    <link rel="canonical" href="${escapeHtml(canonical)}" />\n` +
+    `    <meta http-equiv="refresh" content="0; url=${to}" />\n` +
+    `    <meta name="viewport" content="width=device-width, initial-scale=1" />\n  </head>\n` +
+    `  <body>\n    <p>Страницата е преместена: <a href="${to}">отвори новия адрес</a>.</p>\n  </body>\n</html>\n`
+  );
+}
+
+/**
+ * The slug the address names: procedure.html?p=<slug>, a page /<slug>/, or an old
+ * procedure/<slug>/. Empty when it names none.
+ */
+export function slugFromLocation(loc: { pathname: string; search: string }): string {
+  const q = new URLSearchParams(loc.search).get('p')?.trim();
+  return q || (/\/([a-z0-9-]{1,90})\/?$/.exec(loc.pathname)?.[1] ?? '');
 }

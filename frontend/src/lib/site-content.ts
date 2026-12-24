@@ -38,6 +38,11 @@ export interface PriceItem {
   description?: string;
   /** Show the name in bold on the price page ("Удебели" in the admin). */
   bold?: boolean;
+  /**
+   * Slug of the procedure the row is the price of: its name links to that procedure's page and
+   * the page shows this price. Missing = no link.
+   */
+  procedure?: string;
 }
 /**
  * A procedure: a card on the procedures page (services.html) and its own page (procedure.html).
@@ -45,8 +50,18 @@ export interface PriceItem {
  * row may have no procedure.
  */
 export interface Procedure {
-  /** Shown on its card; its address comes from it. */
+  /** Shown on its card. */
   name: string;
+  /**
+   * Its permanent address (/<slug>/, or the anchor of its section). Given once, from the first
+   * name, and kept when the name changes. Missing only until the first save.
+   */
+  slug?: string;
+  /**
+   * Slugs of the procedures on whose pages it is shown as a section (e.g. the touch-up on
+   * "Микроблейдинг" and "Hairstroke"); then it has no page of its own.
+   */
+  sectionOf?: string[];
   /** The tab of the procedures page it is shown under. */
   category: PriceCategory;
   /** Show the name in bold on its card ("Удебели" in the admin). */
@@ -64,6 +79,8 @@ export interface Procedure {
   cover?: string;
   /** Upload paths of its photos, shown in a carousel on its page. */
   photos?: string[];
+  /** Descriptions (alt) by upload path; a photo without one gets defaultPhotoAlt(). */
+  photoAlts?: Record<string, string>;
   /** Extra text blocks of its page, under its text ("+" in the admin). */
   blocks?: ProcedureBlock[];
 }
@@ -257,6 +274,8 @@ export const LIMITS = {
   price: 30,
   itemDescription: 600,
   procedures: 60,
+  slug: 80,
+  sectionOf: 5,
   itemPhotos: 12,
   itemDetails: 4000,
   itemFact: 60,
@@ -375,10 +394,66 @@ export const DEFAULT_CONTENT: SiteContent = {
   ],
 };
 
-// Before 14 Dec every price row was also a procedure; the built-in procedures are the same.
+/**
+ * The built-in procedures, one per price row, with the permanent addresses the live ones have
+ * (supabase/migrations/20261224230000_procedure_slugs.sql uses the same).
+ */
+const DEFAULT_PAGES: Record<string, Pick<Procedure, 'slug' | 'pageTitle' | 'sectionOf'>> = {
+  'PhiBrows микроблейдинг': { slug: 'mikrobleyding', pageTitle: 'Микроблейдинг на вежди в София' },
+  'Микропигментация косъм по косъм': {
+    slug: 'hairstroke',
+    pageTitle: 'Hairstroke вежди в София',
+  },
+  'Микроблейдинг + шейдинг': { slug: 'mikrobleyding-sheyding' },
+  'Ретуш (до 8 седмици след процедура)': {
+    slug: 'retush',
+    sectionOf: ['mikrobleyding', 'hairstroke'],
+  },
+  'Годишна поддръжка': { slug: 'poddrazhka', sectionOf: ['mikrobleyding', 'hairstroke'] },
+  'Годишна поддръжка за нови клиенти': {
+    slug: 'poddrazhka-novi-klienti',
+    sectionOf: ['mikrobleyding', 'hairstroke'],
+  },
+  'Оформяне на вежди': {
+    slug: 'oformyane-na-vezhdi',
+    sectionOf: ['mikrobleyding', 'hairstroke'],
+  },
+  'Ламиниране + боядисване': {
+    slug: 'laminirane-na-migli',
+    pageTitle: 'Ламиниране и боядисване на мигли в София',
+  },
+  'Кератинова терапия Lash Filler': {
+    slug: 'lash-filler',
+    sectionOf: ['laminirane-na-migli'],
+  },
+  'Lash Filler + боядисване': {
+    slug: 'lash-filler-boyadisvane',
+    sectionOf: ['laminirane-na-migli'],
+  },
+  'Вежди, устни, очна линия': {
+    slug: 'premahvane-na-permanenten-grim',
+    pageTitle: 'Безлазерно премахване на перманентен грим в София',
+  },
+  'Татуировка до 10 см': {
+    slug: 'tatuirovka-do-10-sm',
+    sectionOf: ['premahvane-na-permanenten-grim'],
+  },
+  'Татуировка от 10 до 20 см': {
+    slug: 'tatuirovka-10-20-sm',
+    sectionOf: ['premahvane-na-permanenten-grim'],
+  },
+  'SOS премахване на микроблейдинг до 24 часа след процедурата': {
+    slug: 'sos-premahvane',
+    sectionOf: ['premahvane-na-permanenten-grim'],
+  },
+};
 DEFAULT_CONTENT.procedures = DEFAULT_CONTENT.prices.flatMap((g) =>
-  g.items.map((i) => ({ name: i.name, category: g.category })),
+  g.items.map((i) => ({ name: i.name, category: g.category, ...DEFAULT_PAGES[i.name] })),
 );
+for (const g of DEFAULT_CONTENT.prices)
+  for (const i of g.items)
+    // the client wants no link on "Оформяне на вежди"
+    if (i.name !== 'Оформяне на вежди') i.procedure = DEFAULT_PAGES[i.name]!.slug;
 
 // ------------------------------------------------------------------------------ parsing
 
@@ -443,6 +518,7 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
           price,
           ...(description ? { description } : {}),
           ...(it.bold === true ? { bold: true } : {}),
+          ...(isSlug(it.procedure) ? { procedure: it.procedure } : {}),
         },
       ];
     });
@@ -515,6 +591,10 @@ export function parseSiteContent(raw: unknown): SiteContent | null {
   };
 }
 
+/** A permanent address part: small Latin letters, digits and single dashes. */
+export const isSlug = (v: unknown): v is string =>
+  typeof v === 'string' && v.length <= LIMITS.slug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v);
+
 /** One procedure of site_content(), or none when it is malformed. */
 function parseProcedure(raw: unknown, category: unknown): Procedure[] {
   const it = rec(raw);
@@ -531,6 +611,13 @@ function parseProcedure(raw: unknown, category: unknown): Procedure[] {
       list(it.photos).filter((x): x is string => typeof x === 'string' && UPLOAD_PATH.test(x)),
     ),
   ].slice(0, LIMITS.itemPhotos);
+  const sectionOf = [...new Set(list(it.sectionOf).filter(isSlug))].slice(0, LIMITS.sectionOf);
+  const photoAlts = Object.fromEntries(
+    Object.entries(rec(it.photoAlts)).flatMap(([path, v]) => {
+      const alt = str(v, LIMITS.photoAlt)?.trim();
+      return alt && (photos.includes(path) || path === cover) ? [[path, alt]] : [];
+    }),
+  );
   const blocks = list(it.blocks)
     .flatMap((b): ProcedureBlock[] => {
       const o = rec(b);
@@ -552,6 +639,8 @@ function parseProcedure(raw: unknown, category: unknown): Procedure[] {
     {
       name,
       category,
+      ...(isSlug(it.slug) ? { slug: it.slug } : {}),
+      ...(sectionOf.length ? { sectionOf } : {}),
       ...(it.bold === true ? { bold: true } : {}),
       ...(pageTitle ? { pageTitle } : {}),
       ...(price ? { price } : {}),
@@ -560,6 +649,7 @@ function parseProcedure(raw: unknown, category: unknown): Procedure[] {
       ...(details ? { details } : {}),
       ...(cover ? { cover } : {}),
       ...(photos.length ? { photos } : {}),
+      ...(Object.keys(photoAlts).length ? { photoAlts } : {}),
       ...(blocks.length ? { blocks } : {}),
     },
   ];
@@ -602,9 +692,17 @@ export function paragraphs(text: string, className = ''): string {
 export interface PhotoUrls {
   /** Prefix for files in frontend/public: '/' at build time (Vite adds the base), BASE_URL at runtime. */
   assetBase: string;
+  /** Prefix for <a href> to those files (Vite adds no base there); assetBase when missing. */
+  linkBase?: string;
   /** Supabase project URL, for uploads. */
   supabaseUrl: string | null;
+  /**
+   * Uploads the build copied into images/results/ (path → file name without size and extension,
+   * see build/photo-files.ts). An upload that is not in it is shown from Supabase Storage.
+   */
+  files?: PhotoFiles;
 }
+export type PhotoFiles = Record<string, string>;
 
 /** Public URL of one size of an uploaded photo. */
 export function uploadUrl(supabaseUrl: string, path: string, size: 800 | 1600): string {
@@ -613,10 +711,43 @@ export function uploadUrl(supabaseUrl: string, path: string, size: 800 | 1600): 
 
 const SIZES = '(max-width: 639px) 85vw, (max-width: 1023px) 45vw, 400px';
 
+/** The copy of an upload in images/results/ (1600 px wide unless a size is given). */
+export const photoFile = (stem: string, ext: string, size?: 400 | 800): string =>
+  `images/results/${stem}${size ? `-${size}` : ''}.${ext}`;
+
+/**
+ * One uploaded photo: the build's own AVIF/WebP copies with a descriptive file name when there
+ * are any, otherwise the JPEGs in Supabase Storage. `attrs` go on the <img>; `alt` and `sizes`
+ * are escaped here.
+ */
+function uploadPicture(
+  path: string,
+  urls: PhotoUrls,
+  { alt, sizes, attrs }: { alt: string; sizes: string; attrs: string },
+): { href: string; picture: string } | null {
+  const rest = `width="800" height="1000" ${attrs} decoding="async" alt="${escapeHtml(alt)}" />`;
+  const sz = escapeHtml(sizes);
+  const stem = urls.files?.[path];
+  if (stem) {
+    const f = (ext: string, size?: 400 | 800) =>
+      escapeHtml(urls.assetBase + photoFile(stem, ext, size));
+    const source = (ext: string) =>
+      `<source type="image/${ext}" srcset="${f(ext, 400)} 400w, ${f(ext, 800)} 800w, ${f(ext)} 1600w" sizes="${sz}" />`;
+    return {
+      href: (urls.linkBase ?? urls.assetBase) + photoFile(stem, 'webp'),
+      picture: `<picture>${source('avif')}${source('webp')}<img src="${f('jpg', 800)}" ${rest}</picture>`,
+    };
+  }
+  if (!urls.supabaseUrl) return null;
+  const s800 = escapeHtml(uploadUrl(urls.supabaseUrl, path, 800));
+  const s1600 = uploadUrl(urls.supabaseUrl, path, 1600);
+  return {
+    href: s1600,
+    picture: `<img src="${s800}" srcset="${s800} 800w, ${escapeHtml(s1600)} 1600w" sizes="${sz}" ${rest}`,
+  };
+}
+
 function photoPicture(photo: SitePhoto, urls: PhotoUrls): { href: string; picture: string } | null {
-  const alt = escapeHtml(photo.alt);
-  const img = (src: string, srcset = '') =>
-    `<img src="${src}"${srcset ? ` srcset="${srcset}" sizes="${SIZES}"` : ''} width="800" height="1000" loading="lazy" decoding="async" alt="${alt}" />`;
   const builtin = BUILTIN_PATH.exec(photo.path);
   if (builtin) {
     const f = `${urls.assetBase}images/results/${builtin[1]}`;
@@ -626,17 +757,16 @@ function photoPicture(photo: SitePhoto, urls: PhotoUrls): { href: string; pictur
         `<picture>` +
         `<source type="image/avif" srcset="${f}-400.avif 400w, ${f}-800.avif 800w" sizes="${SIZES}" />` +
         `<source type="image/webp" srcset="${f}-400.webp 400w, ${f}-800.webp 800w" sizes="${SIZES}" />` +
-        img(`${f}-800.jpg`) +
+        `<img src="${f}-800.jpg" width="800" height="1000" loading="lazy" decoding="async" alt="${escapeHtml(photo.alt)}" />` +
         `</picture>`,
     };
   }
-  if (UPLOAD_PATH.test(photo.path) && urls.supabaseUrl) {
-    const s800 = uploadUrl(urls.supabaseUrl, photo.path, 800);
-    const s1600 = uploadUrl(urls.supabaseUrl, photo.path, 1600);
-    return { href: s1600, picture: img(s800, `${s800} 800w, ${s1600} 1600w`) };
-  }
-  return null;
+  if (!UPLOAD_PATH.test(photo.path)) return null;
+  return uploadPicture(photo.path, urls, { alt: photo.alt, sizes: SIZES, attrs: 'loading="lazy"' });
 }
+
+/** Alt of a photo the admin wrote no description for: "<процедура> преди и след – <N>". */
+export const defaultPhotoAlt = (name: string, n: number): string => `${name} преди и след – ${n}`;
 
 /** The <li> slides of the before/after carousel. */
 export function renderPhotos(photos: SitePhoto[], urls: PhotoUrls): string {
@@ -670,7 +800,21 @@ function descriptionHtml(text = ''): string {
 }
 
 /** The inside of a price table: caption, header and one <tbody> per group (without its title). */
-export function renderPrices(groups: PriceGroup[], caption = 'Цени на процедурите'): string {
+export function renderPrices(
+  groups: PriceGroup[],
+  caption = 'Цени на процедурите',
+  links: ReadonlyMap<string, string> = new Map(),
+): string {
+  /** Only the name is a link (client's SEO list, 24 Dec); the arrow is decoration. */
+  const nameHtml = (i: PriceItem) => {
+    const name = escapeHtml(i.name);
+    const href = i.procedure && links.get(i.procedure);
+    const text = i.bold ? `<span class="pricelist__name is-bold">${name}</span>` : name;
+    return href
+      ? `<a class="pricelist__link" href="${escapeHtml(href)}"><span class="pricelist__link-text">${text}</span>` +
+          `<span class="pricelist__arrow" aria-hidden="true">\u00a0→</span></a>`
+      : text;
+  };
   const head =
     `<caption class="visually-hidden">${escapeHtml(caption)} в евро, с включено ДДС</caption>` +
     `<thead class="visually-hidden"><tr><th scope="col">Процедура</th><th scope="col">Цена</th></tr></thead>`;
@@ -684,9 +828,7 @@ export function renderPrices(groups: PriceGroup[], caption = 'Цени на пр
             const desc = descriptionHtml(i.description);
             return (
               `<tr><th scope="row">` +
-              (i.bold
-                ? `<span class="pricelist__name is-bold">${escapeHtml(i.name)}</span>`
-                : escapeHtml(i.name)) +
+              nameHtml(i) +
               (desc ? `<div class="pricelist__desc">${desc}</div>` : '') +
               `</th>` +
               `<td class="pricelist__price">${escapeHtml(i.price)}</td></tr>`
@@ -703,8 +845,9 @@ export function renderPrices(groups: PriceGroup[], caption = 'Цени на пр
 export const PROCEDURES_PAGE = 'services.html';
 export const PRICES_PAGE = 'prices.html';
 /**
- * The page that renders any procedure in the browser: procedure.html?p=<slug>. Every procedure
- * also gets its own built page, procedure/<slug>/ (procedureHref), which is what links point to.
+ * Only for a procedure the admin added after the last build: procedure.html?p=<slug> renders it
+ * in the browser. Every procedure gets its own built page, /<slug>/ (procedureHref), or a section
+ * on another one's page, and that is what links point to; ?p= of those goes on to it.
  */
 export const PROCEDURE_PAGE = 'procedure.html';
 
@@ -758,30 +901,89 @@ export function slugify(name: string): string {
   );
 }
 
+/** First path parts the site itself uses; no procedure may take them. */
+const RESERVED_SLUGS = ['api', 'assets', 'fonts', 'images', 'procedure', 'video'];
+
 export interface ProcedureRef {
   slug: string;
   procedure: Procedure;
+  /** Procedures shown as sections of this one's page (see procedurePages). */
+  sections?: ProcedureRef[];
 }
 
 /**
- * Every procedure with the address of its own page, in the admin's order. The address comes
- * from the name; a second procedure with the same name gets "-2", and so on.
+ * Every procedure with its address, in the admin's order: the slug saved with it, or (not saved
+ * yet) one from its name. The saved ones are never changed; a new one that is taken gets "-2".
  */
 export function procedureRefs(procedures: Procedure[]): ProcedureRef[] {
-  const seen = new Map<string, number>();
-  return procedures.map((procedure) => {
-    const base = slugify(procedure.name);
-    const n = (seen.get(base) ?? 0) + 1;
-    seen.set(base, n);
-    return { slug: n === 1 ? base : `${base}-${n}`, procedure };
+  const used = new Set(RESERVED_SLUGS);
+  const own = procedures.map((p) => {
+    if (!p.slug || used.has(p.slug)) return null;
+    used.add(p.slug);
+    return p.slug;
+  });
+  return procedures.map((procedure, i) => {
+    let slug = own[i];
+    if (!slug) {
+      const base = slugify(procedure.name);
+      slug = base;
+      for (let n = 2; used.has(slug); n++) slug = `${base}-${n}`;
+      used.add(slug);
+    }
+    return { slug, procedure };
   });
 }
 
+/** Address of a procedure's own page, relative to the site root: a real page written at build time. */
+export const procedureHref = (slug: string): string => `${encodeURIComponent(slug)}/`;
+
 /**
- * Address of a procedure's own page, relative to the site root: procedure/<slug>/ – a real page
- * written at build time, so search engines and AI assistants read it without JavaScript.
+ * The procedures that have a page of their own, each with the ones shown as its sections. A
+ * section whose page does not exist (removed, or itself a section) gets its own page, so no
+ * procedure is ever lost.
  */
-export const procedureHref = (slug: string): string => `procedure/${encodeURIComponent(slug)}/`;
+export function procedurePages(procedures: Procedure[]): ProcedureRef[] {
+  const refs = procedureRefs(procedures);
+  const main = new Set(refs.filter((r) => !r.procedure.sectionOf?.length).map((r) => r.slug));
+  const parents = (r: ProcedureRef) => (r.procedure.sectionOf ?? []).filter((s) => main.has(s));
+  return refs
+    .filter((r) => !parents(r).length)
+    .map((page) => {
+      const sections = refs.filter((r) => parents(r).includes(page.slug));
+      return sections.length ? { ...page, sections } : page;
+    });
+}
+
+/** Where each procedure is, by slug: "hairstroke/", or "mikrobleyding/#retush" for a section. */
+export function procedureLinks(procedures: Procedure[]): Map<string, string> {
+  const links = new Map<string, string>();
+  const pages = procedurePages(procedures);
+  for (const p of pages) links.set(p.slug, procedureHref(p.slug));
+  for (const r of procedureRefs(procedures)) {
+    if (links.has(r.slug)) continue;
+    // the first page the admin chose for it
+    const page = r.procedure.sectionOf!.find((s) => links.has(s) && !links.get(s)!.includes('#'))!;
+    links.set(r.slug, `${procedureHref(page)}#${r.slug}`);
+  }
+  return links;
+}
+
+/** The price-list prices of a procedure, joined; empty when no row is linked to it. */
+export function listPrice(prices: PriceGroup[], slug: string): string {
+  const own = prices.flatMap((g) => g.items.filter((i) => i.procedure === slug));
+  return [...new Set(own.map((i) => i.price.trim()))].join(' / ');
+}
+
+/**
+ * The procedures with the prices visitors see: from the price list when a row is linked to the
+ * procedure (so a change there shows on its page too), else the one typed for the procedure.
+ */
+export function pricedProcedures(c: Pick<SiteContent, 'procedures' | 'prices'>): Procedure[] {
+  return procedureRefs(c.procedures).map(({ slug, procedure }) => {
+    const price = listPrice(c.prices, slug);
+    return price ? { ...procedure, price } : procedure;
+  });
+}
 
 /**
  * One tab panel per category (Вежди / Мигли / Премахване на стар пигмент) with the price
@@ -816,24 +1018,27 @@ const ARROW_NEXT =
 export function procedurePhotos(
   name: string,
   paths: string[],
-  supabaseUrl: string,
+  urls: PhotoUrls,
   id: string,
-  { eagerFirst = false, sizes = '(max-width: 639px) 75vw, 300px' } = {},
+  {
+    eagerFirst = false,
+    sizes = '(max-width: 639px) 75vw, 300px',
+    alts = {},
+  }: { eagerFirst?: boolean; sizes?: string; alts?: Record<string, string> } = {},
 ): string {
   const total = paths.length;
   const slides = paths
     .map((path, i) => {
-      // with eagerFirst the first slide is at the top of the page: loaded at once
-      const eager = eagerFirst && i === 0;
-      const alt = escapeHtml(`${name} – снимка ${i + 1}`);
-      const load = eager ? 'fetchpriority="high"' : 'loading="lazy"';
-      const s800 = uploadUrl(supabaseUrl, path, 800);
-      const s1600 = uploadUrl(supabaseUrl, path, 1600);
+      const pic = uploadPicture(path, urls, {
+        alt: alts[path] ?? defaultPhotoAlt(name, i + 1),
+        sizes,
+        // with eagerFirst the first slide is at the top of the page: loaded at once
+        attrs: eagerFirst && i === 0 ? 'fetchpriority="high"' : 'loading="lazy"',
+      });
+      if (!pic) return '';
       return (
         `<li class="ba-photo" aria-label="${i + 1} от ${total}">` +
-        `<a class="ba-photo__link" href="${escapeHtml(s1600)}">` +
-        `<img src="${escapeHtml(s800)}" srcset="${escapeHtml(s800)} 800w, ${escapeHtml(s1600)} 1600w" ` +
-        `sizes="${escapeHtml(sizes)}" width="800" height="1000" ${load} decoding="async" alt="${alt}" />` +
+        `<a class="ba-photo__link" href="${escapeHtml(pic.href)}">${pic.picture}` +
         `<span class="visually-hidden">(отвори снимката в цял размер)</span></a></li>`
       );
     })
@@ -845,12 +1050,15 @@ export function procedurePhotos(
   );
 }
 
-/** Price page (prices.html): the procedures of each category with their prices and texts. */
-export function renderPriceTabs(groups: PriceGroup[]): string {
+/**
+ * Price page (prices.html): the procedures of each category with their prices and texts; `links`
+ * (procedureLinks) turns the names of the linked rows into links to the procedures' pages.
+ */
+export function renderPriceTabs(groups: PriceGroup[], links?: ReadonlyMap<string, string>): string {
   return categoryPanels(
     groups,
     (own, label) =>
-      `<table class="pricelist__table procedures__table">${renderPrices(own, `${label}: цени`)}</table>`,
+      `<table class="pricelist__table procedures__table">${renderPrices(own, `${label}: цени`, links)}</table>`,
   );
 }
 
@@ -864,16 +1072,15 @@ function procedureCardPhoto(item: Procedure, urls?: PhotoUrls): string {
   // the main photo (shown only here, not on the procedure's own page); without one, the first
   // photo of the procedure's carousel
   const first = item.cover ?? item.photos?.[0];
-  if (urls?.supabaseUrl && first) {
-    const s800 = uploadUrl(urls.supabaseUrl, first, 800);
-    const s1600 = uploadUrl(urls.supabaseUrl, first, 1600);
-    return (
-      `<span class="procedure-card__photo">` +
-      `<img class="procedure-card__img" src="${escapeHtml(s800)}" srcset="${escapeHtml(s800)} 800w, ${escapeHtml(s1600)} 1600w" ` +
-      `sizes="(max-width: 639px) 50vw, 320px" width="800" height="1000" loading="lazy" decoding="async" alt="" />` +
-      `</span>`
-    );
-  }
+  const pic =
+    urls && first
+      ? uploadPicture(first, urls, {
+          alt: item.photoAlts?.[first] ?? `${item.name} преди и след`,
+          sizes: '(max-width: 639px) 50vw, 320px',
+          attrs: 'class="procedure-card__img" loading="lazy"',
+        })
+      : null;
+  if (pic) return `<span class="procedure-card__photo">${pic.picture}</span>`;
   const letter = [...item.name.trim()][0] ?? '';
   // the letter comes from CSS (data-letter), so it is not part of the procedure's name
   return `<span class="procedure-card__photo procedure-card__photo--empty" data-letter="${escapeHtml(letter.toUpperCase())}"></span>`;
@@ -886,6 +1093,7 @@ function procedureCardPhoto(item: Procedure, urls?: PhotoUrls): string {
  * so the page is not read twice.
  */
 export function renderProcedureTabs(procedures: Procedure[], urls?: PhotoUrls): string {
+  const links = procedureLinks(procedures);
   const slugs = new Map(procedureRefs(procedures).map((r) => [r.procedure, r.slug]));
   // relative, like the procedure links: services.html sits next to the home page
   const booking = './#booking';
@@ -896,7 +1104,7 @@ export function renderProcedureTabs(procedures: Procedure[], urls?: PhotoUrls): 
       `<ul class="procedure-cards">` +
       own
         .map((i) => {
-          const href = escapeHtml(procedureHref(slugs.get(i) ?? slugify(i.name)));
+          const href = escapeHtml(links.get(slugs.get(i)!)!);
           const name = escapeHtml(i.name);
           return (
             `<li class="procedure-card">` +
@@ -999,7 +1207,7 @@ export function renderRegion(region: ContentRegion, c: SiteContent, urls: PhotoU
     case 'photos':
       return renderPhotos(c.photos, urls);
     case 'prices':
-      return renderPriceTabs(c.prices);
+      return renderPriceTabs(c.prices, procedureLinks(c.procedures));
     case 'procedures':
       return renderProcedureTabs(c.procedures, urls);
     case 'about':
@@ -1035,7 +1243,9 @@ export function regionSignature(region: ContentRegion, c: SiteContent): string {
       ? c.photos.map(({ path, alt }) => ({ path, alt }))
       : region === 'hero'
         ? { ...c.hero, layout: c.heroLayout }
-        : (c[region] as unknown);
+        : region === 'prices'
+          ? { prices: c.prices, links: [...procedureLinks(c.procedures)] }
+          : (c[region] as unknown);
   const s = JSON.stringify(data);
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
@@ -1075,8 +1285,14 @@ export function fillContentMarkers(html: string, c: SiteContent, urls: PhotoUrls
         `data-content-section="${region}" hidden`,
       );
   }
+  if (urls.files && Object.keys(urls.files).length)
+    out = out.replace(
+      '</body>',
+      () =>
+        `<script type="application/json" id="photo-files">${scriptJson(urls.files)}</script>\n  </body>`,
+    );
   // The procedures as JSON for the page of a procedure (procedure.html), so it shows at once.
-  out = out.replace('<!-- content:procedure-data -->', () => scriptJson(c.procedures));
+  out = out.replace('<!-- content:procedure-data -->', () => scriptJson(pricedProcedures(c)));
   out = out.replace(
     '<!-- content:photo-count -->',
     `1 / ${Math.max(1, shownPhotoCount(c.photos, urls))}`,

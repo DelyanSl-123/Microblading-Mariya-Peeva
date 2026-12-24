@@ -105,11 +105,12 @@ describe('studio address and map', () => {
       street: 'ул. „Тодор Колев“ 5',
       district: 'кв. Витоша',
       city: 'София',
+      geo: null, // not known yet
     });
     expect(studioAddress()).toBe('ул. „Тодор Колев“ 5, кв. Витоша, гр. София');
   });
   it('skips empty parts of the address', () => {
-    const studio = { name: '', street: ' ул. А 1 ', district: '', city: 'София' };
+    const studio = { name: '', street: ' ул. А 1 ', district: '', city: 'София', geo: null };
     expect(studioAddress({ ...base, studio })).toBe('ул. А 1, гр. София');
   });
   it('builds Google Maps links with the encoded address', () => {
@@ -121,12 +122,38 @@ describe('studio address and map', () => {
     expect(embed).toBe(`https://www.google.com/maps?q=${q}&z=16&hl=bg&output=embed`);
   });
   it('cannot break out of an attribute through the address', () => {
-    const studio = { name: '"><script>', street: 'ул. "Б" 2', district: '', city: 'София' };
+    const studio = {
+      name: '"><script>',
+      street: 'ул. "Б" 2',
+      district: '',
+      city: 'София',
+      geo: null,
+    };
     const out = fillContactMarkers(
       '<a title="__CONTACT_STUDIO__" href="__CONTACT_MAP_URL__">__CONTACT_ADDRESS__</a>',
       { ...base, studio },
     );
     expect(out).not.toMatch(/<script>|"><|"Б"/);
     expect(out).toContain('&amp;query=');
+  });
+  it('structured data: only the profiles and the coordinates that are known', () => {
+    const html = '{ "geo": "__CONTACT_GEO__",\n "sameAs": ["__CONTACT_SAME_AS__"] }';
+    const read = (c: typeof base) =>
+      JSON.parse(fillContactMarkers(html, c)) as { geo?: unknown; sameAs: string[] };
+    const ig = contactLinks(base).instagramProfile;
+    expect(read({ ...base, facebook: '', tiktok: '', googleProfile: '' })).toEqual({
+      sameAs: [ig],
+    });
+    const full = {
+      ...base,
+      facebook: 'https://www.facebook.com/x?a=1&b=2',
+      tiktok: '',
+      googleProfile: 'https://www.google.com/maps/place/x',
+      studio: { ...base.studio, geo: { latitude: 42.5, longitude: 23.25 } },
+    };
+    expect(read(full)).toEqual({
+      geo: { '@type': 'GeoCoordinates', latitude: 42.5, longitude: 23.25 },
+      sameAs: [ig, full.facebook, full.googleProfile],
+    });
   });
 });

@@ -87,7 +87,7 @@ const PRIORITY: Record<string, string> = {
 
 /**
  * sitemap.xml listing only the indexable pages, then `extra` ones such as the page of each
- * procedure ('/procedure/<slug>/').
+ * main procedure ('/<slug>/').
  */
 export function sitemapXml(
   siteUrl: string,
@@ -101,7 +101,7 @@ export function sitemapXml(
     .map(
       (p) =>
         `  <url>\n    <loc>${xml(`${base}${p}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n` +
-        `    <priority>${PRIORITY[p] ?? (p.startsWith('/procedure/') ? '0.6' : '0.3')}</priority>\n  </url>`,
+        `    <priority>${PRIORITY[p] ?? (extra.includes(p) ? '0.8' : '0.3')}</priority>\n  </url>`,
     )
     .join('\n');
   return (

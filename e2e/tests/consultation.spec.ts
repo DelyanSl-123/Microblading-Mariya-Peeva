@@ -31,10 +31,10 @@ test.describe('free consultation form', () => {
   });
 
   test('every procedure ends with a button that opens the form with its name', async ({ page }) => {
-    await page.goto('/procedure/phibrows-mikrobleyding/');
+    await page.goto('/mikrobleyding/');
     const name = await page.getByRole('heading', { level: 1 }).innerText();
     await page.locator('main').getByRole('link', { name: 'Безплатна консултация' }).click();
-    await expect(page).toHaveURL(/consultation\.html\?p=phibrows-mikrobleyding$/);
+    await expect(page).toHaveURL(/consultation\.html\?p=mikrobleyding$/);
     await expect(page.locator('[data-consultation-procedure]')).toHaveText(`Процедура: ${name}`);
   });
 
@@ -42,7 +42,7 @@ test.describe('free consultation form', () => {
     const calls = await mockSupabase(page, {
       handler: ({ path }) => (isSend(path) ? { status: 204 } : undefined),
     });
-    await page.goto(`${PATH}?p=phibrows-mikrobleyding`);
+    await page.goto(`${PATH}?p=mikrobleyding`);
     await page.getByLabel(/Снимка/).setInputFiles(PHOTO);
     await expect(page.locator('[data-photo-preview]')).toBeVisible();
     await expect(page.getByText('Смени снимката')).toBeVisible();

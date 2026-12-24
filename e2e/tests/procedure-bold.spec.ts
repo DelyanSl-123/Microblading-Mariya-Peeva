@@ -54,9 +54,19 @@ test.describe('Bold procedure names', () => {
         name: string;
         bold?: boolean;
       }[];
-    expect(saved()[0]).toEqual({ name: 'PhiBrows микроблейдинг', category: 'brows', bold: true });
+    expect(saved()[0]).toEqual({
+      name: 'PhiBrows микроблейдинг',
+      category: 'brows',
+      slug: 'mikrobleyding',
+      bold: true,
+    });
     // the others are left without the flag (not bold), and the price list is not saved
-    expect(saved()[1]).toEqual({ name: 'Ретуш', category: 'brows' });
+    expect(saved()[1]).toEqual({
+      name: 'Ретуш',
+      category: 'brows',
+      slug: 'retush',
+      sectionOf: ['mikrobleyding'],
+    });
     expect(rpc(calls, 'admin_save_prices')).toHaveLength(0);
 
     // unchecking takes the flag away again
@@ -65,7 +75,11 @@ test.describe('Bold procedure names', () => {
     await form.getByRole('button', { name: 'Запази процедурите' }).click();
     await expect
       .poll(() => saved()[0])
-      .toEqual({ name: 'PhiBrows микроблейдинг', category: 'brows' });
+      .toEqual({
+        name: 'PhiBrows микроблейдинг',
+        category: 'brows',
+        slug: 'mikrobleyding',
+      });
   });
 
   test('admin "Ценоразпис": "Удебели името" is saved with the price list only', async ({
@@ -87,8 +101,17 @@ test.describe('Bold procedure names', () => {
     const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
       items: object[];
     }[];
-    expect(groups[0]!.items[1]).toEqual({ name: 'Ретуш', price: '79 €', bold: true });
-    expect(groups[0]!.items[0]).toEqual({ name: 'PhiBrows микроблейдинг', price: '249 €' });
+    expect(groups[0]!.items[1]).toEqual({
+      name: 'Ретуш',
+      price: '79 €',
+      procedure: 'retush',
+      bold: true,
+    });
+    expect(groups[0]!.items[0]).toEqual({
+      name: 'PhiBrows микроблейдинг',
+      price: '249 €',
+      procedure: 'mikrobleyding',
+    });
     expect(rpc(calls, 'admin_save_procedures')).toHaveLength(0);
   });
 

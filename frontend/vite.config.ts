@@ -20,12 +20,21 @@ import {
   DEFAULT_CONTENT,
   fetchSiteContent,
   fillContentMarkers,
+  pricedProcedures,
   procedureHref,
-  procedureRefs,
+  procedurePages,
+  type PhotoFiles,
   type SiteContent,
 } from './src/lib/site-content.ts';
 import type { SupabaseConfig } from './src/lib/supabase-config.ts';
-import { metaDescription, staticProcedureHtml } from './src/lib/procedure-page.ts';
+import {
+  metaDescription,
+  oldAddresses,
+  redirectHtml,
+  slugFromLocation,
+  staticProcedureHtml,
+} from './src/lib/procedure-page.ts';
+import { buildPhotoFiles } from './build/photo-files.ts';
 
 /**
  * Loads what the admin saved in Supabase once per build (shared by the plugins below). When the
@@ -56,6 +65,8 @@ function seoFiles(siteUrl: string, load: () => Promise<SiteContent>): Plugin {
     async generateBundle() {
       const lastmod = new Date().toISOString().slice(0, 10);
       const content = await load();
+      // sections of another page (touch-up, Lash Filler …) are part of it, not addresses of their own
+      const pages = procedurePages(pricedProcedures(content));
       this.emitFile({
         type: 'asset',
         fileName: 'llms.txt',
@@ -66,7 +77,7 @@ function seoFiles(siteUrl: string, load: () => Promise<SiteContent>): Plugin {
           instagram: CONTACTS.instagram,
           prices: content.prices,
           faq: content.faq,
-          procedures: procedureRefs(content.procedures).map((r) => ({
+          procedures: pages.map((r) => ({
             name: r.procedure.name,
             path: procedureHref(r.slug),
             summary: metaDescription(r),
@@ -85,7 +96,7 @@ function seoFiles(siteUrl: string, load: () => Promise<SiteContent>): Plugin {
           siteUrl,
           lastmod,
           INDEXABLE_PAGES,
-          procedureRefs(content.procedures).map((r) => `/${procedureHref(r.slug)}`),
+          pages.map((r) => `/${procedureHref(r.slug)}`),
         ),
       });
     },
@@ -93,24 +104,28 @@ function seoFiles(siteUrl: string, load: () => Promise<SiteContent>): Plugin {
 }
 
 /**
- * Writes every procedure as its own page, procedure/<slug>/index.html, from the built
- * procedure.html with the procedure already in the HTML (see staticProcedureHtml), so search
- * engines and AI assistants read its name, text and structured data without JavaScript.
- * The dev server answers those addresses with procedure.html?p=<slug>.
+ * Writes every procedure as its own page, /<slug>/index.html, from the built procedure.html with
+ * the procedure already in the HTML (see staticProcedureHtml), so search engines and AI
+ * assistants read its name, text and structured data without JavaScript. The addresses from
+ * before 24 Dec 2026 (procedure/<name>/) lead to the new ones.
+ * The dev server answers those addresses with procedure.html.
  */
-function procedurePages(
+function procedureHtml(
   siteUrl: string,
   base: string,
   config: SupabaseConfig | null,
   load: () => Promise<SiteContent>,
+  files: PhotoFiles,
 ): Plugin {
   return {
     name: 'procedure-pages',
     enforce: 'post',
     configureServer(server) {
-      server.middlewares.use((req, _res, next) => {
-        const m = /^(.*?\/)procedure\/([a-z0-9-]+)\/?(?:\?.*)?$/.exec(req.url ?? '');
-        if (m) req.url = `${m[1]}procedure.html?p=${m[2]}`;
+      server.middlewares.use(async (req, _res, next) => {
+        const pathname = (req.url ?? '').replace(/[?#].*$/, '');
+        const slug = pathname.endsWith('/') ? slugFromLocation({ pathname, search: '' }) : '';
+        if (slug && procedurePages((await load()).procedures).some((p) => p.slug === slug))
+          req.url = `${base}procedure.html`;
         next();
       });
     },
@@ -118,15 +133,24 @@ function procedurePages(
       const page = bundle['procedure.html'];
       if (!page || page.type !== 'asset') return;
       const template = String(page.source);
-      for (const ref of procedureRefs((await load()).procedures)) {
+      const procedures = pricedProcedures(await load());
+      for (const ref of procedurePages(procedures)) {
         this.emitFile({
           type: 'asset',
-          fileName: `procedure/${ref.slug}/index.html`,
+          fileName: `${ref.slug}/index.html`,
           source: staticProcedureHtml(template, ref, {
             siteUrl,
             base,
             supabaseUrl: config?.url ?? null,
+            files,
           }),
+        });
+      }
+      for (const [old, target] of oldAddresses(procedures)) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `procedure/${old}/index.html`,
+          source: redirectHtml(target, { siteUrl, base }),
         });
       }
     },
@@ -221,7 +245,12 @@ function reviewsHtml(): Plugin {
  * from Supabase (what the admin saved), so
  * search engines and the first paint see the real content (see contentLoader for the fallback).
  */
-function siteContentHtml(config: SupabaseConfig | null, load: () => Promise<SiteContent>): Plugin {
+function siteContentHtml(
+  config: SupabaseConfig | null,
+  base: string,
+  load: () => Promise<SiteContent>,
+  files: PhotoFiles,
+): Plugin {
   return {
     name: 'site-content-html',
     transformIndexHtml: {
@@ -230,7 +259,9 @@ function siteContentHtml(config: SupabaseConfig | null, load: () => Promise<Site
         html.includes('<!-- content:')
           ? fillContentMarkers(html, await load(), {
               assetBase: '/',
+              linkBase: base,
               supabaseUrl: config?.url ?? null,
+              files,
             })
           : html,
     },
@@ -274,7 +305,7 @@ function preloadFonts(patterns: RegExp[], base: string): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode, command, isPreview }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   // Sub-path the site is served from, e.g. '/Microblading-Mariya-Peeva/' on GitHub Pages.
   const base = env.VITE_BASE || process.env.VITE_BASE || '/';
@@ -286,14 +317,23 @@ export default defineConfig(({ mode }) => {
       env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   });
   const loadContent = contentLoader(supabase);
+  // Before Vite looks at public/: the admin's photos become files of the site (build only).
+  const files: PhotoFiles =
+    command === 'build' && !isPreview && supabase
+      ? await buildPhotoFiles(await loadContent(), {
+          supabaseUrl: supabase.url,
+          publicDir: resolve(import.meta.dirname, 'public'),
+          cacheDir: resolve(import.meta.dirname, 'node_modules/.cache/photos'),
+        })
+      : {};
   return {
     base,
     plugins: [
       contactHtml(),
       reviewsHtml(),
-      siteContentHtml(supabase, loadContent),
+      siteContentHtml(supabase, base, loadContent, files),
       seoFiles(siteUrl, loadContent),
-      procedurePages(siteUrl, base, supabase, loadContent),
+      procedureHtml(siteUrl, base, supabase, loadContent, files),
       seoHead(
         siteUrl,
         env.VITE_GOOGLE_SITE_VERIFICATION ?? process.env.VITE_GOOGLE_SITE_VERIFICATION ?? '',

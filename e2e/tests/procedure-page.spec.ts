@@ -13,7 +13,7 @@ import {
   type SupabaseCall,
 } from './fixtures';
 
-// The own page of every procedure (procedure/<slug>/, built; procedure.html?p=… until the next build) and how the admin fills it in "Процедури".
+// The own page of every procedure (/<slug>/, built; procedure.html?p=… until the next build) and how the admin fills it in "Процедури".
 
 const A = 'uploads/0123456789abcdef0123456789abcdef';
 const B = 'uploads/fedcba9876543210fedcba9876543210';
@@ -69,7 +69,7 @@ test.describe('page of a procedure', () => {
       hasText: 'PhiBrows микроблейдинг',
     });
     const link = card.getByRole('link', { name: 'Виж детайли – PhiBrows микроблейдинг' });
-    await expect(link).toHaveAttribute('href', 'procedure/phibrows-mikrobleyding/');
+    await expect(link).toHaveAttribute('href', 'mikrobleyding/');
     // only its first photo, on top of the card; no photo carousels on this page
     await expect(card.locator('.procedure-card__img')).toHaveAttribute(
       'src',
@@ -78,20 +78,25 @@ test.describe('page of a procedure', () => {
     await expect(page.locator('#panel-brows .procedure-card__img')).toHaveCount(1);
     await expect(page.locator('[data-ba-carousel]')).toHaveCount(0);
     await link.click();
-    await expect(page).toHaveURL(/\/procedure\/phibrows-mikrobleyding\/$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PhiBrows микроблейдинг');
-    await expect(page).toHaveTitle('PhiBrows микроблейдинг | Mariya Peeva PMU Studio');
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
-      'content',
-      'Косъм по косъм. До 18 месеца. Втори абзац.',
+    await expect(page).toHaveURL(/\/mikrobleyding\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Микроблейдинг на вежди в София',
+    );
+    // the browser changes neither the title, the H1 nor the address of the built page
+    await expect(page.locator('.procedure__text').first()).toContainText('Косъм по косъм.');
+    await expect(page).toHaveTitle(
+      'Микроблейдинг на вежди в София – цена и резултати | Mariya Peeva PMU Studio',
     );
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
-      /\/procedure\/phibrows-mikrobleyding\/$/,
+      /\/mikrobleyding\/$/,
     );
-    // no facts filled in: no box, and no price taken from the price list
-    await expect(page.locator('.procedure__facts')).toHaveCount(0);
-    await expect(page.locator('main')).not.toContainText('249 €');
+    // the price comes from the price list, next to "Запиши час"
+    const box = page.locator('.procedure__facts');
+    await expect(box.locator('dd')).toHaveText(['249 €']);
+    await expect(box.getByRole('link', { name: 'Запиши час' })).toBeVisible();
+    // the touch-up is a section of this page, with its own price
+    await expect(page.locator('section#retush')).toContainText('79 €');
     expect(await page.locator('.procedure__text').innerHTML()).toBe(
       '<p>Косъм по косъм.<br>До 18 месеца.</p><p>Втори абзац.</p>',
     );
@@ -109,7 +114,7 @@ test.describe('page of a procedure', () => {
     );
     await expect(carousel.locator('img').first()).toHaveAttribute(
       'alt',
-      'PhiBrows микроблейдинг – снимка 1',
+      'PhiBrows микроблейдинг преди и след – 1',
     );
     await expect(page.locator(`img[src*="${A}"]`)).toHaveCount(0);
     // every slide is the same full-width square: the middle of the photo, no blurred bands
@@ -135,9 +140,7 @@ test.describe('page of a procedure', () => {
     await expect(page).toHaveURL(/\/services\.html#brows$/);
   });
 
-  test('its own title inside and one box with price, duration and how long it lasts', async ({
-    page,
-  }) => {
+  test('one box with price, duration and how long it lasts', async ({ page }) => {
     const c = content();
     Object.assign(c.procedures[0]!, facts);
     await routeContent(page, c);
@@ -148,10 +151,11 @@ test.describe('page of a procedure', () => {
     );
     await expect(page.locator('main')).not.toContainText(facts.pageTitle);
     await page.getByRole('link', { name: 'Виж детайли – PhiBrows микроблейдинг' }).click();
-    // inside: its own title, at the address of the name
-    await expect(page).toHaveURL(/\/procedure\/phibrows-mikrobleyding\/$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(facts.pageTitle);
-    await expect(page).toHaveTitle(`${facts.pageTitle} | Mariya Peeva PMU Studio`);
+    // inside: the title of the build; a new one comes with the next build, minutes later
+    await expect(page).toHaveURL(/\/mikrobleyding\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Микроблейдинг на вежди в София',
+    );
 
     const box = page.locator('.procedure__facts');
     await expect(box.locator('dt')).toHaveText(['Цена', 'Времетраене', 'Трайност']);
@@ -175,9 +179,10 @@ test.describe('page of a procedure', () => {
   test('the box fits a 320px phone', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     const c = content();
-    Object.assign(c.procedures[0]!, facts, { price: '89–139 €' });
+    Object.assign(c.procedures[0]!, facts, { duration: '2 часа и 30 минути' });
+    c.prices[0]!.items[0]!.price = '89–139 €';
     await routeContent(page, c);
-    await page.goto('/procedure/phibrows-mikrobleyding/');
+    await page.goto('/mikrobleyding/');
     await expect(page.locator('.procedure__fact')).toHaveCount(3);
     for (const el of await page.locator('.procedure__facts :is(dt, dd)').all())
       expect(await el.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
@@ -186,7 +191,7 @@ test.describe('page of a procedure', () => {
 
   test('text blocks: plain, FAQ-like open/close and on the plum background', async ({ page }) => {
     await routeContent(page, content());
-    await page.goto('/procedure/phibrows-mikrobleyding/');
+    await page.goto('/mikrobleyding/');
     const blocks = page.locator('.procedure__blocks > *');
     await expect(blocks).toHaveCount(4);
     await expect(
@@ -211,10 +216,10 @@ test.describe('page of a procedure', () => {
 
   test('without the server the page shows the procedures of the build', async ({ page }) => {
     await page.route(`${SUPABASE_URL}/**`, (r) => r.abort());
-    await page.goto('/procedure/retush-do-8-sedmitsi-sled-protsedura/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Ретуш (до 8 седмици след процедура)',
-    );
+    await page.goto('/mikrobleyding/#retush');
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Ретуш (до 8 седмици след процедура)' }),
+    ).toBeInViewport();
     await expect(page.locator('[data-ba-carousel]')).toHaveCount(0);
   });
 
@@ -223,14 +228,19 @@ test.describe('page of a procedure', () => {
   }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
-    const res = await page.goto('/procedure/phibrows-mikrobleyding/');
+    const res = await page.goto('/mikrobleyding/');
     expect(res?.status()).toBe(200);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PhiBrows микроблейдинг');
-    await expect(page).toHaveTitle('PhiBrows микроблейдинг | Mariya Peeva PMU Studio');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Микроблейдинг на вежди в София',
+    );
+    await expect(page).toHaveTitle(
+      'Микроблейдинг на вежди в София – цена и резултати | Mariya Peeva PMU Studio',
+    );
+    await expect(page.locator('.procedure__facts dd')).toHaveText(['249 €']);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
-      /\/procedure\/phibrows-mikrobleyding\/$/,
+      /\/mikrobleyding\/$/,
     );
     const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
     expect(ld.join('')).toContain('"@type":"Service"');
@@ -242,14 +252,53 @@ test.describe('page of a procedure', () => {
     const c = content();
     c.procedures.push({ name: 'Нова процедура', category: 'lashes', details: 'Съвсем нова.' });
     await routeContent(page, c);
-    await page.goto('/procedure/nova-protsedura/');
+    await page.goto('/nova-protsedura/');
     await expect(page).toHaveURL(/\/procedure\.html\?p=nova-protsedura$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Нова процедура');
-    // its address for search engines is the built page, which the next build writes
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    // not for search engines: the next build gives it its own page
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^noindex/);
+  });
+
+  test('procedure.html?p= and the old addresses go on to the new ones', async ({ page }) => {
+    await routeContent(page, content());
+    for (const [from, to] of [
+      ['/procedure.html?p=mikrobleyding', /\/mikrobleyding\/$/],
+      ['/procedure.html?p=retush', /\/mikrobleyding\/#retush$/],
+      ['/procedure/mikrobleyding-na-vezhdi/', /\/mikrobleyding\/$/],
+      ['/procedure/godishna-poddrazhka/', /\/mikrobleyding\/#poddrazhka$/],
+      ['/procedure/laminirane-i-boyadisvane-na-migli/', /\/laminirane-na-migli\/$/],
+    ] as const) {
+      await page.goto(from);
+      await expect(page).toHaveURL(to);
+    }
+  });
+
+  test('price list: the name of a linked row leads to the page, without the usual link look', async ({
+    page,
+  }) => {
+    await routeContent(page, demoContent());
+    await page.goto('/prices.html#brows');
+    const link = page.getByRole('link', { name: 'PhiBrows микроблейдинг' });
+    const plain = page.locator('.pricelist__price').first();
+    await expect(link).toHaveAttribute('href', 'mikrobleyding/');
+    await expect(page.getByRole('link', { name: 'Ретуш' })).toHaveAttribute(
       'href',
-      /\/procedure\/nova-protsedura\/$/,
+      'mikrobleyding/#retush',
     );
+    // same colour as the rest of the row, no underline until hovered or focused
+    const color = await plain.evaluate((e) => getComputedStyle(e).color);
+    await expect(link).toHaveCSS('color', color);
+    await expect(link).toHaveCSS('text-decoration-line', 'none');
+    const text = link.locator('.pricelist__link-text');
+    await expect(text).toHaveCSS('text-decoration-color', 'rgba(0, 0, 0, 0)');
+    await link.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+    await expect(text).toHaveCSS('text-decoration-color', 'rgb(124, 49, 101)');
+    await expect(link.locator('.pricelist__arrow')).toHaveCSS('color', 'rgb(124, 49, 101)');
+    await link.click();
+    await expect(page).toHaveURL(/\/mikrobleyding\/$/);
   });
 
   test('an unknown address says so and is not indexed', async ({ page }) => {
@@ -267,7 +316,7 @@ test.describe('page of a procedure', () => {
       Object.assign(c.procedures[0]!, facts);
       await routeContent(page, c);
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-      await page.goto('/procedure/phibrows-mikrobleyding/');
+      await page.goto('/mikrobleyding/');
       await expect(page.locator('.procedure__gallery img').first()).toBeVisible();
       // the collapsible text blocks open, so their texts are checked too
       for (const s of await page.locator('details.procedure-block summary').all()) await s.click();
@@ -294,7 +343,7 @@ test.describe('admin: the page of a procedure', () => {
     ).toBeVisible();
     await expect(block.getByRole('link', { name: /Отвори страницата/ })).toHaveAttribute(
       'href',
-      '/procedure/phibrows-mikrobleyding/',
+      '/mikrobleyding/',
     );
 
     await block
@@ -347,7 +396,14 @@ test.describe('admin: the page of a procedure', () => {
   test('own title and the facts of the box are saved; emptied ones are left out', async ({
     page,
   }) => {
-    const calls = await mockSupabase(page, { user: ADMIN });
+    // not linked to a price row, so its price is typed here
+    const c = demoContent();
+    delete (c.prices[0]!.items[0] as { procedure?: string }).procedure;
+    const calls = await mockSupabase(page, {
+      user: ADMIN,
+      handler: ({ path }) =>
+        path.startsWith('/rest/v1/rpc/site_content') ? { status: 200, body: c } : undefined,
+    });
     await page.goto('/account.html#procedures');
     const form = page.locator('form[data-content-editor="procedures"]');
     const block = form.locator('.edit-row__page').first();
@@ -362,7 +418,12 @@ test.describe('admin: the page of a procedure', () => {
     await box.getByRole('textbox', { name: 'Цена' }).fill('249');
     await box.getByRole('textbox', { name: 'Времетраене' }).fill(facts.duration);
     await box.getByRole('textbox', { name: 'Трайност' }).fill(facts.lasting);
-    expect(await save()).toEqual({ name: 'PhiBrows микроблейдинг', category: 'brows', ...facts });
+    expect(await save()).toEqual({
+      name: 'PhiBrows микроблейдинг',
+      category: 'brows',
+      slug: 'mikrobleyding',
+      ...facts,
+    });
 
     await box.getByRole('textbox', { name: 'Цена' }).fill('');
     await box.getByRole('textbox', { name: 'Трайност' }).fill('х'.repeat(61));
@@ -445,6 +506,68 @@ test.describe('admin: the page of a procedure', () => {
     expect(axe.violations).toEqual([]);
   });
 
+  test('photo descriptions, the page it is a section of, and the price from the price list', async ({
+    page,
+  }) => {
+    const c = content();
+    const calls = await mockSupabase(page, {
+      user: ADMIN,
+      handler: ({ path }) =>
+        path.startsWith('/rest/v1/rpc/site_content') ? { status: 200, body: c } : undefined,
+    });
+    await page.goto('/account.html#procedures');
+    const form = page.locator('form[data-content-editor="procedures"]');
+    const first = form.locator('.edit-row__page').first();
+    await expect(first).toContainText('Адрес: /mikrobleyding/.');
+    await expect(first.getByRole('textbox', { name: 'Цена (от „Ценоразпис“)' })).toHaveValue(
+      '249 €',
+    );
+    const alt = first.getByRole('textbox', { name: 'Описание на снимка 2' });
+    await expect(alt).toHaveAttribute('placeholder', 'PhiBrows микроблейдинг преди и след – 1');
+    await alt.fill('Естествени вежди');
+    // another name does not change the address
+    await form
+      .getByRole('textbox', { name: 'Име на процедурата' })
+      .first()
+      .fill('Микроблейдинг 2027');
+    // the touch-up: also on the lashes' page
+    const second = form.locator('.edit-row__page').nth(1);
+    const pages = second.getByRole('group', { name: 'Показвай като секция в страницата на' });
+    await expect(pages.getByRole('checkbox', { name: /икроблейдинг/ })).toBeChecked();
+    await pages.getByRole('checkbox', { name: 'Ламиниране + боядисване' }).check();
+    const axe = await new AxeBuilder({ page }).include('#procedures').analyze();
+    expect(axe.violations).toEqual([]);
+    await expectNoHorizontalScroll(page);
+    await form.getByRole('button', { name: 'Запази процедурите' }).click();
+    await expect(form.locator('[data-form-status]')).toContainText('Процедурите са запазени');
+    const saved = rpc(calls, 'admin_save_procedures').at(-1)!.body!.p_items as object[];
+    expect(saved[0]).toMatchObject({
+      name: 'Микроблейдинг 2027',
+      slug: 'mikrobleyding',
+      photoAlts: { [B]: 'Естествени вежди' },
+    });
+    expect(saved[1]).toMatchObject({ sectionOf: ['mikrobleyding', 'laminirane-na-migli'] });
+  });
+
+  test('"Ценоразпис": the procedure a row leads to, or none', async ({ page }) => {
+    const calls = await mockSupabase(page, { user: ADMIN });
+    await page.goto('/account.html#prices');
+    const form = page.locator('form[data-content-editor="prices"]');
+    const link = form.getByRole('combobox', { name: 'Води към процедура' });
+    await expect(link.first()).toHaveValue('mikrobleyding');
+    await link.first().selectOption({ label: 'Без линк' });
+    await link.nth(1).selectOption({ label: 'Ламиниране + боядисване' });
+    const axe = await new AxeBuilder({ page }).include('#prices').analyze();
+    expect(axe.violations).toEqual([]);
+    await expectNoHorizontalScroll(page);
+    await form.getByRole('button', { name: 'Запази ценоразписа' }).click();
+    await expect(form.locator('[data-form-status]')).toContainText('Ценоразписът е запазен');
+    const groups = rpc(calls, 'admin_save_prices').at(-1)!.body!.p_groups as {
+      items: { procedure: string }[];
+    }[];
+    expect(groups[0]!.items.map((i) => i.procedure)).toEqual(['', 'laminirane-na-migli']);
+  });
+
   test('saving the price list leaves the procedures alone, and the other way round', async ({
     page,
   }) => {
@@ -464,7 +587,11 @@ test.describe('admin: the page of a procedure', () => {
       items: Record<string, unknown>[];
     }[];
     // only what the price page shows: no photos or page texts in the price list
-    expect(groups[0]!.items[0]).toEqual({ name: 'PhiBrows микроблейдинг', price: '249 €' });
+    expect(groups[0]!.items[0]).toEqual({
+      name: 'PhiBrows микроблейдинг',
+      price: '249 €',
+      procedure: 'mikrobleyding',
+    });
     expect(rpc(calls, 'admin_save_procedures')).toHaveLength(0);
 
     await page.goto('/account.html#procedures');
@@ -475,6 +602,7 @@ test.describe('admin: the page of a procedure', () => {
     expect(saved[0]).toEqual({
       name: 'PhiBrows микроблейдинг',
       category: 'brows',
+      slug: 'mikrobleyding',
       details: 'Косъм по косъм.\nДо 18 месеца.\n\nВтори абзац.',
       cover: A,
       photos: [A, B],

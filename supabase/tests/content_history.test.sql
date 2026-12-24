@@ -98,7 +98,8 @@ select is(public.site_content() -> 'procedures',
   '[{"name": "Hairstroke", "category": "brows", "bold": false, "details": "Машинна техника",
      "cover": null, "photos": ["uploads/0123456789abcdef0123456789abcdef"],
      "blocks": [{"title": "Трайност", "text": "1–2 години"}],
-     "pageTitle": "", "price": "", "duration": "", "lasting": ""}]'::jsonb,
+     "pageTitle": "", "price": "", "duration": "", "lasting": "",
+     "slug": "", "sectionOf": [], "photoAlts": {}}]'::jsonb,
   'the text, the photo and the block are back');
 
 -- prices: groups and their rows

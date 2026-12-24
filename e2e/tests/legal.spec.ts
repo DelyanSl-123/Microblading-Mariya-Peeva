@@ -7,7 +7,7 @@ const LEGAL_PAGES = [
   { path: '/cookies.html', h1: 'Политика за бисквитки', nav: 'Бисквитки' },
   {
     path: '/procedures.html',
-    h1: 'Процедури и информирано съгласие',
+    h1: 'Подготовка и грижа след перманентен грим',
     nav: 'Процедури и съгласие',
     // The search title names what people look for; the h1 stays the page's own heading.
     title: 'Противопоказания, подготовка и грижа след перманентен грим',

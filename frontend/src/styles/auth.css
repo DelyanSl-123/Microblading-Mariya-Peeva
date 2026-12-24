@@ -779,6 +779,33 @@
   display: flex;
   gap: 4px;
 }
+.proc-photos__item .field {
+  width: 100%;
+}
+.proc-photos--described {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+/* the pages a procedure is a section of */
+.edit-row__pages {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+/* a long name wraps next to its checkbox, not under it */
+.edit-row__pages .edit-row__check {
+  flex-wrap: nowrap;
+}
+.edit-row__pages .edit-row__check-input {
+  flex: none;
+}
+.edit-row__link {
+  grid-column: 1 / -1;
+}
 /* everything on the procedure's own page: a framed block in the row */
 .edit-row__page {
   display: grid;

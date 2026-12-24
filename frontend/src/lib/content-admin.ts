@@ -4,6 +4,7 @@
  * Pure functions only, unit-tested in test/content-admin.test.ts.
  */
 import {
+  defaultPhotoAlt,
   LIMITS,
   type AboutContent,
   type FaqItem,
@@ -172,6 +173,8 @@ export function validateProcedures(procedures: Procedure[]): ContentErrors {
       max: LIMITS.itemDetails,
       multiline: true,
     });
+    for (const [path, alt] of Object.entries(p.photoAlts ?? {}))
+      check(e, `${k}.photoAlts.${path}`, alt, { min: 0, max: LIMITS.photoAlt });
     const blocks = p.blocks ?? [];
     if (blocks.length > LIMITS.itemBlocks)
       e[`${k}.blocks`] = `Най-много ${LIMITS.itemBlocks} блокчета.`;
@@ -230,7 +233,8 @@ export function move<T>(list: T[], from: number, dir: -1 | 1): T[] {
 export const PHOTO_SIZES = [800, 1600] as const;
 /** Largest file the browser accepts before shrinking it. */
 export const MAX_SOURCE_BYTES = 30 * 1024 * 1024;
-export const DEFAULT_PHOTO_ALT = 'Вежди преди и след процедура при Мария Пеева';
+/** Description of a new gallery photo, until the admin writes a better one. */
+export const galleryPhotoAlt = (n: number): string => defaultPhotoAlt('Вежди', n);
 
 export interface Rect {
   x: number;

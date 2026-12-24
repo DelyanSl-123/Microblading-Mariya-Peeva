@@ -93,6 +93,7 @@
               "addressLocality": "__CONTACT_CITY__",
               "addressCountry": "BG"
             },
+            "geo": "__CONTACT_GEO__",
             "areaServed": { "@type": "City", "name": "София" },
             "openingHoursSpecification": [
               {
@@ -111,7 +112,7 @@
               "Премахване на перманентен грим (Nano Removal)"
             ],
             "hasOfferCatalog": { "@id": "%VITE_SITE_URL%/prices.html#catalog" },
-            "sameAs": ["__CONTACT_INSTAGRAM_PROFILE__"],
+            "sameAs": ["__CONTACT_SAME_AS__"],
             "founder": { "@id": "%VITE_SITE_URL%/#maria" },
             "employee": { "@id": "%VITE_SITE_URL%/#maria" }
           },
@@ -124,7 +125,7 @@
             "url": "%VITE_SITE_URL%/#about",
             "award": "1-во място, Hairstroke Bulgaria 2026",
             "knowsAbout": ["Микроблейдинг", "PhiBrows", "Перманентен грим", "Ламиниране на мигли"],
-            "sameAs": ["__CONTACT_INSTAGRAM_PROFILE__"],
+            "sameAs": ["__CONTACT_SAME_AS__"],
             "worksFor": { "@id": "%VITE_SITE_URL%/#studio" }
           }
         ]
@@ -675,12 +676,12 @@
               >
             </li>
             <li>
-              <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer"
+              <a href="__CONTACT_FACEBOOK__" target="_blank" rel="noopener noreferrer"
                 >FB<span class="visually-hidden"> – Facebook (нов прозорец)</span></a
               >
             </li>
             <li>
-              <a href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer"
+              <a href="__CONTACT_TIKTOK__" target="_blank" rel="noopener noreferrer"
                 >TT<span class="visually-hidden"> – TikTok (нов прозорец)</span></a
               >
             </li>
@@ -710,7 +711,7 @@
 
     <!-- Asked once; see modules/consent-banner.ts and the cookie policy. -->
     <section class="consent" data-consent aria-labelledby="consent-title" hidden>
-      <h2 class="consent__title" id="consent-title">Карта в „Контакти“</h2>
+      <p class="consent__title" id="consent-title">Карта в „Контакти“</p>
       <p class="consent__text">
         Картата е от Google Maps, който поставя свои бисквитки. Да я показваме ли?
         <a href="%BASE_URL%cookies.html">Повече</a>

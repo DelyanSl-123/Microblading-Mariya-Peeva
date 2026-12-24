@@ -56,9 +56,11 @@ test.describe('GitHub Pages build', () => {
     page.on('response', (r) => {
       if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`);
     });
-    await page.goto('./procedure/phibrows-mikrobleyding/');
+    await page.goto('./mikrobleyding/');
     await page.waitForLoadState('networkidle');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PhiBrows микроблейдинг');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Микроблейдинг на вежди в София',
+    );
     const font = await page.locator('h1').evaluate((h) => getComputedStyle(h).fontFamily);
     expect(font).toMatch(/Ysabeau Office/);
     // the way back to the procedures page stays under the sub-path
@@ -67,6 +69,12 @@ test.describe('GitHub Pages build', () => {
       .getByRole('link', { name: 'Процедури' })
       .click();
     await expect(page).toHaveURL(/\/Microblading-Mariya-Peeva\/services\.html$/);
+    // the old address and the price list lead to it too, all under the sub-path
+    await page.goto('./procedure/hairstroke-vezhdi/');
+    await expect(page).toHaveURL(/\/Microblading-Mariya-Peeva\/hairstroke\/$/);
+    await page.goto('./prices.html');
+    await page.getByRole('link', { name: 'PhiBrows микроблейдинг' }).click();
+    await expect(page).toHaveURL(/\/Microblading-Mariya-Peeva\/mikrobleyding\/$/);
     expect(failed).toEqual([]);
   });
 

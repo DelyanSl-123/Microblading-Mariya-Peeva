@@ -90,6 +90,12 @@ jobs:
             hash=none
           fi
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
+      # The converted photos (frontend/build/photo-files.ts): only new uploads are converted.
+      - uses: actions/cache@v4
+        with:
+          path: frontend/node_modules/.cache/photos
+          key: photos-${{ steps.version.outputs.hash }}
+          restore-keys: photos-
       - run: npm run build -w frontend
       - run: printf '%s' "${{ steps.version.outputs.hash }}" > frontend/dist/content-version.txt
       - uses: actions/configure-pages@v5

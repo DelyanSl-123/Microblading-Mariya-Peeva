@@ -168,7 +168,7 @@ test.describe('procedures and price pages show the admin lists', () => {
     );
     await expect(card.getByRole('link', { name: /^Виж детайли/ })).toHaveAttribute(
       'href',
-      /^procedure\/[a-z0-9-]+\/$/,
+      'mikrobleyding/',
     );
     // two cards side by side, also on phones
     const boxes = await page
@@ -338,9 +338,9 @@ test.describe('admin page: content', () => {
           title: 'Перманентен грим',
           category: 'removal',
           items: [
-            { name: 'PhiBrows микроблейдинг', price: '249 €' },
-            { name: 'Ретуш', price: '85 €' },
-            { name: 'Оформяне на вежди', price: '12 €' },
+            { name: 'PhiBrows микроблейдинг', price: '249 €', procedure: 'mikrobleyding' },
+            { name: 'Ретуш', price: '85 €', procedure: 'retush' },
+            { name: 'Оформяне на вежди', price: '12 €', procedure: '' },
           ],
         },
       ],
@@ -385,10 +385,19 @@ test.describe('admin page: content', () => {
     expect(groups[0]!.items[0]).toEqual({
       name: 'PhiBrows микроблейдинг',
       price: '249 €',
+      procedure: 'mikrobleyding',
       description: 'Естествен ефект косъм по косъм.',
     });
-    expect(groups[0]!.items[1]).toEqual({ name: 'Ретуш', price: '79 €' });
-    expect(groups[1]!.items[0]).toEqual({ name: 'Ламиниране + боядисване', price: '59 €' });
+    expect(groups[0]!.items[1]).toEqual({
+      name: 'Ретуш',
+      price: '79 €',
+      procedure: 'retush',
+    });
+    expect(groups[1]!.items[0]).toEqual({
+      name: 'Ламиниране + боядисване',
+      price: '59 €',
+      procedure: 'laminirane-na-migli',
+    });
   });
 
   test('procedure photos: upload, reorder and remove, then save with the procedures', async ({
@@ -571,10 +580,13 @@ test.describe('admin page: content', () => {
       'Мигли',
       'Премахване на стар пигмент',
     ]);
-    // the price of a procedure's own page: optional and not taken from the price list
-    const pagePrices = procs.getByRole('textbox', { name: 'Цена' });
+    // all three are linked from the price list, so their price is shown from there, not typed
+    const pagePrices = procs.getByRole('textbox', { name: 'Цена (от „Ценоразпис“)' });
     await expect(pagePrices).toHaveCount(3);
-    for (const price of await pagePrices.all()) await expect(price).toHaveValue('');
+    for (const [i, price] of ['249 €', '79 €', '59 €'].entries()) {
+      await expect(pagePrices.nth(i)).toHaveValue(price);
+      await expect(pagePrices.nth(i)).not.toBeEditable();
+    }
     const names = procs.getByRole('textbox', { name: 'Име на процедурата' });
     await expect(names).toHaveCount(3);
     await expect(procs.getByText('Няма процедури в този раздел.')).toBeVisible();
@@ -614,9 +626,10 @@ test.describe('admin page: content', () => {
     await expect(procs.locator('[data-form-status]')).toContainText('Процедурите са запазени');
     expect(rpc(calls, 'admin_save_procedures').at(-1)!.body).toEqual({
       p_items: [
-        { name: 'Ретуш', category: 'removal' },
-        { name: 'Lash lift', category: 'lashes' },
-        { name: 'Ламиниране + боядисване', category: 'lashes' },
+        { name: 'Ретуш', category: 'removal', slug: 'retush', sectionOf: ['mikrobleyding'] },
+        // a new procedure gets its permanent address with its first save
+        { name: 'Lash lift', category: 'lashes', slug: 'lash-lift' },
+        { name: 'Ламиниране + боядисване', category: 'lashes', slug: 'laminirane-na-migli' },
       ],
     });
     // the price list keeps "PhiBrows микроблейдинг" and has no "Lash lift": nothing was sent
@@ -753,7 +766,7 @@ test.describe('admin page: content', () => {
     );
     await expect(panel.locator('.photo-row')).toHaveCount(4);
     await expect(
-      panel.getByRole('textbox', { name: 'Снимка 4 – описание', exact: true }),
+      panel.getByRole('textbox', { name: 'Описание на снимка 4', exact: true }),
     ).toBeFocused();
     const uploads = calls.filter(
       (c) => c.method === 'POST' && c.path.includes('/storage/v1/object/'),
@@ -768,7 +781,7 @@ test.describe('admin page: content', () => {
     expect(uploads[0]!.path).toContain(`${added.p_path as string}-800.jpg`);
 
     // describe
-    const alt = panel.getByRole('textbox', { name: 'Снимка 4 – описание', exact: true });
+    const alt = panel.getByRole('textbox', { name: 'Описание на снимка 4', exact: true });
     await alt.fill('Вежди след PhiBrows, клиентка 10');
     await panel
       .locator('.photo-row')
@@ -818,7 +831,7 @@ test.describe('admin page: content', () => {
   test('photos: an empty description is not saved', async ({ page }) => {
     const calls = await mockSupabase(page, { user: ADMIN });
     await page.goto('/account.html#photos');
-    const alt = page.getByRole('textbox', { name: 'Снимка 1 – описание', exact: true });
+    const alt = page.getByRole('textbox', { name: 'Описание на снимка 1', exact: true });
     await alt.fill(' ');
     await alt.press('Enter');
     await expect(page.locator('.photo-row').first().locator('.field__error')).toHaveText(

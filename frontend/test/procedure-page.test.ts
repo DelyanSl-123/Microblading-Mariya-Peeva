@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   findProcedure,
   metaDescription,
-  missingProcedureRedirect,
+  oldAddresses,
+  procedureTarget,
+  redirectHtml,
   procedureJsonLd,
   slugFromLocation,
   staticProcedureHtml,
@@ -12,7 +14,13 @@ import {
   renderProcedureMissing,
   renderProcedurePage,
 } from '../src/lib/procedure-page';
-import { builtProcedures, initProcedurePage, showProcedure } from '../src/modules/procedure-page';
+import { redirectMissingProcedure } from '../src/modules/procedure-redirect';
+import {
+  builtProcedures,
+  builtTarget,
+  initProcedurePage,
+  showProcedure,
+} from '../src/modules/procedure-page';
 import {
   parseSiteContent,
   renderProcedureTabs,
@@ -69,7 +77,7 @@ describe('the page of a procedure', () => {
     expect(document.querySelector('[aria-current="page"]')!.textContent).toBe(
       'Ретуш <след> 6 седмици',
     );
-    expect(metaDescription(ref)).toContain('Ретуш <след> 6 седмици при Мария Пеева');
+    expect(metaDescription(ref)).toContain('Ретуш <след> 6 седмици в София при Мария Пеева');
     const cards = renderProcedureTabs(list, { assetBase: '/', supabaseUrl: SB });
     expect(cards).toContain('Ретуш');
     expect(cards).not.toContain('6 седмици');
@@ -166,7 +174,7 @@ describe('the page of a procedure', () => {
     delete phi.procedure.details;
     expect(procedureText(phi)).toBe('');
     expect(procedureText(retush)).toBe('');
-    expect(metaDescription(retush)).toBe('Ретуш при Мария Пеева – Mariya Peeva PMU Studio.');
+    expect(metaDescription(retush)).toBe('Ретуш в София при Мария Пеева.');
   });
   it('cuts a long text for the meta description at a word', () => {
     const ref = findProcedure(procedures(), 'retush')!;
@@ -184,7 +192,7 @@ describe('the page of a procedure', () => {
       '<h1 class="section-title procedure__title">PhiBrows &lt;микроблейдинг&gt;</h1>',
     );
     expect(html).toContain(`${SB}/storage/v1/object/public/site-photos/${B}-1600.jpg 1600w`);
-    expect(html).toContain('alt="PhiBrows &lt;микроблейдинг&gt; – снимка 1"');
+    expect(html).toContain('alt="PhiBrows &lt;микроблейдинг&gt; преди и след – 1"');
     expect(html).toContain('<p>Абзац 1<br />ред 2</p><p>Абзац 2</p>');
     expect(html).toContain('<a href="/b/services.html#brows">Вежди</a>');
     expect(html).toContain('href="/b/prices.html#brows">Всички цени</a>');
@@ -216,10 +224,10 @@ describe('the page of a procedure', () => {
     expect(srcs).toEqual([A, B]);
     const imgs = html.match(/<img [^>]*>/g)!;
     expect(imgs[0]).toContain('fetchpriority="high"');
-    expect(imgs[0]).toContain('alt="PhiBrows &lt;микроблейдинг&gt; – снимка 1"');
+    expect(imgs[0]).toContain('alt="PhiBrows &lt;микроблейдинг&gt; преди и след – 1"');
     expect(imgs[0]).not.toContain('loading="lazy"');
     expect(imgs[1]).toContain('loading="lazy"');
-    expect(imgs[1]).toContain('– снимка 2"');
+    expect(imgs[1]).toContain('преди и след – 2"');
   });
   it('only a main photo: no photos and no carousel on the page', () => {
     const ref = findProcedure(procedures(), 'phibrows-mikrobleyding')!;
@@ -272,11 +280,8 @@ describe('procedure.html in the browser', () => {
     expect(showProcedure(document, procedures(), 'retush', { base: '/', supabaseUrl: SB })).toBe(
       true,
     );
-    expect(document.title).toBe('Ретуш | Mariya Peeva PMU Studio');
+    expect(document.title).toBe('Ретуш в София – цена и резултати | Mariya Peeva PMU Studio');
     expect(document.querySelector('h1')?.textContent).toBe('Ретуш');
-    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-      'https://site.bg/procedure/retush/',
-    );
     expect(document.querySelector('article')?.getAttribute('aria-busy')).toBe('false');
   });
   it('an unknown address: "not found" and noindex', () => {
@@ -287,7 +292,7 @@ describe('procedure.html in the browser', () => {
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
   });
   it('first the built list, then the latest one from the server', async () => {
-    window.history.replaceState(null, '', '/procedure.html?p=retush');
+    window.history.replaceState(null, '', '/retush/');
     const latest = procedures();
     latest[1]!.details = 'Нов текст';
     const content = {
@@ -303,7 +308,7 @@ describe('procedure.html in the browser', () => {
     expect(document.querySelector('.procedure__text')?.textContent).toBe('Нов текст');
   });
   it('loads again when the page comes back from the back/forward cache', async () => {
-    window.history.replaceState(null, '', '/procedure.html?p=retush');
+    window.history.replaceState(null, '', '/retush/');
     const latest = procedures();
     latest[1]!.blocks = [{ title: 'Тест', text: 'Тест тест' }];
     let answer = latest;
@@ -324,7 +329,7 @@ describe('procedure.html in the browser', () => {
     await vi.waitFor(() => expect(document.body.textContent).not.toContain('Тест тест'));
   });
   it('the server fails: the built list stays', async () => {
-    window.history.replaceState(null, '', '/procedure.html?p=retush');
+    window.history.replaceState(null, '', '/retush/');
     await initProcedurePage(document, { url: SB, key: 'k' }, async () => {
       throw new Error('offline');
     });
@@ -354,17 +359,21 @@ describe('the built page of a procedure (procedure/<slug>/)', () => {
     const html = staticProcedureHtml(template, ref(), opts);
     document.documentElement.innerHTML = html;
     const meta = (sel: string) => document.querySelector(sel)?.getAttribute('content');
-    expect(document.title).toBe('PhiBrows <микроблейдинг> | Mariya Peeva PMU Studio');
-    expect(meta('meta[name="description"]')).toBe('Абзац 1 ред 2 Абзац 2');
+    expect(document.title).toBe(
+      'PhiBrows <микроблейдинг> в София – цена и резултати | Mariya Peeva PMU Studio',
+    );
+    expect(meta('meta[name="description"]')).toBe(
+      'PhiBrows <микроблейдинг> в София при Мария Пеева. Абзац 1 ред 2 Абзац 2',
+    );
     expect(meta('meta[name="robots"]')).toBe('index, follow, max-image-preview:large');
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-      'https://site.bg/Repo/procedure/phibrows-mikrobleyding/',
+      'https://site.bg/Repo/phibrows-mikrobleyding/',
     );
-    expect(meta('meta[property="og:url"]')).toBe(
-      'https://site.bg/Repo/procedure/phibrows-mikrobleyding/',
-    );
+    expect(meta('meta[property="og:url"]')).toBe('https://site.bg/Repo/phibrows-mikrobleyding/');
     expect(meta('meta[property="og:title"]')).toBe(document.title);
-    expect(meta('meta[name="twitter:description"]')).toBe('Абзац 1 ред 2 Абзац 2');
+    expect(meta('meta[name="twitter:description"]')).toBe(
+      'PhiBrows <микроблейдинг> в София при Мария Пеева. Абзац 1 ред 2 Абзац 2',
+    );
     expect(document.querySelector('h1')?.textContent).toBe('PhiBrows <микроблейдинг>');
     expect(document.querySelectorAll('h1')).toHaveLength(1);
     expect(document.querySelector('.procedure__text')?.textContent).toContain('Абзац 2');
@@ -383,12 +392,12 @@ describe('the built page of a procedure (procedure/<slug>/)', () => {
     r.procedure.name = '</script><b>"x"</b>';
     const html = staticProcedureHtml(template, r, opts);
     expect(html).not.toContain('</script><b>');
-    expect(html).toContain('<title>&lt;/script&gt;&lt;b&gt;&quot;x&quot;&lt;/b&gt; |');
+    expect(html).toContain('<title>&lt;/script&gt;&lt;b&gt;&quot;x&quot;&lt;/b&gt; в София –');
   });
   it('structured data: the procedure as a service of the studio, photos, breadcrumb', () => {
     const ld = procedureJsonLd(ref(), opts) as { '@graph': Record<string, unknown>[] };
     const [page, service, crumbs] = ld['@graph'];
-    const url = 'https://site.bg/Repo/procedure/phibrows-mikrobleyding/';
+    const url = 'https://site.bg/Repo/phibrows-mikrobleyding/';
     expect(page).toMatchObject({
       url,
       inLanguage: 'bg',
@@ -436,19 +445,112 @@ describe('the built page of a procedure (procedure/<slug>/)', () => {
       'retush',
     );
     expect(slugFromLocation({ pathname: '/Repo/procedure/retush/', search: '' })).toBe('retush');
-    expect(slugFromLocation({ pathname: '/Repo/procedure/retush', search: '' })).toBe('retush');
+    expect(slugFromLocation({ pathname: '/Repo/retush', search: '' })).toBe('retush');
     expect(slugFromLocation({ pathname: '/Repo/procedure.html', search: '' })).toBe('');
     expect(slugFromLocation({ pathname: '/procedure/%E0%A4%A/', search: '' })).toBe('');
   });
-  it('a procedure newer than the build: the "not found" page goes on to procedure.html?p=', () => {
-    expect(
-      missingProcedureRedirect({ pathname: '/Repo/procedure/nova-2/', search: '' }, '/Repo/'),
-    ).toBe('/Repo/procedure.html?p=nova-2');
-    expect(
-      missingProcedureRedirect({ pathname: '/Repo/nyama.html', search: '' }, '/Repo/'),
-    ).toBeNull();
-    expect(
-      missingProcedureRedirect({ pathname: '/procedure/%22onerror%3D/', search: '' }, '/'),
-    ).toBeNull();
+  it('a procedure newer than the build: the "not found" page goes on to procedure.html?p=', async () => {
+    const body = JSON.stringify({ photos: [], faq: [], prices: [], procedures: procedures() });
+    const go = async (pathname: string) => {
+      const to: string[] = [];
+      await redirectMissingProcedure(
+        { pathname },
+        { url: SB, key: 'k' },
+        async () => new Response(body),
+        (u) => to.push(u),
+      );
+      return to;
+    };
+    expect(await go('/retush/')).toEqual(['/procedure.html?p=retush']);
+    expect(await go('/procedure/retush/')).toEqual(['/procedure.html?p=retush']);
+    expect(await go('/nyama-takava/')).toEqual([]);
+    expect(await go('/nyama.html')).toEqual([]);
+  });
+});
+
+describe('sections, addresses and redirects', () => {
+  const list = (): Procedure[] => [
+    {
+      name: 'Микроблейдинг на вежди',
+      pageTitle: 'Микроблейдинг на вежди в София',
+      category: 'brows',
+      slug: 'mikrobleyding',
+      price: '249 €',
+      blocks: [
+        { title: 'ТРАЙНОСТ', text: 'Т', collapse: true },
+        { title: 'Боли ли?', text: 'Не.', collapse: true },
+      ],
+    },
+    {
+      name: 'Ретуш',
+      category: 'brows',
+      slug: 'retush',
+      sectionOf: ['mikrobleyding'],
+      price: '79 €',
+      details: 'До 8 седмици.',
+      blocks: [{ title: 'Кога?', text: 'Скоро.' }],
+    },
+  ];
+  const opts = { siteUrl: 'https://site.bg', base: '/', supabaseUrl: null };
+  it('shows the section with its anchor, price and text, one heading level lower', () => {
+    document.body.innerHTML = renderProcedurePage(findProcedure(list(), 'mikrobleyding')!, opts);
+    expect(document.querySelector('details > summary > h2')!.textContent).toBe('ТРАЙНОСТ');
+    const section = document.querySelector('section#retush')!;
+    expect(section.querySelector('h2')!.textContent).toBe('Ретуш');
+    expect(section.querySelector('h3')!.textContent).toBe('Кога?');
+    expect(section.textContent).toContain('79 €');
+    expect(section.textContent).toContain('До 8 седмици.');
+    expect(document.querySelectorAll('h1')).toHaveLength(1);
+  });
+  it('structured data: both prices, and an FAQPage only of the questions', () => {
+    const ref = findProcedure(list(), 'mikrobleyding')!;
+    const graph = procedureJsonLd(ref, opts)['@graph'] as Record<string, unknown>[];
+    expect(graph[1]!.offers).toMatchObject([
+      { price: '249', url: 'https://site.bg/mikrobleyding/' },
+      { name: 'Ретуш', price: '79', url: 'https://site.bg/mikrobleyding/#retush' },
+    ]);
+    const faq = graph.find((n) => n['@type'] === 'FAQPage')!;
+    expect((faq.mainEntity as { name: string }[]).map((x) => x.name)).toEqual([
+      'Боли ли?',
+      'Кога?',
+    ]);
+  });
+  it('the title has "в София" once', () => {
+    expect(procedureJsonLd(findProcedure(list(), 'mikrobleyding')!, opts)['@graph']).toMatchObject([
+      { name: 'Микроблейдинг на вежди в София – цена и резултати | Mariya Peeva PMU Studio' },
+      {},
+      {},
+      {},
+    ]);
+  });
+  it('old addresses lead to the new ones, also to a section', () => {
+    expect(procedureTarget(list(), 'mikrobleyding-na-vezhdi')).toBe('mikrobleyding/');
+    const old = oldAddresses(list());
+    expect(old.get('mikrobleyding-na-vezhdi')).toBe('mikrobleyding/');
+    expect(old.get('retush-na-vezhdi-do-8-sedmitsi-sled-protsedura')).toBe('mikrobleyding/#retush');
+    expect(old.has('hairstroke-vezhdi')).toBe(false);
+    const html = redirectHtml('mikrobleyding/#retush', { siteUrl: 'https://s.bg/R/', base: '/R/' });
+    expect(html).toContain('content="0; url=/R/mikrobleyding/#retush"');
+    expect(html).toContain('rel="canonical" href="https://s.bg/R/mikrobleyding/"');
+  });
+  it('procedure.html?p= goes on only to a page the build has', () => {
+    const built = list();
+    expect(builtTarget(built, [], 'retush')).toBe('mikrobleyding/#retush');
+    const added: Procedure = { name: 'Нова', category: 'brows', slug: 'nova' };
+    expect(builtTarget(built, [...built, added], 'nova')).toBeNull();
+    const part = { ...added, sectionOf: ['mikrobleyding'] };
+    expect(builtTarget(built, [...built, part], 'nova')).toBe('mikrobleyding/#nova');
+  });
+  it('on a built page the browser changes the body but not the title, address and H1', () => {
+    document.documentElement.innerHTML =
+      '<head><title>Т</title><link rel="canonical" href="https://site.bg/mikrobleyding/" /></head>' +
+      '<body><div data-procedure data-slug="mikrobleyding" data-sig="x"><h1>Стар H1</h1></div></body>';
+    const latest = list();
+    latest[0]!.price = '260 €';
+    latest[0]!.pageTitle = 'Нов H1';
+    expect(showProcedure(document, latest, 'mikrobleyding', opts)).toBe(true);
+    expect(document.querySelector('.procedure__facts')!.textContent).toContain('260 €');
+    expect(document.querySelector('h1')!.textContent).toBe('Стар H1');
+    expect(document.title).toBe('Т');
   });
 });

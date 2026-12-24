@@ -18,7 +18,9 @@ test.describe('Procedures page', () => {
     await page.locator('.hero').getByRole('link', { name: 'Процедури' }).click();
     await expect(page).toHaveURL(/\/services\.html$/);
     await expect(page).toHaveTitle(/^Процедури – /);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Процедури');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Процедури за вежди и мигли в София',
+    );
   });
 
   test('procedures page: a card per procedure with its name, no price', async ({ page }) => {
@@ -46,14 +48,16 @@ test.describe('Procedures page', () => {
     // from the information to the prices
     await page.getByRole('link', { name: 'Виж цените' }).click();
     await expect(page).toHaveURL(/\/prices\.html$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Цени');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Цени на микроблейдинг, Hairstroke и ламиниране на мигли',
+    );
   });
 
   test('procedures page: title and tabs stay in place while the cards scroll', async ({ page }) => {
     // client, 2026-12-17: less room above "Процедури"; the title and the tabs do not move,
     // only the procedures scroll
     await page.goto('/services.html');
-    const title = page.getByRole('heading', { level: 1, name: 'Процедури' });
+    const title = page.getByRole('heading', { level: 1, name: /^Процедури/ });
     const tabs = page.getByRole('tablist');
     const header = await page.locator('[data-header]').boundingBox();
     const titleBefore = (await title.boundingBox())!;
