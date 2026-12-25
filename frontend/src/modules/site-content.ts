@@ -8,6 +8,7 @@
  * meantime would not show (Delyan, 16 Dec).
  */
 import { supabaseConfig } from '../lib/supabase.ts';
+import { readPhotoFiles } from './photo-files.ts';
 import { reloadOnReturn } from './reload-on-return.ts';
 import type { SupabaseConfig } from '../lib/supabase-config.ts';
 import { faqJsonLd, jsonLdScript, priceCatalogJsonLd } from '../lib/seo.ts';
@@ -47,6 +48,7 @@ export async function initSiteContent(
     applySiteContent(root, content, {
       assetBase: import.meta.env.BASE_URL,
       supabaseUrl: config.url,
+      files: readPhotoFiles(root),
     });
   };
   await load();

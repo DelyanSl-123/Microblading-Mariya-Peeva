@@ -11,8 +11,10 @@ import {
   DEFAULT_TITLES,
   LIMITS,
   PRICE_CATEGORIES,
+  defaultPhotoAlt,
   hasTitle,
-  procedureHref,
+  listPrice,
+  procedureLinks,
   procedureRefs,
   uploadUrl,
   sectionLabel,
@@ -258,6 +260,10 @@ function mountEditor<S>(
 
   render();
   refreshDirty();
+  if (kind === 'prices' || kind === 'procedures')
+    redraw[kind] = () => {
+      if (!parts.some((p) => p.body.contains(document.activeElement))) render();
+    };
 }
 
 // ------------------------------------------------------------------------------ shared bits
@@ -714,6 +720,47 @@ const setBold = (target: { bold?: boolean }, bold: boolean) => {
 };
 
 /**
+ * What each of the two lists needs from the other one (as last saved): the price list links its
+ * rows to procedures, and a procedure shows the price of its row.
+ */
+const linked: { prices: PriceGroup[]; procedures: Procedure[] } = { prices: [], procedures: [] };
+/** Redraws the other list after a save, when it has no changes being typed. */
+const redraw: { prices?: () => void; procedures?: () => void } = {};
+
+/** "Води към страница": the procedure a price row belongs to, or none. */
+function procedureLinkField(
+  key: string,
+  value: string | undefined,
+  onChange: (slug: string | undefined) => void,
+): HTMLElement {
+  const id = `f-${key.replace(/\./g, '-')}`;
+  const refs = procedureRefs(linked.procedures);
+  const select = el(
+    'select',
+    { id, class: 'input', 'data-field': key, 'aria-describedby': `${id}-hint` },
+    el('option', { value: '', text: 'Без линк' }),
+    ...refs.map((r) => el('option', { value: r.slug, text: r.procedure.name })),
+    // the procedure was deleted: the row keeps showing as it is on the site, without a link
+    value && !refs.some((r) => r.slug === value)
+      ? el('option', { value, text: 'Изтрита процедура (без линк)' })
+      : null,
+  );
+  select.value = value ?? '';
+  select.addEventListener('change', () => onChange(select.value || undefined));
+  return el(
+    'div',
+    { class: 'field edit-row__link' },
+    el('label', { class: 'field__label', for: id, text: 'Води към процедура' }),
+    select,
+    el('p', {
+      class: 'field__hint',
+      id: `${id}-hint`,
+      text: 'Името в „Цени“ става линк, а цената се показва и в страницата на процедурата.',
+    }),
+  );
+}
+
+/**
  * The optional text under a price row: "Добави описание" opens the field, "Махни описанието"
  * removes it (the price page then shows only the name and the price).
  */
@@ -779,6 +826,42 @@ const droppedPhotos = (a: Procedure[], b: Procedure[]): string[] => {
   return [...photoPaths(a)].filter((p) => !keep.has(p));
 };
 
+/** Drops the descriptions of photos the procedure no longer has. */
+function keepPhotoAlts(p: Procedure): void {
+  const own = Object.entries(p.photoAlts ?? {}).filter(
+    ([path]) => path === p.cover || p.photos?.includes(path),
+  );
+  if (own.length) p.photoAlts = Object.fromEntries(own);
+  else delete p.photoAlts;
+}
+
+/** "Описание на снимката": the alt text; empty = the standard one, shown as an example. */
+function photoAltField(
+  api: EditorApi<Procedure[]>,
+  pi: number,
+  item: Procedure,
+  path: string,
+  label: string,
+  fallback: string,
+): HTMLElement {
+  return textField({
+    key: `procedures.${pi}.photoAlts.${path}`,
+    label,
+    value: item.photoAlts?.[path] ?? '',
+    max: LIMITS.photoAlt,
+    placeholder: fallback,
+    onInput: (v) =>
+      api.edit((s) => {
+        const target = s[pi]!;
+        const alts = { ...target.photoAlts };
+        if (v.trim()) alts[path] = v;
+        else delete alts[path];
+        if (Object.keys(alts).length) target.photoAlts = alts;
+        else delete target.photoAlts;
+      }),
+  });
+}
+
 /**
  * Photos of a procedure: "Добави снимки" uploads them at once (whole photo in a 4:5 frame,
  * like the gallery), the arrows reorder them and ✕ takes one out. Everything is saved with the
@@ -793,6 +876,7 @@ function photosEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure):
     if (!target) return;
     if (next.length) target.photos = next;
     else delete target.photos;
+    keepPhotoAlts(target);
     api.change(state, focusKey);
   };
   const status = el('p', {
@@ -804,7 +888,10 @@ function photosEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure):
   const base = supabaseConfig?.url ?? '';
   const list = el(
     'ul',
-    { class: 'proc-photos', 'aria-label': `Снимки: ${item.name || 'процедура'}` },
+    {
+      class: 'proc-photos proc-photos--described',
+      'aria-label': `Снимки: ${item.name || 'процедура'}`,
+    },
     ...photos.map((path, k) =>
       el(
         'li',
@@ -852,6 +939,18 @@ function photosEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure):
               photos.filter((_, j) => j !== k),
               `${key}.add`,
             ),
+          ),
+        ),
+        photoAltField(
+          api,
+          pi,
+          item,
+          path,
+          `Описание на снимка ${k + 1}`,
+          // numbered like on the page, where the main photo is not shown
+          defaultPhotoAlt(
+            item.name || 'Процедура',
+            photos.filter((p) => p !== item.cover).indexOf(path) + 1 || k + 1,
           ),
         ),
       ),
@@ -909,6 +1008,12 @@ function photosEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure):
     { class: 'edit-row__photos' },
     el('p', { class: 'field__label', text: `Снимки (${photos.length} от ${LIMITS.itemPhotos})` }),
     photos.length ? list : null,
+    photos.length
+      ? el('p', {
+          class: 'field__hint',
+          text: 'Описанието помага на Google и на хора с екранен четец. Празно = стандартното (бледият текст).',
+        })
+      : null,
     add,
     input,
     status,
@@ -927,6 +1032,7 @@ function coverEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
     if (!target) return;
     if (cover) target.cover = cover;
     else delete target.cover;
+    keepPhotoAlts(target);
     api.change(state, focusKey);
   };
   const status = el('p', {
@@ -1009,16 +1115,17 @@ function coverEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
 }
 
 /**
- * Everything on the procedure's own page (procedure.html?p=…): its title (when it differs from
+ * Everything on the procedure's own page (/<slug>/): its title (when it differs from
  * the name on the card), main photo, key facts, text and photos.
  */
 function pageEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
   const slug = procedureRefs(api.state).find((r) => r.procedure === item)?.slug;
+  const href = slug && procedureLinks(api.state).get(slug);
   const link =
-    slug && item.name.trim()
+    href && item.name.trim()
       ? el('a', {
           class: 'edit-row__page-link',
-          href: `${import.meta.env.BASE_URL}${procedureHref(slug)}`,
+          href: `${import.meta.env.BASE_URL}${href}`,
           target: '_blank',
           rel: 'noopener',
           text: 'Отвори страницата (нов прозорец)',
@@ -1040,12 +1147,53 @@ function pageEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
       hint: 'Остави го празно, ако е същото като името отвън.',
       onInput: (v) => setOptional(api, pi, 'pageTitle', v),
     }),
+    item.slug
+      ? el('p', {
+          class: 'field__hint',
+          text: `Адрес: /${href}. Не се променя, когато смениш името.`,
+        })
+      : null,
+    sectionOfField(api, pi, item),
     factsFields(api, pi, item),
     coverEditor(api, pi, item),
     detailsField(api, pi, item),
     blocksEditor(api, pi, item),
     photosEditor(api, pi, item),
     link,
+  );
+}
+
+/**
+ * "Показвай като секция в": the pages the procedure is part of instead of having its own. Not
+ * offered while other procedures are sections of this one.
+ */
+function sectionOfField(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
+  const own = item.slug;
+  if (own && api.state.some((p) => p.sectionOf?.includes(own))) return null;
+  const pages = api.state.filter((p) => p !== item && p.slug && !p.sectionOf?.length);
+  if (!pages.length) return null;
+  const key = `procedures.${pi}.sectionOf`;
+  return el(
+    'fieldset',
+    { class: 'edit-row__pages' },
+    el('legend', { class: 'field__label', text: 'Показвай като секция в страницата на' }),
+    el('p', { class: 'field__hint', text: 'Без отметка процедурата има собствена страница.' }),
+    ...pages.map((page) =>
+      blockCheck(
+        `${key}.${page.slug}`,
+        page.name,
+        item.sectionOf?.includes(page.slug!) === true,
+        (on) => {
+          const state = clone(api.state);
+          const target = state[pi]!;
+          const next = (target.sectionOf ?? []).filter((s) => s !== page.slug);
+          if (on) next.push(page.slug!);
+          if (next.length) target.sectionOf = next;
+          else delete target.sectionOf;
+          api.change(state, `${key}.${page.slug}`);
+        },
+      ),
+    ),
   );
 }
 
@@ -1062,9 +1210,23 @@ function setOptional(
   });
 }
 
+/** The price when it comes from the price list: shown, but changed only there. */
+function readOnlyPrice(pi: number, price: string): HTMLElement {
+  const field = textField({
+    key: `procedures.${pi}.listPrice`,
+    label: 'Цена (от „Ценоразпис“)',
+    value: price,
+    max: 200,
+    onInput: () => undefined,
+  });
+  field.querySelector('input')!.readOnly = true;
+  return field;
+}
+
 /** The box with the three icons on the page: price, duration and how long the result lasts. */
 function factsFields(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
   const hintId = `proc-facts-hint-${pi}`;
+  const fromList = item.slug ? listPrice(linked.prices, item.slug) : '';
   return el(
     'div',
     {
@@ -1073,13 +1235,15 @@ function factsFields(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
       'aria-label': 'Поле с иконки',
       'aria-describedby': hintId,
     },
-    priceField({
-      key: `procedures.${pi}.price`,
-      label: 'Цена',
-      value: item.price ?? '',
-      max: LIMITS.price,
-      onInput: (v) => setOptional(api, pi, 'price', v),
-    }),
+    fromList
+      ? readOnlyPrice(pi, fromList)
+      : priceField({
+          key: `procedures.${pi}.price`,
+          label: 'Цена',
+          value: item.price ?? '',
+          max: LIMITS.price,
+          onInput: (v) => setOptional(api, pi, 'price', v),
+        }),
     textField({
       key: `procedures.${pi}.duration`,
       label: 'Времетраене',
@@ -1097,7 +1261,9 @@ function factsFields(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
     el('p', {
       class: 'field__hint',
       id: hintId,
-      text: 'Показват се с иконки под заглавието. Празното не се показва. Цената тук е отделна от „Ценоразпис“ – при промяна смени и двете.',
+      text: fromList
+        ? 'Показват се с иконки под заглавието. Празното не се показва. Цената идва от „Ценоразпис“ – смени я там.'
+        : 'Показват се с иконки под заглавието. Празното не се показва. За автоматична цена избери процедурата в „Ценоразпис“, поле „Води към процедура“.',
     }),
   );
 }
@@ -1260,7 +1426,18 @@ const pricesSpec: EditorSpec<PriceGroup[]> = {
   saveLabel: 'Запази ценоразписа',
   savedText: 'Ценоразписът е запазен. Сайтът вече показва новите цени.',
   validate: validatePrices,
-  save: (sb, groups) => sb.rpc('admin_save_prices', { p_groups: groups }),
+  // "procedure" is always sent: a missing one means an older admin page, and the link is kept
+  save: (sb, groups) =>
+    sb.rpc('admin_save_prices', {
+      p_groups: groups.map((g) => ({
+        ...g,
+        items: g.items.map((i) => ({ ...i, procedure: i.procedure ?? '' })),
+      })),
+    }),
+  onSaved: (_sb, _before, after) => {
+    linked.prices = after;
+    redraw.procedures?.();
+  },
   render: (api) => renderPriceList(api),
 };
 
@@ -1327,6 +1504,13 @@ function renderPriceList(api: EditorApi<PriceGroup[]>): Node[] {
             boldToggle(`groups.${gi}.items.${ii}.bold`, it.bold === true, '(на „Цени“)', (v) =>
               api.edit((s) => setBold(s[gi]!.items[ii]!, v)),
             ),
+            procedureLinkField(`groups.${gi}.items.${ii}.procedure`, it.procedure, (slug) =>
+              api.edit((s) => {
+                const row = s[gi]!.items[ii]!;
+                if (slug) row.procedure = slug;
+                else delete row.procedure;
+              }),
+            ),
             descriptionEditor(api, gi, ii, it, g.items, setItems),
           ),
         ),
@@ -1379,7 +1563,15 @@ const proceduresSpec: EditorSpec<Procedure[]> = {
   saveLabel: 'Запази процедурите',
   savedText: 'Процедурите са запазени. Сайтът вече ги показва.',
   validate: validateProcedures,
-  save: (sb, procedures) => sb.rpc('admin_save_procedures', { p_items: procedures }),
+  save: (sb, procedures) => {
+    // A new procedure gets its permanent address with its first save.
+    for (const { slug, procedure } of procedureRefs(procedures)) procedure.slug = slug;
+    return sb.rpc('admin_save_procedures', { p_items: procedures });
+  },
+  onSaved: (_sb, _before, after) => {
+    linked.procedures = after;
+    redraw.prices?.();
+  },
   render: (api) => renderProcedures(api),
 };
 
@@ -1649,6 +1841,8 @@ export function initContentEditors(
   content: SiteContent,
   root: Document = document,
 ): void {
+  linked.prices = clone(content.prices);
+  linked.procedures = clone(content.procedures);
   const specs = {
     hero: heroSpec,
     sections: sectionsSpec,

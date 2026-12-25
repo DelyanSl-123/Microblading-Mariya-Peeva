@@ -9,7 +9,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { STORAGE_BUCKET, uploadUrl, type SitePhoto } from '../lib/site-content.ts';
 import {
-  DEFAULT_PHOTO_ALT,
+  galleryPhotoAlt,
   PHOTO_SIZES,
   contentErrorMessage,
   move,
@@ -167,7 +167,7 @@ export async function initAdminPhotos(
             el(
               'div',
               { class: 'field' },
-              el('label', { class: 'field__label', for: id, text: `Снимка ${i + 1} – описание` }),
+              el('label', { class: 'field__label', for: id, text: `Описание на снимка ${i + 1}` }),
               altInput,
               error,
             ),
@@ -204,6 +204,7 @@ export async function initAdminPhotos(
     for (const [n, file] of files.entries()) {
       say(`Подготвям снимка ${n + 1} от ${files.length}…`, 'info');
       const path = newUploadPath();
+      const alt = galleryPhotoAlt(photos.length + 1);
       const names = PHOTO_SIZES.map((s) => `${path}-${s}.jpg`);
       try {
         const bitmap = await decode(file);
@@ -220,10 +221,10 @@ export async function initAdminPhotos(
         }
         const { data, error } = await supabase.rpc('admin_add_photo', {
           p_path: path,
-          p_alt: DEFAULT_PHOTO_ALT,
+          p_alt: alt,
         });
         if (error) throw error;
-        photos = [...photos, { id: Number(data), path, alt: DEFAULT_PHOTO_ALT }];
+        photos = [...photos, { id: Number(data), path, alt }];
         added++;
       } catch (err) {
         await storage.remove(names).catch(() => undefined);

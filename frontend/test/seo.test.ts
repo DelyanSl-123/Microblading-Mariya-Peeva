@@ -118,14 +118,11 @@ describe('sitemap and robots', () => {
     expect(prio('terms.html')).toBe('0.3');
   });
   it('lists the page of every procedure after the main pages', () => {
-    const xml = sitemapXml('https://studio.bg/', '2026-12-09', undefined, [
-      '/procedure/retush/',
-      '/procedure/a&b/',
-    ]);
+    const xml = sitemapXml('https://studio.bg/', '2026-12-09', undefined, ['/retush/', '/a&b/']);
     expect(xml).toContain(
-      '<loc>https://studio.bg/procedure/retush/</loc>\n    <lastmod>2026-12-09</lastmod>\n    <priority>0.6</priority>',
+      '<loc>https://studio.bg/retush/</loc>\n    <lastmod>2026-12-09</lastmod>\n    <priority>0.8</priority>',
     );
-    expect(xml).toContain('<loc>https://studio.bg/procedure/a&amp;b/</loc>');
+    expect(xml).toContain('<loc>https://studio.bg/a&amp;b/</loc>');
     expect(xml.indexOf('cookies.html')).toBeLessThan(xml.indexOf('retush'));
   });
 });
@@ -231,12 +228,10 @@ describe('llmsTxt', () => {
       instagram: '',
       prices: [],
       faq: [],
-      procedures: [
-        { name: 'Ретуш', path: 'procedure/retush/', summary: 'Освежаване <b>на</b> цвета.' },
-      ],
+      procedures: [{ name: 'Ретуш', path: 'retush/', summary: 'Освежаване <b>на</b> цвета.' }],
     });
     expect(withProcedures).toContain(
-      '## Процедури\n\n- [Ретуш](https://x.bg/procedure/retush/): Освежаване на цвета.',
+      '## Процедури\n\n- [Ретуш](https://x.bg/retush/): Освежаване на цвета.',
     );
     expect(txt).not.toContain('\n## Процедури\n');
   });

@@ -191,7 +191,7 @@ test.describe('Mobile only', () => {
       .getByRole('link', { name: 'Процедури' })
       .click();
     await expect(page).toHaveURL(/\/services\.html$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Процедури' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^Процедури/ })).toBeVisible();
   });
 
   test('open hamburger menu closes on a tap outside it, but not on the header', async ({

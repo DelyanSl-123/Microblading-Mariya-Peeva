@@ -4,30 +4,34 @@ import { resolve } from 'node:path';
 import {
   DEFAULT_CONTENT,
   DEFAULT_HERO_LAYOUT,
-  parseHeroLayout,
+  SECTION_KEYS,
   escapeHtml,
   fetchSiteContent,
-  SECTION_KEYS,
   fillContentMarkers,
   fillTitles,
+  guessCategory,
   isRegionEmpty,
   normalizeSectionOrder,
   orderSections,
-  renderHero,
-  titleHtml,
   paragraphs,
+  parseHeroLayout,
   parseSiteContent,
+  pricedProcedures,
+  procedureHref,
+  procedureLinks,
+  procedurePages,
+  procedurePhotos,
+  procedureRefs,
   regionSignature,
   renderAbout,
   renderFaq,
+  renderHero,
   renderPhotos,
-  renderPrices,
   renderPriceTabs,
+  renderPrices,
   renderProcedureTabs,
-  guessCategory,
-  procedureHref,
-  procedureRefs,
   slugify,
+  titleHtml,
   type PriceGroup,
   type Procedure,
   type SiteContent,
@@ -174,7 +178,7 @@ describe('rendering', () => {
     expect(info.match(/<li class="procedure-card">/g)).toHaveLength(2);
     // the name leads to the procedure's own page; no price (only on prices.html) and no text
     expect(info).toContain(
-      '<h3 class="procedure-card__name"><a href="procedure/laminirane/">Ламиниране</a></h3><div class="procedure-card__actions">',
+      '<h3 class="procedure-card__name"><a href="laminirane/">Ламиниране</a></h3><div class="procedure-card__actions">',
     );
     expect(info).not.toContain('59 €');
     expect(info).not.toContain('procedure-card__price');
@@ -184,11 +188,11 @@ describe('rendering', () => {
       '<a class="btn btn--primary procedure-card__book" href="./#booking">Запиши час<span class="visually-hidden"> – Lash Filler</span></a>',
     );
     expect(info).toContain(
-      '<a class="procedure-card__more" href="procedure/lash-filler/">Виж детайли<span class="visually-hidden"> – Lash Filler</span><svg',
+      '<a class="procedure-card__more" href="lash-filler/">Виж детайли<span class="visually-hidden"> – Lash Filler</span><svg',
     );
     // the photo link repeats the name link, so it is hidden from keyboard and screen readers
     expect(info).toContain(
-      '<a class="procedure-card__media" href="procedure/laminirane/" tabindex="-1" aria-hidden="true">',
+      '<a class="procedure-card__media" href="laminirane/" tabindex="-1" aria-hidden="true">',
     );
     expect(info).not.toContain('<table');
     const prices = renderPriceTabs(groups);
@@ -286,14 +290,14 @@ describe('rendering', () => {
       `${urls.supabaseUrl}/storage/v1/object/public/site-photos/${p}-${w}.jpg`;
     // the first photo only: A once (PhiBrows), B once (Ретуш), never PhiBrows' second photo
     // (one picture per card: no blurred copy behind it any more)
-    expect(html.match(/<img class="procedure-card__img" /g)).toHaveLength(2);
+    expect(html.match(/class="procedure-card__img" /g)).toHaveLength(2);
     expect(html).not.toContain('procedure-card__backdrop');
     expect(html.split(`src="${src(A)}"`)).toHaveLength(2);
     expect(html.split(`src="${src(B)}"`)).toHaveLength(2);
     expect(html.indexOf(src(A))).toBeLessThan(html.indexOf('PhiBrows &lt;x&gt;'));
-    // decorative (the name is the link text), lazy, with a sharper copy for wide screens
+    // described for image search (the link itself is hidden from screen readers), lazy, with a sharper copy for wide screens
     expect(html).toMatch(
-      /<span class="procedure-card__photo"><img class="procedure-card__img" [^>]*srcset="[^"]*-800\.jpg 800w, [^"]*-1600\.jpg 1600w"[^>]*loading="lazy"[^>]*alt="" \/><\/span>/,
+      /<span class="procedure-card__photo"><img [^>]*srcset="[^"]*-800\.jpg 800w, [^"]*-1600\.jpg 1600w"[^>]*class="procedure-card__img" loading="lazy"[^>]*alt="PhiBrows &lt;x&gt; преди и след" \/><\/span>/,
     );
     // the name is escaped
     expect(html).toContain('>PhiBrows &lt;x&gt;</a></h3>');
@@ -322,11 +326,9 @@ describe('rendering', () => {
       ],
       urls,
     );
-    const srcs = [
-      ...html.matchAll(
-        /<img class="procedure-card__img" src="[^"]*\/(uploads\/[0-9a-f]+)-800\.jpg"/g,
-      ),
-    ].map((m) => m[1]);
+    const srcs = [...html.matchAll(/<img src="[^"]*\/(uploads\/[0-9a-f]+)-800\.jpg"/g)].map(
+      (m) => m[1],
+    );
     expect(srcs).toEqual([C, A, C]);
   });
   it('reads the photos of a procedure: only upload paths, once each, at most 12', () => {
@@ -450,7 +452,7 @@ describe('fillContentMarkers', () => {
     );
     expect(html.match(/role="tabpanel"/g)).toHaveLength(3);
     expect(html).toContain(
-      '<a href="procedure/lash-filler-boyadisvane/">Lash Filler + боядисване</a></h3>',
+      '<a href="laminirane-na-migli/#lash-filler-boyadisvane">Lash Filler + боядисване</a></h3>',
     );
     expect(html).not.toContain('pricelist__price');
   });
@@ -677,6 +679,94 @@ describe('pages of the procedures', () => {
       'vezhdi-ustni-ochna-liniya',
       'phibrows-mikrobleyding-2',
     ]);
-    expect(procedureHref('a-b')).toBe('procedure/a-b/');
+    expect(procedureHref('a-b')).toBe('a-b/');
+  });
+
+  const seo: Procedure[] = [
+    { name: 'Ново име', category: 'brows', slug: 'mikrobleyding' },
+    { name: 'Hairstroke', category: 'brows', slug: 'hairstroke' },
+    {
+      name: 'Ретуш',
+      category: 'brows',
+      slug: 'retush',
+      sectionOf: ['mikrobleyding', 'hairstroke'],
+      price: '1 €',
+    },
+    { name: 'Изгубена', category: 'brows', slug: 'izgubena', sectionOf: ['nyama'] },
+  ];
+  it('the saved address stays when the name changes; the site keeps some for itself', () => {
+    expect(procedureRefs(seo)[0]!.slug).toBe('mikrobleyding');
+    const refs = procedureRefs([
+      { name: 'Images', category: 'brows' },
+      { name: 'Ретуш', category: 'brows' },
+      { name: 'Х', category: 'brows', slug: 'retush' },
+    ]);
+    expect(refs.map((r) => r.slug)).toEqual(['images-2', 'retush-2', 'retush']);
+  });
+  it('sections are on the pages chosen for them; one without a page gets its own', () => {
+    const pages = procedurePages(seo);
+    expect(pages.map((p) => [p.slug, (p.sections ?? []).map((x) => x.slug)])).toEqual([
+      ['mikrobleyding', ['retush']],
+      ['hairstroke', ['retush']],
+      ['izgubena', []],
+    ]);
+    expect(Object.fromEntries(procedureLinks(seo))).toEqual({
+      mikrobleyding: 'mikrobleyding/',
+      hairstroke: 'hairstroke/',
+      retush: 'mikrobleyding/#retush',
+      izgubena: 'izgubena/',
+    });
+  });
+  it('the linked price row gives the price of the page; without one the typed price stays', () => {
+    const row = (procedure?: string) => [
+      { title: 'Г', category: 'brows' as const, items: [{ name: 'Р', price: '79 €', procedure }] },
+    ];
+    expect(pricedProcedures({ procedures: seo, prices: row('retush') })[2]!.price).toBe('79 €');
+    expect(pricedProcedures({ procedures: seo, prices: row() })[2]!.price).toBe('1 €');
+    expect(seo[2]!.price).toBe('1 €');
+  });
+  it('price list: only the name of a linked row is a link, with an arrow', () => {
+    const items = [
+      { name: 'Ретуш', price: '79 €', procedure: 'retush', description: 'Текст' },
+      { name: 'Оформяне', price: '12 €' },
+      { name: 'Изтрита', price: '5 €', procedure: 'nyama' },
+    ];
+    document.body.innerHTML = renderPriceTabs(
+      [{ title: 'Г', category: 'brows', items }],
+      procedureLinks(seo),
+    );
+    const links = [...document.querySelectorAll('a')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['mikrobleyding/#retush']);
+    expect(links[0]!.querySelector('.pricelist__link-text')!.textContent).toBe('Ретуш');
+    expect(links[0]!.querySelector('[aria-hidden="true"]')!.textContent).toContain('→');
+    expect(links[0]!.closest('td')).toBeNull();
+    expect(document.querySelector('.pricelist__desc')!.closest('a')).toBeNull();
+  });
+  it('a photo the build copied is shown from the site as AVIF and WebP, described', () => {
+    const A = 'uploads/0123456789abcdef0123456789abcdef';
+    const opts = { files: { [A]: 'retush-predi-sled-01' }, supabaseUrl: null, assetBase: '/b/' };
+    const html = procedurePhotos('Ретуш', [A], opts, 'x');
+    expect(html).toContain('/b/images/results/retush-predi-sled-01-800.avif 800w');
+    expect(html).toContain('/b/images/results/retush-predi-sled-01.webp 1600w');
+    expect(html).toContain('href="/b/images/results/retush-predi-sled-01.webp"');
+    expect(html).toContain('alt="Ретуш преди и след – 1"');
+    expect(procedurePhotos('Р', [A], opts, 'x', { alts: { [A]: 'Моята <снимка>' } })).toContain(
+      'alt="Моята &lt;снимка&gt;"',
+    );
+  });
+  it('reads addresses, sections and descriptions from the server; malformed ones are dropped', () => {
+    const A = 'uploads/0123456789abcdef0123456789abcdef';
+    const read = (p: Record<string, unknown>) =>
+      parseSiteContent({
+        photos: [],
+        faq: [],
+        prices: [{ title: 'Г', items: [{ name: 'Р', price: '1 €', procedure: '../x' }] }],
+        procedures: [{ name: 'Р', category: 'brows', ...p }],
+      })!;
+    const good = { slug: 'a-b', sectionOf: ['c'], photos: [A], photoAlts: { [A]: 'Х' } };
+    expect(read(good).procedures[0]).toMatchObject(good);
+    const bad = read({ slug: '../x', sectionOf: ['Я'], photoAlts: { [A]: 'няма такава' } });
+    expect(bad.procedures[0]).toEqual({ name: 'Р', category: 'brows' });
+    expect(bad.prices[0]!.items[0]).toEqual({ name: 'Р', price: '1 €' });
   });
 });

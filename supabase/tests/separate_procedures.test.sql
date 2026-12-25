@@ -19,15 +19,17 @@ select is(jsonb_array_length(public.site_content() -> 'procedures'),
 select is(public.site_content() #> '{procedures,0}',
   '{"name": "PhiBrows микроблейдинг", "category": "brows", "bold": false, "details": "",
     "cover": null, "photos": [], "blocks": [],
-    "pageTitle": "", "price": "249 €", "duration": "", "lasting": ""}'::jsonb,
+    "pageTitle": "Микроблейдинг на вежди в София", "price": "249 €", "duration": "",
+    "lasting": "", "slug": "mikrobleyding", "sectionOf": [], "photoAlts": {}}'::jsonb,
   'the first procedure keeps its name and tab');
 select is((select array_agg(p ->> 'category' order by o) from jsonb_array_elements(
            public.site_content() -> 'procedures') with ordinality x(p, o) where o in (1, 8, 11)),
   array['brows', 'lashes', 'removal'], 'each procedure is in the tab of its old price group');
 select hasnt_column('public', 'price_items', 'photos', 'the price rows have no photos any more');
 select is(public.site_content() #> '{prices,0,items,0}',
-  '{"name": "PhiBrows микроблейдинг", "price": "249 €", "description": "", "bold": false}'::jsonb,
-  'a price row has only name, price, description and bold');
+  '{"name": "PhiBrows микроблейдинг", "price": "249 €", "description": "", "bold": false,
+    "procedure": "mikrobleyding"}'::jsonb,
+  'a price row has only name, price, description, bold and its procedure');
 
 select table_privs_are('public', 'procedures', 'anon', array[]::text[],
   'visitors cannot read the table directly');

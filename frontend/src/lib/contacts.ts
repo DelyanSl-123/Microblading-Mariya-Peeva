@@ -12,6 +12,12 @@ export interface StudioContacts {
   phoneDisplay: string;
   /** Instagram username without "@"; empty = open the Instagram home / inbox instead of the profile / a direct chat. */
   instagram: string;
+  /** Full address of the Facebook page; empty = there is none yet. */
+  facebook: string;
+  /** Full address of the TikTok profile; empty = there is none. */
+  tiktok: string;
+  /** Full Google Maps address of the Google Business Profile (https://www.google.com/maps/place/…). */
+  googleProfile: string;
   /** Text prefilled in the WhatsApp chat. */
   whatsappText: string;
   /** Where the studio is (shown in Контакти, on the map and in the structured data). */
@@ -21,6 +27,8 @@ export interface StudioContacts {
     street: string;
     district: string;
     city: string;
+    /** Where the studio is on the map, for the structured data; null = not known yet. */
+    geo: { latitude: number; longitude: number } | null;
   };
   /** Details the legal pages must show (ЗЕТ чл. 4, ОРЗД чл. 13). Empty = shown as a placeholder. */
   legal: {
@@ -39,6 +47,9 @@ export const CONTACTS: StudioContacts = {
   phone: '+359894434053',
   phoneDisplay: '+359 894 434 053',
   instagram: 'mariyapeeva_browartist',
+  facebook: '', // TODO: from the client
+  tiktok: '', // TODO: from the client, only if there is a profile
+  googleProfile: '', // TODO: from the client
   whatsappText: 'Здравейте! Искам да попитам за процедура.',
   // Given by Delyan on 2026-12-09.
   studio: {
@@ -46,6 +57,7 @@ export const CONTACTS: StudioContacts = {
     street: 'ул. „Тодор Колев“ 5',
     district: 'кв. Витоша',
     city: 'София',
+    geo: null, // TODO: exact coordinates from the Google profile
   },
   legal: {
     entity: '', // PLACEHOLDER
@@ -122,6 +134,23 @@ export function contactLinks(c: StudioContacts = CONTACTS): ContactLinks {
   };
 }
 
+/** The studio's profiles for schema.org sameAs: only the ones that exist. */
+export const profileLinks = (c: StudioContacts = CONTACTS): string[] =>
+  [contactLinks(c).instagramProfile, c.facebook, c.tiktok, c.googleProfile]
+    .map((u) => u.trim())
+    .filter(Boolean);
+
+/** Fills the parts of the JSON-LD in index.html that are not plain texts. */
+function fillJsonLd(html: string, c: StudioContacts): string {
+  const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+  const { geo } = c.studio;
+  return html
+    .replace(/\["__CONTACT_SAME_AS__"\]/g, () => json(profileLinks(c)))
+    .replace(/"geo": "__CONTACT_GEO__",\s*/g, () =>
+      geo ? `"geo": ${json({ '@type': 'GeoCoordinates', ...geo })},\n            ` : '',
+    );
+}
+
 /** Replaces the __CONTACT_*__ and __LEGAL_*__ markers in HTML with the configured values (HTML-escaped). */
 export function fillContactMarkers(html: string, c: StudioContacts = CONTACTS): string {
   const links = contactLinks(c);
@@ -134,6 +163,9 @@ export function fillContactMarkers(html: string, c: StudioContacts = CONTACTS): 
     __CONTACT_INSTAGRAM__: links.instagram,
     __CONTACT_INSTAGRAM_PROFILE__: links.instagramProfile,
     __CONTACT_INSTAGRAM_USER__: c.instagram.trim().replace(/^@/, ''),
+    // the footer opens the network's home page until the profile is known
+    __CONTACT_FACEBOOK__: c.facebook.trim() || 'https://www.facebook.com/',
+    __CONTACT_TIKTOK__: c.tiktok.trim() || 'https://www.tiktok.com/',
     __CONTACT_STUDIO__: c.studio.name.trim(),
     __CONTACT_STREET__: c.studio.street.trim(),
     __CONTACT_DISTRICT__: c.studio.district.trim(),
@@ -149,7 +181,7 @@ export function fillContactMarkers(html: string, c: StudioContacts = CONTACTS): 
   };
   const esc = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return html.replace(/__(?:CONTACT|LEGAL)_[A-Z0-9]+(?:_[A-Z0-9]+)*__/g, (m) =>
+  return fillJsonLd(html, c).replace(/__(?:CONTACT|LEGAL)_[A-Z0-9]+(?:_[A-Z0-9]+)*__/g, (m) =>
     m in values ? esc(values[m]!) : m,
   );
 }

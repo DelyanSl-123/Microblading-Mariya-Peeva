@@ -365,8 +365,8 @@ export function demoContent() {
         title: 'Перманентен грим',
         category: 'brows',
         items: [
-          { name: 'PhiBrows микроблейдинг', price: '249 €' },
-          { name: 'Ретуш', price: '79 €' },
+          { name: 'PhiBrows микроблейдинг', price: '249 €', procedure: 'mikrobleyding' },
+          { name: 'Ретуш', price: '79 €', procedure: 'retush' },
         ],
       },
       {
@@ -376,6 +376,7 @@ export function demoContent() {
           {
             name: 'Ламиниране + боядисване',
             price: '59 €',
+            procedure: 'laminirane-na-migli',
             description: 'Повдигнати мигли до 8 седмици.\nБез удължаване.',
           },
         ],
@@ -383,12 +384,15 @@ export function demoContent() {
     ],
     // separate from the prices (client, 14 Dec); the same names, so the pages match up
     procedures: [
-      { name: 'PhiBrows микроблейдинг', category: 'brows' },
-      { name: 'Ретуш', category: 'brows' },
-      { name: 'Ламиниране + боядисване', category: 'lashes' },
+      { name: 'PhiBrows микроблейдинг', category: 'brows', slug: 'mikrobleyding' },
+      { name: 'Ретуш', category: 'brows', slug: 'retush', sectionOf: ['mikrobleyding'] },
+      { name: 'Ламиниране + боядисване', category: 'lashes', slug: 'laminirane-na-migli' },
     ] as {
       name: string;
       category: string;
+      slug?: string;
+      sectionOf?: string[];
+      photoAlts?: Record<string, string>;
       bold?: boolean;
       pageTitle?: string;
       price?: string;

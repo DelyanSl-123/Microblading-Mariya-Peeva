@@ -113,8 +113,8 @@ select lives_ok($$select public.admin_save_prices(
   'admin saves a new price list');
 select is(public.site_content() -> 'prices',
   '[{"title": "Вежди", "category": "brows",
-     "items": [{"name": "Микроблейдинг", "price": "260 €", "description": "", "bold": false},
-               {"name": "Ретуш", "price": "от 80 €", "description": "", "bold": false}]}]'::jsonb,
+     "items": [{"name": "Микроблейдинг", "price": "260 €", "description": "", "bold": false, "procedure": ""},
+               {"name": "Ретуш", "price": "от 80 €", "description": "", "bold": false, "procedure": ""}]}]'::jsonb,
   'the new price list replaces the old one');
 select throws_ok($$select public.admin_save_prices('[{"title": "Празна", "items": []}]')$$,
   '22023', 'invalid_input', 'a group without rows is rejected');

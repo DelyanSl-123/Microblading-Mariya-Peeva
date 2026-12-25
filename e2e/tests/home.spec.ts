@@ -92,7 +92,12 @@ test.describe('Home page', () => {
     ) as { itemOffered: { name: string }; price?: string; priceCurrency?: string }[];
     const names = await page
       .locator('[data-panel] tbody tr th[scope="row"]')
-      .evaluateAll((ths) => ths.map((th) => th.firstChild?.textContent?.trim() ?? ''));
+      .evaluateAll((ths) =>
+        ths.map(
+          (th) =>
+            (th.querySelector('.pricelist__link-text') ?? th.firstChild)?.textContent?.trim() ?? '',
+        ),
+      );
     expect(offers.map((o) => o.itemOffered.name)).toEqual(names);
     const phibrows = offers.find((o) => o.itemOffered.name === 'PhiBrows микроблейдинг');
     expect(phibrows).toMatchObject({ price: '249', priceCurrency: 'EUR' });

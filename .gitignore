@@ -11,3 +11,5 @@ playwright-report/
 .lighthouseci/
 coverage/
 .DS_Store
+# the admin's photos, copied from Supabase by every build (frontend/build/photo-files.ts)
+frontend/public/images/results/*-predi-sled-*

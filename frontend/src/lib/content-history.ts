@@ -189,6 +189,9 @@ function describeProcedures(b: Snapshot, a: Snapshot): string[] {
       ),
       f('photos', counted, 'снимки'),
       f('blocks', counted, 'блокове с текст'),
+      f('photo_alts', plain, 'описания на снимки'),
+      f('slug', valued, 'адрес'),
+      f('section_of', plain, 'на коя страница е'),
       f('category', plain, 'раздел'),
       f('bold', plain, 'удебеляване'),
     ],
@@ -215,6 +218,7 @@ function describePrices(b: Snapshot, a: Snapshot): string[] {
       fields: [
         f('price', valued, 'цена'),
         f('description', textSay, 'описанието'),
+        f('procedure', plain, 'линк към процедура'),
         f('bold', plain, 'удебеляване'),
       ],
     }).filter((l) => l !== 'Променена е подредбата' || same(tb, ta)),
