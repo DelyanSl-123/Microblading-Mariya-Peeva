@@ -86,7 +86,13 @@ export function createApp({ config, db, logger, mailer, now = () => new Date() }
           connectSrc: [
             "'self'",
             ...(config.supabaseOrigin
-              ? [config.supabaseOrigin, config.supabaseOrigin.replace(/^http/, 'ws')]
+              ? [
+                  config.supabaseOrigin,
+                  config.supabaseOrigin.replace(/^http/, 'ws'),
+                  // Admin page: the Google Apps Script for e-mails and calendar (it redirects there).
+                  'https://script.google.com',
+                  'https://script.googleusercontent.com',
+                ]
               : []),
           ],
           // Contacts map: Google Maps, created only after the visitor clicks "Покажи картата".

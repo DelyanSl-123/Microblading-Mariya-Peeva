@@ -66,7 +66,8 @@
           <section class="auth__panel" data-auth-view data-view="no-access" tabindex="-1" hidden>
             <h1 class="auth__title">Нямаш <em>достъп</em></h1>
             <p class="auth__lead">
-              Тази страница е само за администратора на сайта. Час се запазва по телефона.
+              Тази страница е само за администратора на сайта. Час се запазва от началната страница
+              или по телефона.
             </p>
             <button class="btn btn--primary btn--block" type="button" data-sign-out>Изход</button>
           </section>
@@ -140,11 +141,20 @@
               ><span data-admin-menu-current>Работни дни</span></span
             >
             <span class="new-count" data-consultations-new hidden></span>
+            <span class="new-dot" data-appointments-new hidden
+              ><span class="visually-hidden">Има нови запазени часове</span></span
+            >
           </button>
           <nav class="admin-tabs" id="admin-sections" aria-label="Раздели" data-admin-tabs hidden>
             <div class="admin-tabs__group">
               <p class="admin-tabs__heading">Клиентки и график</p>
               <ul class="admin-tabs__list">
+                <li class="admin-tabs__item">
+                  <a class="admin-tabs__link" href="#appointments">Запазени часове</a>
+                  <span class="new-dot" data-appointments-new hidden
+                    ><span class="visually-hidden">Има нови</span></span
+                  >
+                </li>
                 <li class="admin-tabs__item">
                   <a class="admin-tabs__link" href="#consultations">Запитвания</a>
                   <span class="new-count" data-consultations-new hidden></span>
@@ -168,6 +178,7 @@
             <div class="admin-tabs__group">
               <p class="admin-tabs__heading">Профил</p>
               <ul class="admin-tabs__list">
+                <li><a class="admin-tabs__link" href="#google">Google календар и имейли</a></li>
                 <li><a class="admin-tabs__link" href="#password">Парола</a></li>
                 <li><a class="admin-tabs__link" href="#security">Защита</a></li>
               </ul>
@@ -186,25 +197,88 @@
         >
           <h2 class="panel__title" id="work-days-title">Работни <em>дни</em></h2>
           <p class="panel__lead">
-            Натисни ден, за да го отбележиш като работен, и пак – за да го махнеш. Посетителите
-            виждат отбелязаните дни на началната страница и си запазват час по телефона.
+            Тук се определя само работното време: натисни ден, избери часовете му и ги запази.
+            Заявките на клиентките се потвърждават и отказват само в
+            <a class="panel__link" href="#appointments">„Запазени часове“</a>.
           </p>
           <div class="panel__grid">
             <div data-admin-calendar role="group" aria-labelledby="work-days-title"></div>
             <div class="panel__side">
               <p class="work-count" role="status" data-work-count></p>
-              <h3 class="panel__subtitle">Бързо за показания месец</h3>
-              <div class="panel__actions">
-                <button class="btn btn--primary btn--sm" type="button" data-mark-month>
-                  Отбележи Пн – Сб
-                </button>
-                <button class="btn btn--outline-ink btn--sm" type="button" data-clear-month>
-                  Изчисти месеца
-                </button>
+              <p class="day-hint" data-day-hint>
+                Избери ден от календара, за да видиш часовете му.
+              </p>
+              <div class="day-editor" data-day-editor hidden>
+                <h3 class="panel__subtitle" id="day-title" data-day-title></h3>
+                <p class="day-hint" data-day-note></p>
+                <div class="hours" role="group" aria-labelledby="day-title" data-day-hours></div>
+                <div class="panel__actions">
+                  <button class="btn btn--primary btn--sm" type="button" data-day-save>
+                    Запази работните часове
+                  </button>
+                  <button class="btn btn--outline-ink btn--sm" type="button" data-day-all>
+                    Маркирай всички
+                  </button>
+                  <button class="btn btn--outline-ink btn--sm" type="button" data-day-remove hidden>
+                    Направи деня почивен
+                  </button>
+                </div>
+              </div>
+              <div class="month-box" role="group" aria-labelledby="month-title">
+                <h3 class="panel__subtitle" id="month-title">Целият месец наведнъж</h3>
+                <div class="month-box__item">
+                  <button
+                    class="btn btn--outline-ink btn--sm"
+                    type="button"
+                    aria-describedby="mark-month-hint"
+                    data-mark-month
+                  >
+                    Отвори Пн – Сб
+                  </button>
+                  <p class="day-hint" id="mark-month-hint">
+                    Всички останали дни от понеделник до събота стават работни, от 10:00 до 18:00.
+                  </p>
+                </div>
+                <div class="month-box__item">
+                  <button
+                    class="btn btn--outline-ink btn--sm"
+                    type="button"
+                    aria-describedby="clear-month-hint"
+                    data-clear-month
+                  >
+                    Затвори месеца
+                  </button>
+                  <p class="day-hint" id="clear-month-hint">Всички дни от месеца стават почивни.</p>
+                </div>
               </div>
               <p class="form-status" role="status" aria-live="polite" data-form-status></p>
             </div>
           </div>
+        </section>
+
+        <section
+          class="panel"
+          id="appointments"
+          aria-labelledby="appointments-title"
+          tabindex="-1"
+          hidden
+          data-admin-panel
+          data-admin-appointments
+        >
+          <h2 class="panel__title" id="appointments-title">Запазени <em>часове</em></h2>
+          <p class="panel__lead">
+            Часовете, заявени от сайта. Заявен час е зает, докато не го потвърдиш или откажеш.
+            Клиентката получава имейл с отговора ти. Всеки час се изтрива сам 30 дни след датата си.
+          </p>
+          <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+          <h3 class="panel__subtitle">Предстоящи</h3>
+          <p class="panel__empty" data-appointments-active-empty hidden>Няма предстоящи часове.</p>
+          <ul class="appointment-list" data-appointments-active></ul>
+          <h3 class="panel__subtitle">Минали и отказани</h3>
+          <p class="panel__empty" data-appointments-old-empty hidden>
+            Няма минали или отказани часове.
+          </p>
+          <ul class="appointment-list" data-appointments-old></ul>
         </section>
 
         <section
@@ -400,6 +474,86 @@
           >
             Покажи по-стари промени
           </button>
+        </section>
+
+        <section
+          class="panel"
+          id="google"
+          aria-labelledby="google-title"
+          tabindex="-1"
+          hidden
+          data-admin-panel
+          data-admin-google
+        >
+          <h2 class="panel__title" id="google-title">Google <em>календар и имейли</em></h2>
+          <p class="panel__lead">
+            Когато потвърдиш или откажеш час, клиентката получава имейл от твоя Gmail, а часът се
+            записва или маха от личния ти Google календар. Безплатно е, до 100 имейла на ден.
+          </p>
+          <p class="google-state" data-google-state></p>
+          <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+          <h3 class="panel__subtitle">Еднократна настройка (от компютър, около 5 минути)</h3>
+          <ol class="google-steps">
+            <li>
+              Влез в Google с профила, чийто календар ползваш, и отвори
+              <a
+                href="https://script.google.com/home/projects/create"
+                target="_blank"
+                rel="noopener"
+                >нов проект в Google Apps Script<span class="visually-hidden">
+                  (отваря се в нов раздел)</span
+                ></a
+              >.
+            </li>
+            <li>
+              Изтрий текста там, постави този скрипт и натисни иконата за запазване.
+              <label class="visually-hidden" for="google-script">Скрипт за Google</label>
+              <textarea
+                class="input google-script"
+                id="google-script"
+                rows="6"
+                readonly
+                spellcheck="false"
+                data-google-script
+              ></textarea>
+              <button class="btn btn--outline-ink btn--sm" type="button" data-google-copy disabled>
+                Копирай скрипта
+              </button>
+            </li>
+            <li>
+              Горе вдясно: <strong>Deploy → New deployment</strong>, зъбчатото колело →
+              <strong>Web app</strong>. „Execute as“: <strong>Me</strong>, „Who has access“:
+              <strong>Anyone</strong>. Натисни <strong>Deploy</strong>.
+            </li>
+            <li>
+              Натисни <strong>Authorize access</strong> и избери профила си. Google предупреждава,
+              че приложението не е проверено, защото скриптът е само твой: избери
+              <strong>Advanced → Go to … → Allow</strong>.
+            </li>
+            <li>Копирай адреса „Web app URL“ (завършва на /exec) и го постави тук:</li>
+          </ol>
+          <form class="google-form" novalidate>
+            <div class="field">
+              <label class="field__label" for="google-url">Web app URL</label>
+              <input
+                class="input"
+                id="google-url"
+                name="url"
+                type="url"
+                autocomplete="off"
+                placeholder="https://script.google.com/macros/s/…/exec"
+                maxlength="300"
+                aria-describedby="google-url-error"
+              />
+              <p class="field__error" id="google-url-error" data-error-for="url"></p>
+            </div>
+            <div class="panel__actions">
+              <button class="btn btn--primary" type="submit" disabled>Свържи и провери</button>
+              <button class="btn btn--outline-ink" type="button" data-google-off hidden>
+                Прекъсни връзката
+              </button>
+            </div>
+          </form>
         </section>
 
         <section

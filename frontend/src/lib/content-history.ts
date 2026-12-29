@@ -7,6 +7,8 @@
  * (see supabase/migrations/*_content_history.sql).
  */
 
+import { hourLabel } from './appointments.ts';
+
 export const HISTORY_SECTIONS = [
   { key: 'procedures', label: 'Процедури' },
   { key: 'prices', label: 'Ценоразпис' },
@@ -319,6 +321,17 @@ function describeWorkDays(b: Snapshot, a: Snapshot): string[] {
   const lines: string[] = [];
   if (added.length) lines.push(`Добавени работни дни: ${list(added)}`);
   if (removed.length) lines.push(`Махнати работни дни: ${list(removed)}`);
+  const hours = (s: Snapshot, day: string) =>
+    rows(s, 'work_hours')
+      .filter((r) => str(r.day) === day)
+      .map((r) => Number(r.hour))
+      .sort((x, y) => x - y)
+      .map(hourLabel)
+      .join(', ');
+  const changed = [...da].filter((d) => db.has(d) && hours(b, d) !== hours(a, d)).sort();
+  for (const d of changed.slice(0, 6))
+    lines.push(`Часове за ${dayLabel(d)}: ${hours(b, d) || '(няма)'} → ${hours(a, d) || '(няма)'}`);
+  if (changed.length > 6) lines.push(`Променени часове за още ${changed.length - 6} дни`);
   return lines;
 }
 

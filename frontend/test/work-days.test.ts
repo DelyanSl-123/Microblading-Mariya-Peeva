@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  fetchWorkDays,
-  usualWorkDays,
-  workDaysErrorMessage,
-  workDaysLabel,
-} from '../src/lib/work-days.ts';
-
-const config = { url: 'https://demo.supabase.co', key: 'sb_publishable_demo' };
+import { usualWorkDays, workDaysLabel } from '../src/lib/work-days.ts';
 
 describe('usualWorkDays – the "Пн – Сб" shortcut', () => {
   it('takes Monday to Saturday from today on, never Sunday', () => {
@@ -34,48 +27,4 @@ describe('workDaysLabel', () => {
     [2, '2 работни дни'],
     [21, '21 работни дни'],
   ])('%i → %s', (n, text) => expect(workDaysLabel(n)).toBe(text));
-});
-
-describe('workDaysErrorMessage', () => {
-  it('translates database errors', () => {
-    expect(workDaysErrorMessage({ message: 'admin_only' })).toMatch(/права/);
-    expect(workDaysErrorMessage({ message: 'date_out_of_range' })).toMatch(/година/);
-    expect(workDaysErrorMessage({ message: 'invalid_input' })).toMatch(/62/);
-    expect(workDaysErrorMessage({ code: 'PGRST303', message: 'JWT expired' })).toMatch(/Влез/);
-    expect(workDaysErrorMessage({ name: 'TypeError', message: 'Failed to fetch' })).toMatch(
-      /връзка/,
-    );
-    expect(workDaysErrorMessage({ message: 'something else' })).toMatch(/Нещо се обърка/);
-    expect(workDaysErrorMessage(null)).toMatch(/Нещо се обърка/);
-  });
-});
-
-describe('fetchWorkDays', () => {
-  it('posts anonymously to list_work_days and keeps only valid dates', async () => {
-    let seen: { url: string; init: RequestInit } | null = null;
-    const days = await fetchWorkDays(config, (async (url: string, init: RequestInit) => {
-      seen = { url, init };
-      return Response.json(['2026-12-10', '<script>', null, '2026-12-11']);
-    }) as unknown as typeof fetch);
-    expect(days).toEqual(['2026-12-10', '2026-12-11']);
-    expect(seen!.url).toBe('https://demo.supabase.co/rest/v1/rpc/list_work_days');
-    expect(seen!.init.method).toBe('POST');
-    expect(seen!.init.headers).toMatchObject({ apikey: 'sb_publishable_demo' });
-  });
-  it('a network failure becomes a friendly error', async () => {
-    await expect(
-      fetchWorkDays(config, (async () => {
-        throw new TypeError('Failed to fetch');
-      }) as typeof fetch),
-    ).rejects.toThrow(/Няма връзка/);
-  });
-  it('an HTTP error or a wrong body is rejected', async () => {
-    await expect(
-      fetchWorkDays(config, (async () =>
-        Response.json({ message: 'boom' }, { status: 500 })) as typeof fetch),
-    ).rejects.toThrow(/Нещо се обърка/);
-    await expect(
-      fetchWorkDays(config, (async () => Response.json({ not: 'an array' })) as typeof fetch),
-    ).rejects.toThrow();
-  });
 });

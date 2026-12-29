@@ -1,14 +1,18 @@
 /**
- * Home page "Кога работя": a read-only calendar of the days Maria works. Booking is by phone
- * only, so nothing in it is clickable. The days are read with a plain fetch (no Supabase SDK on
- * the home page). Without Supabase (e.g. a preview build) only the call button is shown.
+ * Home page "Кога работя": the visitor picks a work day, sees all its hours (the ones that are
+ * not free are crossed out and cannot be pressed), picks a free one and asks for it with
+ * a name, a phone and an e-mail (modules/booking-form.ts). Read and sent with a plain fetch (no
+ * Supabase SDK on the home page). Without Supabase (e.g. a preview build) only the call button
+ * is shown.
  */
 import { supabaseConfig } from '../lib/supabase.ts';
 import type { SupabaseConfig } from '../lib/supabase-config.ts';
-import { fetchWorkDays, MONTHS_AHEAD, workDaysLabel } from '../lib/work-days.ts';
-import { addMonths, monthTitle } from '../lib/studio-time.ts';
+import { fetchOpenHours, hourLabel, WORK_HOURS, type OpenHours } from '../lib/appointments.ts';
+import { MONTHS_AHEAD, workDaysLabel } from '../lib/work-days.ts';
+import { addMonths, longDate, monthTitle } from '../lib/studio-time.ts';
 import { studioToday } from './format.ts';
 import { createCalendar } from './calendar.ts';
+import { initBookingForm } from './booking-form.ts';
 
 export async function initWorkCalendar(
   root: Document = document,
@@ -18,7 +22,8 @@ export async function initWorkCalendar(
   const box = root.querySelector<HTMLElement>('[data-work-calendar]');
   const status = root.querySelector<HTMLElement>('[data-work-status]');
   const legend = root.querySelector<HTMLElement>('[data-work-legend]');
-  if (!box || !status) return;
+  const picker = root.querySelector<HTMLElement>('[data-hour-picker]');
+  if (!box || !status || !picker) return;
 
   if (!config) {
     box.hidden = true;
@@ -27,35 +32,111 @@ export async function initWorkCalendar(
     return;
   }
 
+  const title = picker.querySelector<HTMLElement>('[data-hours-title]')!;
+  const list = picker.querySelector<HTMLElement>('[data-hours]')!;
+  const legendHours = picker.querySelector<HTMLElement>('[data-hours-legend]')!;
+  const none = picker.querySelector<HTMLElement>('[data-hours-none]')!;
+  const book = picker.querySelector<HTMLButtonElement>('[data-book]')!;
+
   const today = studioToday();
-  const lastMonth = addMonths(today.slice(0, 7), MONTHS_AHEAD);
-  let days: string[] = [];
+  let days: OpenHours = new Map();
   let failed = false;
+  let day: string | null = null;
+  let hour: number | null = null;
+  /** Shown instead of the month summary after a request was sent. */
+  let sent = '';
 
   const summary = (month: string) => {
     if (failed) return;
-    const inMonth = days.filter((d) => d.startsWith(month) && d >= today).length;
+    const inMonth = [...days.keys()].filter((d) => d.startsWith(month) && d >= today).length;
     delete status.dataset.kind;
-    status.textContent = !days.length
-      ? 'Все още няма отбелязани работни дни. Обади се – ще намерим удобен ден.'
-      : inMonth
-        ? `През ${monthTitle(month)}: ${workDaysLabel(inMonth)}.`
-        : `През ${monthTitle(month)} няма отбелязани работни дни.`;
+    status.textContent =
+      sent ||
+      (!days.size
+        ? 'Все още няма отбелязани работни дни. Обади се – ще намерим удобен ден.'
+        : inMonth
+          ? `През ${monthTitle(month)}: ${workDaysLabel(inMonth)}.`
+          : `През ${monthTitle(month)} няма отбелязани работни дни.`);
   };
+
+  function showHours() {
+    picker!.hidden = !day;
+    book.hidden = hour === null;
+    if (!day) return;
+    title.textContent = `Часове за ${longDate(day)}`;
+    const free = days.get(day) ?? [];
+    none.hidden = free.length > 0;
+    legendHours.hidden = !free.length || WORK_HOURS.every((h) => free.includes(h));
+    const focused = Number((root.activeElement as HTMLElement | null)?.dataset?.hour ?? NaN);
+    list.replaceChildren(
+      ...WORK_HOURS.map((h) => {
+        const b = root.createElement('button');
+        b.type = 'button';
+        b.className = 'hour';
+        b.dataset.hour = String(h);
+        b.textContent = hourLabel(h);
+        b.disabled = !free.includes(h);
+        b.setAttribute('aria-pressed', String(h === hour));
+        b.addEventListener('click', () => {
+          hour = h;
+          showHours();
+        });
+        return b;
+      }),
+    );
+    if (focused) list.querySelector<HTMLElement>(`[data-hour="${focused}"]`)?.focus();
+  }
 
   const calendar = createCalendar(box, {
     today,
     marked: new Set(),
-    lastMonth,
+    lastMonth: addMonths(today.slice(0, 7), MONTHS_AHEAD),
     onRender: summary,
+    onPick: (date) => {
+      day = date;
+      hour = null;
+      sent = '';
+      calendar.setPicked(date);
+      showHours();
+      // On a phone the hours are under the calendar: bring them on screen.
+      picker.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    },
   });
 
-  try {
-    days = await fetchWorkDays(config, fetchImpl);
-    calendar.setMarked(new Set(days));
-  } catch (err) {
-    failed = true;
-    status.dataset.kind = 'error';
-    status.textContent = `${(err as Error).message} Можеш да се обадиш директно.`;
+  async function load() {
+    try {
+      days = await fetchOpenHours(config!, fetchImpl);
+      failed = false;
+    } catch (err) {
+      failed = true;
+      status!.dataset.kind = 'error';
+      status!.textContent = `${(err as Error).message} Можеш да се обадиш директно.`;
+      return;
+    }
+    if (day && !days.has(day)) day = null;
+    if (!day || !days.get(day)!.includes(hour ?? -1)) hour = null;
+    calendar.setMarked(
+      new Set(days.keys()),
+      new Set([...days].filter(([, h]) => !h.length).map(([d]) => d)),
+    );
+    calendar.setPicked(day);
+    showHours();
   }
+
+  const form = initBookingForm(root, config, fetchImpl, {
+    onSent: (request) => {
+      sent = `Заявката ти за ${longDate(request.day)}, ${hourLabel(request.hour)} ч. е изпратена. Ще се свържем с теб.`;
+      day = null;
+      hour = null;
+      void load();
+      status.tabIndex = -1;
+      status.focus({ preventScroll: true });
+    },
+    onTaken: () => void load(),
+  });
+  book.addEventListener('click', () => {
+    if (day && hour !== null) form?.open(day, hour);
+  });
+
+  await load();
 }

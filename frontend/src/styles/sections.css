@@ -1790,11 +1790,21 @@ a.contacts__value::after {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.cal__day.is-work {
+.cal__day.is-pickable {
   position: relative;
+  border-color: var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.cal__day.is-pickable:hover {
+  border-color: var(--accent-text);
+}
+.cal__day.is-work {
   border-color: var(--line-2);
   background: var(--surface);
-  color: var(--ink);
   font-weight: 700;
 }
 .cal__day.is-work::after {
@@ -1806,31 +1816,152 @@ a.contacts__value::after {
   border-radius: 50%;
   background: var(--rose);
 }
-.cal__day.is-editable {
-  position: relative;
-  border-color: var(--line);
-  color: var(--ink);
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease;
+/* nothing free: still a work day, but quieter and without the dot */
+.cal__day.is-full {
+  background: none;
+  color: var(--muted);
+  font-weight: 400;
 }
-.cal__day.is-editable:hover {
-  border-color: var(--accent-text);
+.cal__day.is-full::after {
+  content: none;
 }
-.cal__day.is-editable[aria-pressed='true'] {
+.cal__day.is-pickable[aria-pressed='true'] {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--on-primary);
   font-weight: 700;
 }
-.cal__day.is-editable[aria-pressed='true']::after {
+.cal__day.is-pickable[aria-pressed='true']::after {
   background: var(--accent);
 }
-.cal__day[aria-busy='true'] {
-  opacity: 0.6;
-  cursor: progress;
+/* the pink dot would disappear on the pink day of the dark theme */
+:root[data-theme='dark'] .cal__day.is-pickable[aria-pressed='true']::after {
+  background: var(--on-primary);
 }
+.hours {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+.hours[hidden] {
+  display: none;
+}
+.hour {
+  display: grid;
+  place-content: center;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.hour:hover:not(:disabled) {
+  border-color: var(--accent-text);
+}
+.hour:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.hour[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.hour:disabled:not(.is-booked) {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 400;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.hour.is-booked {
+  border-style: dashed;
+  border-color: var(--accent-text);
+  background: var(--bg-tint);
+  color: var(--ink);
+  cursor: not-allowed;
+}
+.hour__note {
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.hour-picker {
+  display: grid;
+  gap: 14px;
+}
+.hour-picker__title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+/* --- windows: the booking form (home) and "are you sure" (admin) --- */
+.dialog {
+  width: min(480px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(20px, 5vw, 36px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--ink);
+}
+.dialog::backdrop {
+  background: rgb(30 11 25 / 62%);
+}
+.dialog__title {
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.dialog__text {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.dialog__text p:first-child {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+.dialog__note {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.dialog__note a {
+  color: var(--accent-text);
+}
+.booking-dialog {
+  display: grid;
+  gap: 16px;
+}
+.booking-dialog .dialog__actions {
+  margin-top: 4px;
+}
+.booking-dialog__when {
+  margin-top: -8px;
+  font-weight: 700;
+}
+@media (max-width: 599px) {
+  .dialog__actions {
+    flex-direction: column-reverse;
+  }
+}
+
 .work-days__legend {
   display: flex;
   align-items: center;
