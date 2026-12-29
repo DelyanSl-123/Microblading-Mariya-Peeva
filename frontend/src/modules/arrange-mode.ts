@@ -14,6 +14,7 @@ import { AUTH_STORAGE_KEY } from '../lib/auth-storage.ts';
 import { usableToken } from '../lib/admin-session.ts';
 import { sectionLabel, type SectionKey } from '../lib/site-content.ts';
 import { dragToSort } from './drag-sort.ts';
+import { announceContentSaved } from './reload-on-return.ts';
 
 interface Group {
   name: string;
@@ -283,8 +284,8 @@ export function initArrangeMode(
         }),
       });
       ok = res.ok;
-      if (!ok)
-        message = ((await res.json().catch(() => ({}))) as { message?: string }).message ?? '';
+      if (ok) announceContentSaved();
+      else message = ((await res.json().catch(() => ({}))) as { message?: string }).message ?? '';
     } catch {
       message = 'network';
     }

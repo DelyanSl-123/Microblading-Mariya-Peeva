@@ -34,6 +34,74 @@ const sectionOrder = (page: Page) =>
 const DEFAULT_ORDER = ['results', 'reviews', 'marquee', 'about', 'faq', 'booking'];
 
 test.describe('home page shows the admin settings', () => {
+  test('a bigger or smaller hero text changes its own size only', async ({ page }) => {
+    const plain = 'Микроблейдинг и микропигментация на вежди';
+    const slogan = 'Не за да бъдеш различна, а за да бъдеш себе си!';
+    const sizes = async (line1: string, line2: string) => {
+      const c = demoContent();
+      c.hero = { ...c.hero, line1, line2 };
+      await routeContent(page, c);
+      await page.goto('/');
+      await expect(page.locator('.hero__title h1')).toHaveText(plain);
+      await expect(page.locator('.hero__title p')).toHaveText(slogan);
+      await expectNoHorizontalScroll(page);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      return page.evaluate(() =>
+        ['h1', 'p'].map((s) => {
+          const line = document.querySelector<HTMLElement>(`.hero__title ${s}`)!;
+          const text = line.querySelector('.rt-big, .rt-small') ?? line;
+          const box = document.querySelector('[data-hero-title]')!.getBoundingClientRect();
+          const r = document.createRange();
+          r.selectNodeContents(line);
+          return {
+            px: parseFloat(getComputedStyle(text).fontSize),
+            inside: r.getBoundingClientRect().right <= box.right + 1,
+          };
+        }),
+      );
+    };
+    const [h1, p] = await sizes(plain, slogan);
+    const [bigH1, sameP] = await sizes(`[big]${plain}[/big]`, slogan);
+    expect(bigH1!.px / h1!.px).toBeCloseTo(1.2, 1);
+    expect(sameP!.px).toBeCloseTo(p!.px, 1);
+    const [sameH1, bigP] = await sizes(plain, `[big]${slogan}[/big]`);
+    expect(bigP!.px / p!.px).toBeCloseTo(1.2, 1);
+    expect(sameH1!.px).toBeCloseTo(h1!.px, 1);
+    const [smallH1] = await sizes(`[small]${plain}[/small]`, slogan);
+    expect(smallH1!.px / h1!.px).toBeCloseTo(0.85, 1);
+    for (const l of [h1, p, bigH1, sameP, sameH1, bigP, smallH1]) expect(l!.inside).toBe(true);
+  });
+
+  test('an open home page shows a change as soon as it is saved in the admin', async ({
+    page,
+    context,
+  }) => {
+    const c = demoContent();
+    await routeContent(page, c);
+    await page.goto('/');
+    await expect(page.locator('#faq-title')).toHaveText('Често задавани въпроси');
+
+    const admin = await context.newPage();
+    await mockSupabase(admin, { user: ADMIN });
+    await signInAs(admin, ADMIN);
+    await admin.goto('/account.html#about');
+    await admin.locator('[data-preview-for="quote"]').waitFor();
+    c.titles = { faq: '[big]Въпроси[/big]' };
+    c.about.quote = '[big]Нов цитат[/big]';
+    await routeContent(page, c);
+    const quote = admin.locator('.field--rich', {
+      has: admin.locator('[data-preview-for="quote"]'),
+    });
+    await quote.locator('textarea, input').first().fill('[big]Нов цитат[/big]');
+    await admin
+      .locator('#about')
+      .getByRole('button', { name: /^Запази/ })
+      .click();
+
+    await expect(page.locator('#faq-title')).toHaveText('Въпроси');
+    await expect(page.locator('.about__quote .rt-big')).toHaveText('Нов цитат');
+  });
+
   test('the built page has the default hero, order and titles', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(

@@ -9,7 +9,7 @@ import {
   sendConsultation,
   viberChat,
 } from '../src/lib/consultation.ts';
-import { fitWithin } from '../src/modules/consultation-photo.ts';
+import { fitWithin, isTooSmall } from '../src/modules/consultation-photo.ts';
 import { initConsultationForm } from '../src/modules/consultation-form.ts';
 import { PhotoError } from '../src/modules/photo-upload.ts';
 
@@ -69,9 +69,16 @@ it('parses the admin list and leaves out broken rows', () => {
 });
 
 it('scales photos down, never up', () => {
-  expect(fitWithin(4000, 3000, 1600)).toEqual({ width: 1600, height: 1200 });
-  expect(fitWithin(300, 400, 1600)).toEqual({ width: 300, height: 400 });
+  expect(fitWithin(4000, 3000, 1200)).toEqual({ width: 1200, height: 900 });
+  expect(fitWithin(300, 400, 1200)).toEqual({ width: 300, height: 400 });
 });
+
+it.each([
+  [400, 400, false],
+  [3000, 400, false],
+  [399, 400, true],
+  [3000, 399, true],
+])('%i × %i px: too small = %s', (w, h, small) => expect(isTooSmall(w, h)).toBe(small));
 
 describe('the form', () => {
   const setup = (fetchImpl: typeof fetch, prepare?: (f: File) => Promise<Blob>, cfg = config) => {

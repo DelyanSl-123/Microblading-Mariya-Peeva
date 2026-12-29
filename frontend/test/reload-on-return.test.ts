@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { reloadOnReturn } from '../src/modules/reload-on-return';
+import { announceContentSaved, reloadOnReturn } from '../src/modules/reload-on-return';
 
 const setVisibility = (state: DocumentVisibilityState) =>
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
@@ -44,10 +44,33 @@ describe('reloadOnReturn', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('reloads at once when the admin saved something in the meantime', () => {
+    const reload = vi.fn();
+    stop = reloadOnReturn(reload);
+    announceContentSaved();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(reload).toHaveBeenCalledTimes(1);
+    // the same save does not reload again
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads a page open next to the admin (storage event), for that key only', () => {
+    const reload = vi.fn();
+    stop = reloadOnReturn(reload);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'theme' }));
+    expect(reload).not.toHaveBeenCalled();
+    announceContentSaved();
+    window.dispatchEvent(new StorageEvent('storage', { key: 'mp-content-saved' }));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it('stops listening', () => {
     const reload = vi.fn();
     reloadOnReturn(reload)();
     pageshow(true);
+    announceContentSaved();
+    window.dispatchEvent(new StorageEvent('storage', { key: 'mp-content-saved' }));
     expect(reload).not.toHaveBeenCalled();
   });
 });
