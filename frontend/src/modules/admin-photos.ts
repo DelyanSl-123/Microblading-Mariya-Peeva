@@ -17,6 +17,7 @@ import {
   validatePhotoAlt,
 } from '../lib/content-admin.ts';
 import { PhotoError, decode, framedJpeg } from './photo-upload.ts';
+import { announceContentSaved } from './reload-on-return.ts';
 import { armedButton, el, iconButton, setStatusLine } from './admin-ui.ts';
 
 export async function initAdminPhotos(
@@ -70,6 +71,7 @@ export async function initAdminPhotos(
       say(contentErrorMessage(error), 'error');
       return;
     }
+    announceContentSaved();
     focus(focusKey);
     say('Редът на снимките е запазен.');
   }
@@ -83,6 +85,7 @@ export async function initAdminPhotos(
       say(contentErrorMessage(error), 'error');
       return;
     }
+    announceContentSaved();
     // The files stay in Storage: "История на промените" can put the photo back.
     photos = photos.filter((p) => p.id !== photo.id);
     setBusy(false);
@@ -111,6 +114,7 @@ export async function initAdminPhotos(
       say(contentErrorMessage(err), 'error');
       return;
     }
+    announceContentSaved();
     focus(`photo.${photos.findIndex((x) => x.id === photo.id)}.alt`);
     say('Описанието е запазено.');
   }
@@ -226,6 +230,7 @@ export async function initAdminPhotos(
         if (error) throw error;
         photos = [...photos, { id: Number(data), path, alt }];
         added++;
+        announceContentSaved();
       } catch (err) {
         await storage.remove(names).catch(() => undefined);
         problems.push(

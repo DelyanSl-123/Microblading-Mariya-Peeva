@@ -141,8 +141,18 @@ test.describe('admin page: "Работни дни"', () => {
     const body = setCalls(calls).at(-1)!.body!;
     const days = body.p_days as string[];
     expect(body.p_working).toBe(true);
-    expect(days.length).toBeGreaterThanOrEqual(23);
-    expect(days.every((d) => new Date(`${d}T12:00:00Z`).getUTCDay() !== 0)).toBe(true);
+    // Every Monday–Saturday of that month, except the demo days that are marked already.
+    const month = days[0]!.slice(0, 7);
+    const expected = Array.from(
+      { length: 31 },
+      (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`,
+    )
+      .filter((d) => {
+        const t = new Date(`${d}T12:00:00Z`);
+        return t.toISOString().slice(0, 7) === month && t.getUTCDay() !== 0;
+      })
+      .filter((d) => !demoWorkDays().includes(d));
+    expect([...days].sort()).toEqual(expected);
     await expect(panel.locator('[data-work-count]')).toContainText(/работни дни/);
     // late in a month some of the demo days are already in the next one and are not sent again
     const marked = new Set([

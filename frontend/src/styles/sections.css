@@ -469,6 +469,20 @@
 .hero__title.is-fit .hero__line {
   white-space: nowrap;
 }
+/* A line the admin made bigger than the width keeps its size and takes a second row. */
+.hero__title.is-fit .hero__line.is-wrapped {
+  white-space: normal;
+  text-wrap: balance;
+}
+/* While fitting, the admin's bigger/smaller sizes do not count (modules/fit-title.ts). */
+.hero__title.is-measuring :is(.rt-big, .rt-small) {
+  font-size: inherit;
+}
+/* Measured right after a size change, so no transition may delay it (reduced motion adds one). */
+.hero__title,
+.hero__title * {
+  transition: none !important;
+}
 .hero__actions {
   display: flex;
   flex-wrap: nowrap;

@@ -3,6 +3,10 @@
  * (in-app browsers such as Messenger, or the phone's text-size setting), which made the
  * first line run off the screen. This shrinks the font just enough for the longest line
  * to fit. Without JS the CSS lets the lines wrap instead, so nothing is ever cut off.
+ *
+ * The admin's own "A+" / "A−" sizes are left out of that calculation: otherwise a bigger h1 was
+ * shrunk back to the size it had and only the slogan got smaller, so the change never showed
+ * (Delyan, 29 Dec). A line that is too wide because of them wraps instead.
  */
 export function initFitTitle(root: Document = document): void {
   if (!root.querySelector('[data-hero-title]')) return;
@@ -19,7 +23,8 @@ export function initFitTitle(root: Document = document): void {
     const lines = title ? [...title.querySelectorAll<HTMLElement>('.hero__line')] : [];
     if (!title || !lines.length) return;
     title.style.fontSize = '';
-    title.classList.add('is-fit');
+    for (const line of lines) line.classList.remove('is-wrapped');
+    title.classList.add('is-fit', 'is-measuring');
     const style = getComputedStyle(title);
     // The slogan is indented a little (padding), so measure the content box only.
     const available =
@@ -29,6 +34,9 @@ export function initFitTitle(root: Document = document): void {
       const current = parseFloat(style.fontSize);
       title.style.fontSize = `${Math.floor(current * (available / widest) * 0.98 * 10) / 10}px`;
     }
+    title.classList.remove('is-measuring');
+    for (const line of lines)
+      line.classList.toggle('is-wrapped', available > 0 && lineWidth(line) > available + 1);
   };
 
   fit();

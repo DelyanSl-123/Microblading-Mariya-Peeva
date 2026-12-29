@@ -44,6 +44,7 @@ import {
 } from '../lib/content-admin.ts';
 import { dragToSort } from './drag-sort.ts';
 import { PhotoError, removeUploads, uploadPhoto } from './photo-upload.ts';
+import { announceContentSaved } from './reload-on-return.ts';
 import { supabaseConfig } from '../lib/supabase.ts';
 import {
   el,
@@ -250,6 +251,7 @@ function mountEditor<S>(
         refreshDirty();
         return;
       }
+      announceContentSaved();
       const before = saved;
       saved = clone(state);
       spec.onSaved?.(supabase, before, saved);
