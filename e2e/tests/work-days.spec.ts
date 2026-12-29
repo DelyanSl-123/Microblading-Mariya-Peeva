@@ -265,14 +265,14 @@ test.describe('admin page: "Работни дни"', () => {
       expect(box.x).toBeGreaterThanOrEqual(cal.x + cal.width);
     }
 
-    await panel.getByRole('button', { name: 'Запази', exact: true }).click();
+    await panel.getByRole('button', { name: 'Запази работните часове' }).click();
     await expect(page.locator('.toast--error')).toContainText('Избери поне един час.');
     expect(setCalls(calls)).toHaveLength(0);
 
     await panel.getByRole('button', { name: '10:00' }).click();
     await panel.getByRole('button', { name: '15:00' }).click();
     expect(setCalls(calls)).toHaveLength(0); // nothing before "Запази"
-    await panel.getByRole('button', { name: 'Запази', exact: true }).click();
+    await panel.getByRole('button', { name: 'Запази работните часове' }).click();
     await expect(page.locator('.toast--success')).toContainText('10:00, 15:00');
     expect(setCalls(calls)).toEqual([{ p_days: [date], p_hours: [10, 15] }]);
     await expect(panel.locator(`[data-date="${date}"]`)).toHaveClass(/is-work/);
@@ -284,6 +284,12 @@ test.describe('admin page: "Работни дни"', () => {
     const booked = panel.locator('.hour[data-hour="12"]');
     await expect(booked).toBeDisabled();
     await expect(booked).toContainText('запазен');
+    // requests are answered only in the other section
+    await expect(panel.getByRole('button', { name: /Потвърди|Откажи/ })).toHaveCount(0);
+    await expect(panel.getByRole('link', { name: 'Запазени часове' })).toHaveAttribute(
+      'href',
+      '#appointments',
+    );
     await panel.getByRole('button', { name: '10:00' }).click();
     await (await dayIn(panel, SECOND)).click();
     const ask = page.getByRole('dialog', { name: 'Незапазени часове' });
@@ -298,12 +304,12 @@ test.describe('admin page: "Работни дни"', () => {
   test('a work day is removed after a question', async ({ page }) => {
     const { calls, panel } = await open(page);
     await (await dayIn(panel, SECOND)).click();
-    await panel.getByRole('button', { name: 'Махни работния ден' }).click();
-    const ask = page.getByRole('dialog', { name: 'Махане на работния ден' });
+    await panel.getByRole('button', { name: 'Направи деня почивен' }).click();
+    const ask = page.getByRole('dialog', { name: 'Почивен ден' });
     await ask.getByRole('button', { name: 'Назад' }).click();
     expect(setCalls(calls)).toHaveLength(0);
-    await panel.getByRole('button', { name: 'Махни работния ден' }).click();
-    await ask.getByRole('button', { name: 'Махни деня' }).click();
+    await panel.getByRole('button', { name: 'Направи деня почивен' }).click();
+    await ask.getByRole('button', { name: 'Да, направи го почивен' }).click();
     await expect(page.locator('.toast--success')).toContainText('вече не е работен ден');
     expect(setCalls(calls)).toEqual([{ p_days: [SECOND], p_hours: [] }]);
     await expect(panel.locator(`[data-date="${SECOND}"]`)).not.toHaveClass(/is-work/);
@@ -313,7 +319,7 @@ test.describe('admin page: "Работни дни"', () => {
     const { calls, panel } = await open(page);
     await panel.locator('[data-cal-next]').click();
     await panel.locator('[data-cal-next]').click(); // every day is free and in the future
-    await panel.getByRole('button', { name: 'Отбележи Пн – Сб' }).click();
+    await panel.getByRole('button', { name: 'Отвори Пн – Сб' }).click();
     await expect(page.locator('.toast--success')).toContainText('от 10:00 до 18:00');
     const body = setCalls(calls)[0] as { p_days: string[]; p_hours: number[] };
     expect(body.p_hours).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18]);
@@ -334,7 +340,7 @@ test.describe('admin page: "Работни дни"', () => {
     const { panel } = await open(page, 'has_bookings');
     await (await dayIn(panel, SECOND)).click();
     await panel.getByRole('button', { name: '10:00' }).click();
-    await panel.getByRole('button', { name: 'Запази', exact: true }).click();
+    await panel.getByRole('button', { name: 'Запази работните часове' }).click();
     await expect(page.locator('.toast--error')).toContainText('има запазени часове');
     await expect(panel.locator('.hour[data-hour="10"]')).toHaveAttribute('aria-pressed', 'false');
   });

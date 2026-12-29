@@ -1856,6 +1856,26 @@
 .day-editor[hidden] {
   display: none;
 }
+.panel__link {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.month-box {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+}
+.month-box__item {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.month-box__item .day-hint {
+  font-size: 0.9375rem;
+}
 .btn--danger {
   border-color: #b3261e;
   background: #b3261e;

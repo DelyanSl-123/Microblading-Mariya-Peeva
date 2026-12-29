@@ -92,7 +92,7 @@ const called = (calls: { path: string; body: unknown }[], fn: string) =>
   calls.filter((c) => c.path.endsWith(`/rpc/${fn}`)).map((c) => c.body);
 async function openSection(page: Page) {
   await page.getByRole('button', { name: /^Меню/ }).click();
-  await page.getByRole('link', { name: 'Запазени часове' }).click();
+  await page.locator('.admin-tabs').getByRole('link', { name: 'Запазени часове' }).click();
 }
 
 test('the dot shows a new request and goes away once the section is opened', async ({ page }) => {

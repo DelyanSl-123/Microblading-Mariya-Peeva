@@ -197,8 +197,9 @@
         >
           <h2 class="panel__title" id="work-days-title">Работни <em>дни</em></h2>
           <p class="panel__lead">
-            Натисни ден, избери работните му часове и ги запази. Посетителите виждат свободните
-            часове на началната страница и си запазват час оттам или по телефона.
+            Тук се определя само работното време: натисни ден, избери часовете му и ги запази.
+            Заявките на клиентките се потвърждават и отказват само в
+            <a class="panel__link" href="#appointments">„Запазени часове“</a>.
           </p>
           <div class="panel__grid">
             <div data-admin-calendar role="group" aria-labelledby="work-days-title"></div>
@@ -213,26 +214,43 @@
                 <div class="hours" role="group" aria-labelledby="day-title" data-day-hours></div>
                 <div class="panel__actions">
                   <button class="btn btn--primary btn--sm" type="button" data-day-save>
-                    Запази
+                    Запази работните часове
                   </button>
                   <button class="btn btn--outline-ink btn--sm" type="button" data-day-all>
-                    Избери всички
+                    Маркирай всички
                   </button>
                   <button class="btn btn--outline-ink btn--sm" type="button" data-day-remove hidden>
-                    Махни работния ден
+                    Направи деня почивен
                   </button>
                 </div>
               </div>
-              <h3 class="panel__subtitle">Бързо за показания месец</h3>
-              <div class="panel__actions">
-                <button class="btn btn--primary btn--sm" type="button" data-mark-month>
-                  Отбележи Пн – Сб
-                </button>
-                <button class="btn btn--outline-ink btn--sm" type="button" data-clear-month>
-                  Изчисти месеца
-                </button>
+              <div class="month-box" role="group" aria-labelledby="month-title">
+                <h3 class="panel__subtitle" id="month-title">Целият месец наведнъж</h3>
+                <div class="month-box__item">
+                  <button
+                    class="btn btn--outline-ink btn--sm"
+                    type="button"
+                    aria-describedby="mark-month-hint"
+                    data-mark-month
+                  >
+                    Отвори Пн – Сб
+                  </button>
+                  <p class="day-hint" id="mark-month-hint">
+                    Всички останали дни от понеделник до събота стават работни, от 10:00 до 18:00.
+                  </p>
+                </div>
+                <div class="month-box__item">
+                  <button
+                    class="btn btn--outline-ink btn--sm"
+                    type="button"
+                    aria-describedby="clear-month-hint"
+                    data-clear-month
+                  >
+                    Затвори месеца
+                  </button>
+                  <p class="day-hint" id="clear-month-hint">Всички дни от месеца стават почивни.</p>
+                </div>
               </div>
-              <p class="day-hint">„Отбележи Пн – Сб“ отваря всички часове на новите дни.</p>
               <p class="form-status" role="status" aria-live="polite" data-form-status></p>
             </div>
           </div>

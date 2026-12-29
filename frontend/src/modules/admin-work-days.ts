@@ -47,7 +47,7 @@ export async function initAdminWorkDays(supabase: SupabaseClient, root: Document
   // Clearing a whole month asks for a second click instead of a blocking confirm() dialog.
   let armed = false;
   let timer: number | undefined;
-  const clearLabel = clearMonth.textContent?.trim() ?? 'Изчисти месеца';
+  const clearLabel = clearMonth.textContent?.trim() ?? 'Затвори месеца';
   function disarm() {
     armed = false;
     window.clearTimeout(timer);
@@ -78,10 +78,10 @@ export async function initAdminWorkDays(supabase: SupabaseClient, root: Document
     const booked = saved?.booked ?? [];
     dayTitle.textContent = `Работни часове за ${longDate(day)}`;
     note.textContent = !saved
-      ? 'Избери часовете, в които приемаш, и натисни „Запази“.'
+      ? 'Избери часовете, в които приемаш, и натисни „Запази работните часове“.'
       : saved.hours.length
-        ? 'Посетителите виждат свободните от тези часове.'
-        : 'Денят е работен, но няма часове за онлайн записване. Избери ги и натисни „Запази“.';
+        ? 'Оцветените часове са отворени за записване.'
+        : 'Денят е работен, но няма часове за онлайн записване. Избери ги и натисни „Запази работните часове“.';
     remove.hidden = !saved;
     // An hour outside today's range (from an older setting) stays visible while it is open.
     const shown = [...new Set([...WORK_HOURS, ...savedHours()])].sort((a, b) => a - b);
@@ -109,7 +109,9 @@ export async function initAdminWorkDays(supabase: SupabaseClient, root: Document
       }),
     );
     if (focused) hoursBox.querySelector<HTMLElement>(`[data-hour="${focused}"]`)?.focus();
-    all.textContent = WORK_HOURS.every((h) => chosen.has(h)) ? 'Изчисти часовете' : 'Избери всички';
+    all.textContent = WORK_HOURS.every((h) => chosen.has(h))
+      ? 'Размаркирай всички'
+      : 'Маркирай всички';
   }
 
   function pick(date: string | null) {
@@ -185,7 +187,7 @@ export async function initAdminWorkDays(supabase: SupabaseClient, root: Document
     if (!chosen.size) {
       say(
         days.has(day)
-          ? 'Избери поне един час или натисни „Махни работния ден“.'
+          ? 'Избери поне един час или натисни „Направи деня почивен“.'
           : 'Избери поне един час.',
         'error',
       );
@@ -198,9 +200,9 @@ export async function initAdminWorkDays(supabase: SupabaseClient, root: Document
     const date = day;
     if (!date || busy) return;
     const sure = await confirmDialog({
-      title: 'Махане на работния ден',
+      title: 'Почивен ден',
       text: [`${longDate(date)} вече няма да се вижда като работен ден.`],
-      confirm: 'Махни деня',
+      confirm: 'Да, направи го почивен',
       danger: true,
     });
     if (sure) await store([date], [], `${longDate(date)} – вече не е работен ден.`);

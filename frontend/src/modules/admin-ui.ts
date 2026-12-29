@@ -280,7 +280,7 @@ export function setStatusLine(node: HTMLElement, text: string, kind: StatusKind 
 
 /**
  * A "delete" button that asks for a second click (no blocking confirm() dialog), like
- * "Изчисти месеца" on the work-day page.
+ * "Затвори месеца" on the work-day page.
  */
 export function armedButton(
   label: string,
