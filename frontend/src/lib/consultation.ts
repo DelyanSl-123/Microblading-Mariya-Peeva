@@ -96,6 +96,8 @@ export interface Consultation {
   message: string;
   procedure: string;
   handled: boolean;
+  /** Opened by the admin; the dot in the menu is for the others. */
+  seen: boolean;
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -114,6 +116,7 @@ export function parseConsultations(data: unknown): Consultation[] {
         message: text(row.message),
         procedure: text(row.procedure),
         handled: row.handled === true,
+        seen: row.seen !== false,
       },
     ];
   });

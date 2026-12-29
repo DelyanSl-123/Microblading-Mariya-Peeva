@@ -157,6 +157,7 @@ test.describe('admin: requests', () => {
       message: 'Искам по-плътни вежди. <b>x</b>',
       procedure: 'PhiBrows микроблейдинг',
       handled: false,
+      seen: false,
     },
     {
       id: 5,
@@ -165,6 +166,7 @@ test.describe('admin: requests', () => {
       message: '',
       procedure: '',
       handled: true,
+      seen: true,
     },
   ];
 
@@ -181,6 +183,10 @@ test.describe('admin: requests', () => {
           list = list.map((r) =>
             r.id === body?.p_id ? { ...r, handled: body.p_handled as boolean } : r,
           );
+          return { status: 204 };
+        }
+        if (path.endsWith('/admin_mark_consultations_seen')) {
+          list = list.map((r) => ({ ...r, seen: true }));
           return { status: 204 };
         }
         if (path.endsWith('/admin_delete_consultation')) {
@@ -222,6 +228,25 @@ test.describe('admin: requests', () => {
     expect(calls.some((c) => c.path.endsWith('/admin_delete_consultation'))).toBe(false);
     await second.getByRole('button', { name: /Сигурна ли си/ }).click();
     await expect(second).toHaveCount(0);
+  });
+
+  test('a red dot shows an unread request until the section is opened', async ({ page }) => {
+    const calls = await open(page);
+    const menu = page.getByRole('button', { name: /^Меню/ });
+    const dot = page.locator('.admin-tabs .new-dot[data-consultations-unread]');
+    await expect(menu.locator('.new-dot')).toBeVisible();
+    await expect(menu).toHaveAccessibleName(/Има непрочетени запитвания/);
+    await expect(menu).not.toHaveAccessibleName(/запазени часове/);
+    await menu.click();
+    await expect(dot).toBeVisible();
+    await page.getByRole('link', { name: 'Запитвания' }).click();
+    await expect(menu.locator('.new-dot')).toBeHidden();
+    await expect(menu).toContainText('1 ново'); // read, but still not answered
+    const seen = calls.filter((c) => c.path.endsWith('/admin_mark_consultations_seen'));
+    expect(seen.map((c) => c.body)).toEqual([{ p_ids: [7] }]);
+    await page.reload();
+    await expect(menu).toContainText('1 ново');
+    await expect(menu.locator('.new-dot')).toBeHidden();
   });
 
   for (const theme of ['light', 'dark'] as const)

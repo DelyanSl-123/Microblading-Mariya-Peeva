@@ -1892,9 +1892,11 @@
   background: #d3264f;
 }
 :root[data-theme='dark'] .new-dot {
-  background: #ff7a9c;
+  background: #ff3b4e;
 }
-.new-dot[hidden] {
+/* the one on the menu button stands for both sections: shown while one of its texts is */
+.new-dot[hidden],
+.admin-menu__toggle .new-dot:not(:has(> :not([hidden]))) {
   display: none;
 }
 .admin-menu__toggle .new-dot {
