@@ -6,7 +6,7 @@
     <title>Микроблейдинг и перманентен грим в София | Mariya Peeva PMU Studio</title>
     <meta
       name="description"
-      content="Микроблейдинг и микропигментация на вежди, ламиниране на мигли и премахване на стар пигмент в София от Мария Пеева. Реални снимки преди и след, ясни цени в евро, час по телефона."
+      content="Микроблейдинг и микропигментация на вежди, ламиниране на мигли и премахване на стар пигмент в София от Мария Пеева. Реални снимки преди и след, ясни цени в евро, час онлайн или по телефона."
     />
     <meta name="author" content="Мария Пеева" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -521,15 +521,24 @@
             <div class="booking-form work-days" aria-labelledby="work-days-title" role="region">
               <h3 class="booking-form__title" id="work-days-title">Кога работя</h3>
               <p class="booking-form__hint">
-                Отбелязаните дни в календара са работни. Час се запазва само по телефона – обади се
-                и ще изберем удобно време заедно.
+                Избери работен ден от календара и свободен час. Можеш да запазиш час и по телефона.
               </p>
               <div data-work-calendar role="group" aria-labelledby="work-days-title"></div>
               <p class="work-days__legend" aria-hidden="true" data-work-legend>
                 <span class="work-days__dot"></span> работен ден
               </p>
               <p class="slots__empty" role="status" data-work-status>Зареждане на работните дни…</p>
-              <a class="btn btn--primary btn--block" href="__CONTACT_TEL__" data-call-button
+              <div class="hour-picker" data-hour-picker hidden>
+                <h4 class="hour-picker__title" id="hours-title" data-hours-title></h4>
+                <div class="hours" role="group" aria-labelledby="hours-title" data-hours></div>
+                <p class="slots__empty" data-hours-none hidden>
+                  Няма свободни часове онлайн за този ден. Избери друг ден или се обади.
+                </p>
+                <button class="btn btn--primary btn--block" type="button" data-book hidden>
+                  Запази час
+                </button>
+              </div>
+              <a class="btn btn--outline-ink btn--block" href="__CONTACT_TEL__" data-call-button
                 >Обади се: __CONTACT_PHONE__</a
               >
             </div>
@@ -650,6 +659,79 @@
       </section>
       <!-- /section:booking -->
     </main>
+
+    <dialog class="dialog" aria-labelledby="booking-dialog-title" data-booking-dialog>
+      <form class="booking-dialog" method="post" novalidate>
+        <h2 class="dialog__title" id="booking-dialog-title">Запази час</h2>
+        <p class="booking-dialog__when" data-booking-when></p>
+        <div class="field">
+          <label class="field__label" for="booking-name">Име и фамилия</label>
+          <input
+            class="input"
+            id="booking-name"
+            name="name"
+            type="text"
+            autocomplete="name"
+            maxlength="120"
+            required
+            aria-describedby="booking-name-error"
+          />
+          <p class="field__error" id="booking-name-error" data-error-for="name"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="booking-phone">Телефон</label>
+          <input
+            class="input"
+            id="booking-phone"
+            name="phone"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="0888 123 456"
+            maxlength="30"
+            required
+            aria-describedby="booking-phone-error"
+          />
+          <p class="field__error" id="booking-phone-error" data-error-for="phone"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="booking-email">Имейл</label>
+          <input
+            class="input"
+            id="booking-email"
+            name="email"
+            type="email"
+            inputmode="email"
+            autocomplete="email"
+            placeholder="ime@example.com"
+            maxlength="260"
+            required
+            aria-describedby="booking-email-hint booking-email-error"
+          />
+          <p class="field__hint" id="booking-email-hint">Тук ще получиш отговора за часа.</p>
+          <p class="field__error" id="booking-email-error" data-error-for="email"></p>
+        </div>
+        <div class="hp" aria-hidden="true">
+          <label for="booking-website">Уебсайт</label>
+          <input id="booking-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <p class="dialog__note">
+          Данните се виждат само от Мария и се изтриват от сайта 30 дни след часа. Повече в
+          <a href="%BASE_URL%privacy.html" target="_blank" rel="noopener"
+            >Политиката за поверителност<span class="visually-hidden">
+              (отваря се в нов раздел)</span
+            ></a
+          >.
+        </p>
+        <p class="form-status" role="alert" data-form-status></p>
+        <div class="dialog__actions">
+          <button class="btn btn--outline-ink" type="button" data-booking-close>Назад</button>
+          <button class="btn btn--primary" type="submit" data-busy-label="Изпращаме…">
+            <span data-label>Запази час</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
 
     <footer class="site-footer">
       <div class="container">

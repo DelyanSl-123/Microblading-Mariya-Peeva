@@ -19,7 +19,8 @@ export interface AdminToasts {
   stop(): void;
 }
 
-export function initAdminToast(scope: HTMLElement, root: Document = document): AdminToasts {
+/** The bubbles themselves; also used by the booking form on the home page. */
+export function createToasts(root: Document = document) {
   const stack = root.createElement('div');
   stack.className = 'toast-stack';
   stack.dataset.toastStack = '';
@@ -74,6 +75,16 @@ export function initAdminToast(scope: HTMLElement, root: Document = document): A
     }
   }
 
+  /** Takes a message off the screen. */
+  const hide = (text: string) =>
+    stack.querySelector<HTMLElement>(`.toast[data-text="${CSS.escape(text)}"]`)?.remove();
+
+  return { show, hide, remove: () => stack.remove() };
+}
+
+export function initAdminToast(scope: HTMLElement, root: Document = document): AdminToasts {
+  const { show, hide, remove } = createToasts(root);
+
   const statusOf = (node: Node | null): HTMLElement | null => {
     const elNode = node instanceof Element ? node : (node?.parentElement ?? null);
     return elNode?.closest<HTMLElement>('.form-status') ?? null;
@@ -97,8 +108,7 @@ export function initAdminToast(scope: HTMLElement, root: Document = document): A
         status.classList.add('is-toasted');
         // An earlier text of this line may still be on screen (e.g. "Запазено" → error).
         const prev = status.dataset.toasted;
-        if (prev && prev !== text)
-          stack.querySelector<HTMLElement>(`.toast[data-text="${CSS.escape(prev)}"]`)?.remove();
+        if (prev && prev !== text) hide(prev);
         status.dataset.toasted = text;
         show(text, kind);
       } else {
@@ -119,7 +129,7 @@ export function initAdminToast(scope: HTMLElement, root: Document = document): A
     show,
     stop: () => {
       observer.disconnect();
-      stack.remove();
+      remove();
     },
   };
 }

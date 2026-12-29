@@ -142,7 +142,7 @@ test.describe('admin page access', () => {
     await page.goto('/account.html');
     await expect(page.getByRole('heading', { name: 'Нямаш достъп' })).toBeVisible();
     await expect(page.locator('[data-admin-work-days]')).toBeHidden();
-    expect(calls.some((c) => c.path.includes('admin_set_work_days'))).toBe(false);
+    expect(calls.some((c) => c.path.includes('admin_set_work_hours'))).toBe(false);
     await page.getByRole('button', { name: 'Изход' }).click();
     await expect(page).toHaveURL(/\/$/);
   });

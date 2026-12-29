@@ -1,9 +1,10 @@
 /**
  * Month calendar of work days.
  *
- * - View mode (home page): work days are highlighted; nothing is clickable – booking is by phone.
- * - Toggle mode (admin, `onToggle` given): every day from today on is a button whose
- *   aria-pressed state says whether it is a work day.
+ * The work days are highlighted, and pressing a day picks it (aria-pressed says which one is
+ * picked); what happens with the picked day is up to the page.
+ * - Home page: only the work days can be picked.
+ * - Admin (`pickAll`): every day from today on can be picked.
  */
 import { addMonths, longDate, monthGrid, monthTitle } from '../lib/studio-time.ts';
 
@@ -14,15 +15,21 @@ export interface CalendarOptions {
   marked: Set<string>;
   /** Last month that can be shown (YYYY-MM). */
   lastMonth: string;
-  /** Admin: called when a day is switched on (true) or off (false). */
-  onToggle?: (date: string, working: boolean) => void;
+  /** Called when a day is pressed; the page decides whether to pick it (setPicked). */
+  onPick: (date: string) => void;
+  /** Admin: every day from today on can be pressed, not only the work days. */
+  pickAll?: boolean;
+  /** Work days with nothing free: shown quieter, but they can still be pressed. */
+  full?: Set<string>;
   /** Called after every render with the visible month. */
   onRender?: (month: string) => void;
 }
 
 export interface Calendar {
-  /** Replaces the work days and re-renders the visible month. */
-  setMarked(marked: Set<string>): void;
+  /** Replaces the work days (and the full ones) and re-renders the visible month. */
+  setMarked(marked: Set<string>, full?: Set<string>): void;
+  /** Highlights the picked day; null = none. */
+  setPicked(date: string | null): void;
   readonly month: string;
 }
 
@@ -40,7 +47,8 @@ function iconButton(label: string, path: string, attr: string): HTMLButtonElemen
 
 export function createCalendar(container: HTMLElement, opts: CalendarOptions): Calendar {
   let marked = opts.marked;
-  const toggle = opts.onToggle;
+  let full = opts.full ?? new Set<string>();
+  let picked: string | null = null;
   const todayMonth = opts.today.slice(0, 7);
   let month = todayMonth;
 
@@ -70,7 +78,6 @@ export function createCalendar(container: HTMLElement, opts: CalendarOptions): C
   grid.setAttribute('role', 'list');
 
   container.classList.add('cal');
-  if (toggle) container.classList.add('cal--edit');
   container.replaceChildren(head, dow, grid);
 
   function dayCell(date: string): HTMLLIElement {
@@ -79,17 +86,20 @@ export function createCalendar(container: HTMLElement, opts: CalendarOptions): C
     const future = date >= opts.today;
     const work = future && marked.has(date);
 
-    if (toggle && future) {
+    if (work || (opts.pickAll && future)) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cal__day is-editable';
+      b.className = 'cal__day is-pickable';
       if (work) b.classList.add('is-work');
+      const none = work && full.has(date);
+      if (none) b.classList.add('is-full');
       if (date === opts.today) b.classList.add('is-today');
       b.dataset.date = date;
       b.textContent = day;
-      b.setAttribute('aria-label', longDate(date));
-      b.setAttribute('aria-pressed', String(work));
-      b.addEventListener('click', () => toggle(date, !marked.has(date)));
+      const state = none ? ' – няма свободни часове' : work ? ' – работен ден' : '';
+      b.setAttribute('aria-label', `${longDate(date)}${state}`);
+      b.setAttribute('aria-pressed', String(date === picked));
+      b.addEventListener('click', () => opts.onPick(date));
       li.append(b);
       return li;
     }
@@ -98,25 +108,17 @@ export function createCalendar(container: HTMLElement, opts: CalendarOptions): C
     span.className = 'cal__day';
     span.textContent = day;
     if (date === opts.today) span.classList.add('is-today');
-    if (work) {
-      // Read out as "четвъртък, 3 декември – работен ден"; other days are skipped by screen readers.
-      span.classList.add('is-work');
-      span.dataset.date = date;
-      const num = document.createElement('span');
-      num.setAttribute('aria-hidden', 'true');
-      num.textContent = day;
-      const sr = document.createElement('span');
-      sr.className = 'visually-hidden';
-      sr.textContent = `${longDate(date)} – работен ден`;
-      span.replaceChildren(num, sr);
-    } else li.setAttribute('aria-hidden', 'true');
+    li.setAttribute('aria-hidden', 'true');
     li.append(span);
     return li;
   }
 
   function render() {
     title.textContent = monthTitle(month);
-    grid.setAttribute('aria-label', `${toggle ? 'Дни' : 'Работни дни'} през ${monthTitle(month)}`);
+    grid.setAttribute(
+      'aria-label',
+      `${opts.pickAll ? 'Дни' : 'Работни дни'} през ${monthTitle(month)}`,
+    );
     prev.disabled = month <= todayMonth;
     next.disabled = month >= opts.lastMonth;
     grid.replaceChildren(
@@ -139,14 +141,23 @@ export function createCalendar(container: HTMLElement, opts: CalendarOptions): C
     render();
   });
 
+  /** Re-renders and keeps the keyboard focus on the same day. */
+  function refresh() {
+    const focused = (document.activeElement as HTMLElement | null)?.dataset?.date;
+    render();
+    if (focused) grid.querySelector<HTMLElement>(`[data-date="${focused}"]`)?.focus();
+  }
+
   render();
   return {
-    setMarked(m) {
+    setMarked(m, f) {
       marked = m;
-      // Keep keyboard focus on the same day after re-rendering.
-      const focused = (document.activeElement as HTMLElement | null)?.dataset?.date;
-      render();
-      if (focused) grid.querySelector<HTMLElement>(`[data-date="${focused}"]`)?.focus();
+      full = f ?? new Set();
+      refresh();
+    },
+    setPicked(date) {
+      picked = date;
+      refresh();
     },
     get month() {
       return month;

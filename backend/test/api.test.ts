@@ -41,7 +41,7 @@ describe('security headers', () => {
     const { app } = makeApp({ supabaseOrigin: 'https://abcd1234.supabase.co' });
     const res = await request(app).get('/api/health');
     expect(res.headers['content-security-policy']).toContain(
-      "connect-src 'self' https://abcd1234.supabase.co wss://abcd1234.supabase.co;",
+      "connect-src 'self' https://abcd1234.supabase.co wss://abcd1234.supabase.co https://script.google.com https://script.googleusercontent.com;",
     );
   });
 

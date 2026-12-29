@@ -71,10 +71,10 @@ test('legal pages show clear placeholders for the missing company details', asyn
   );
 });
 
-test('terms say booking is by phone only, with no accounts', async ({ page }) => {
+test('terms say how to book, with no accounts', async ({ page }) => {
   await page.goto('/terms.html');
   const main = page.locator('main');
-  await expect(main).toContainText('Час се запазва само по телефона');
+  await expect(main).toContainText('Заявката от сайта не е потвърден час');
   await expect(main.getByRole('link', { name: '+359 894 434 053' }).first()).toHaveAttribute(
     'href',
     'tel:+359894434053',
@@ -85,11 +85,14 @@ test('terms say booking is by phone only, with no accounts', async ({ page }) =>
   await expect(main).toContainText('На сайта не се извършват плащания');
 });
 
-test('privacy policy no longer describes accounts or online booking', async ({ page }) => {
+test('privacy policy describes the booking form and Google, not accounts', async ({ page }) => {
   await page.goto('/privacy.html');
   const main = page.locator('main');
   await expect(main).toContainText('На сайта няма регистрация');
-  await expect(main).not.toContainText(/онлайн заявк|Предпочитания в профила|Resend/);
+  await expect(main).toContainText('При запазване на час от сайта: име и фамилия, телефон, имейл');
+  await expect(main).toContainText('30 дни след датата на часа');
+  await expect(main).toContainText('Google календар');
+  await expect(main).not.toContainText(/Предпочитания в профила|Resend/);
 });
 
 test('cookie policy lists every key the site stores in the browser', async ({ page }) => {

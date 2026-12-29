@@ -1842,3 +1842,169 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* --- admin page: working hours, booked hours and Google --- */
+.day-hint {
+  color: var(--muted);
+}
+.day-editor {
+  display: grid;
+  gap: 12px;
+  padding-block: 4px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.day-editor[hidden] {
+  display: none;
+}
+.btn--danger {
+  border-color: #b3261e;
+  background: #b3261e;
+  color: #fff;
+}
+.btn--danger:hover {
+  background: #8c1d18;
+}
+.new-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #d3264f;
+}
+:root[data-theme='dark'] .new-dot {
+  background: #ff7a9c;
+}
+.new-dot[hidden] {
+  display: none;
+}
+.admin-menu__toggle .new-dot {
+  margin-left: auto;
+}
+.admin-menu__toggle .new-count:not([hidden]) + .new-dot {
+  margin-left: 0;
+}
+.appointment-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.appointment {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+}
+.appointment.is-pending {
+  border-left: 5px solid var(--accent);
+}
+.appointment.is-confirmed {
+  border-left: 5px solid #2e7d4a;
+}
+.appointment.is-past,
+.appointment.is-rejected,
+.appointment.is-cancelled {
+  background: var(--bg-tint);
+}
+.appointment__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.appointment__when {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.appointment__when::first-letter {
+  text-transform: uppercase;
+}
+.appointment__state {
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.is-confirmed .appointment__state {
+  background: #e3f4e8;
+  box-shadow: none;
+  color: #1d5b31;
+}
+:root[data-theme='dark'] .is-confirmed .appointment__state {
+  background: #1d3a26;
+  color: #c3efcf;
+}
+.appointment__name {
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+.appointment__contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.appointment__contacts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.appointment__meta {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.appointment__warning {
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  background: #fde7e9;
+  color: #8c1d18;
+  font-size: 0.9375rem;
+}
+:root[data-theme='dark'] .appointment__warning {
+  background: #4a1a20;
+  color: #ffdad6;
+}
+.google-state {
+  padding: 12px 16px;
+  border-radius: var(--r-sm);
+  background: var(--bg-tint);
+  font-weight: 600;
+}
+.google-state[data-on='true'] {
+  background: #e3f4e8;
+  color: #1d5b31;
+}
+:root[data-theme='dark'] .google-state[data-on='true'] {
+  background: #1d3a26;
+  color: #c3efcf;
+}
+.google-steps {
+  display: grid;
+  gap: 14px;
+  max-width: 72ch;
+  margin: 0;
+  padding-left: 22px;
+  list-style: decimal;
+}
+.google-steps a {
+  color: var(--accent-text);
+}
+.google-script {
+  height: auto;
+  margin-block: 10px;
+  padding-block: 12px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.google-form {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+}

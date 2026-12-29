@@ -25,17 +25,17 @@ export const test = base.extend<{
     },
     { auto: true },
   ],
-  // The home page reads the work days from Supabase; answer with demo days unless a test
+  // The home page reads the free hours from Supabase; answer with demo days unless a test
   // routes it itself (routes added later take precedence).
   workDaysMock: [
     async ({ page }, use) => {
-      await page.route(`${SUPABASE_URL}/rest/v1/rpc/list_work_days`, (route) =>
+      await page.route(`${SUPABASE_URL}/rest/v1/rpc/list_open_hours`, (route) =>
         route.request().method() === 'OPTIONS'
           ? route.fulfill({ status: 204, headers: CORS })
           : route.fulfill({
               status: 200,
               headers: { ...CORS, 'content-type': 'application/json' },
-              body: JSON.stringify(demoWorkDays()),
+              body: JSON.stringify(demoOpenHours()),
             }),
       );
       await use();
@@ -186,6 +186,22 @@ export function demoWorkDays(): string[] {
   return [1, 2, 3, 6, 8, 10].map(studioDay);
 }
 
+/** Free hours of the demo work days; the third one is full. */
+export function demoOpenHours(): { day: string; hours: number[] }[] {
+  return demoWorkDays().map((day, i) => ({ day, hours: i === 2 ? [] : [10, 11, 14, 18] }));
+}
+
+/** What the admin sees: the same days with all open hours; 12:00 on the first one is booked. */
+export function demoWorkHours(): { day: string; hours: number[]; booked: number[] }[] {
+  return demoWorkDays().map((day, i) => ({
+    day,
+    hours: [10, 11, 12, 14, 18],
+    booked: i === 0 ? [12] : [],
+  }));
+}
+
+export const GOOGLE_KEY = 'ab'.repeat(32);
+
 /** PostgREST error body as returned for a RAISE in a database function. */
 export const dbError = (status: number, message: string, code = 'P0001') => ({
   status,
@@ -291,7 +307,14 @@ function defaultAnswer(call: SupabaseCall, user: MockUser): { status: number; bo
       status: 200,
       body: { full_name: user.full_name, phone: user.phone, role: user.role },
     };
-  if (path.startsWith('/rest/v1/rpc/list_work_days')) return { status: 200, body: demoWorkDays() };
+  if (path.startsWith('/rest/v1/rpc/list_open_hours'))
+    return { status: 200, body: demoOpenHours() };
+  if (path.startsWith('/rest/v1/rpc/admin_work_hours'))
+    return { status: 200, body: demoWorkHours() };
+  if (path.startsWith('/rest/v1/rpc/admin_list_appointments')) return { status: 200, body: [] };
+  if (path.startsWith('/rest/v1/rpc/admin_mark_appointments_seen')) return { status: 204 };
+  if (path.startsWith('/rest/v1/rpc/admin_google_link'))
+    return { status: 200, body: { url: '', secret: GOOGLE_KEY } };
   if (path.startsWith('/rest/v1/rpc/site_content')) return { status: 200, body: demoContent() };
   if (path.startsWith('/rest/v1/rpc/admin_save_')) return { status: 204 };
   if (path.startsWith('/rest/v1/rpc/admin_update_photo')) return { status: 204 };
@@ -316,10 +339,7 @@ function defaultAnswer(call: SupabaseCall, user: MockUser): { status: number; bo
     const item = demoHistory().find((h) => h.id === Number(call.body?.p_id));
     return item ? { status: 200, body: item.section } : dbError(404, 'not_found', 'P0002');
   }
-  if (path.startsWith('/rest/v1/rpc/admin_set_work_days')) {
-    const days = (call.body?.p_days as string[] | undefined) ?? [];
-    return { status: 200, body: days.length };
-  }
+  if (path.startsWith('/rest/v1/rpc/admin_set_work_hours')) return { status: 204 };
   return { status: 404, body: { message: `unmocked ${method} ${path}` } };
 }
 

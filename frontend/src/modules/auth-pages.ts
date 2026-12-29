@@ -18,6 +18,8 @@ import {
 } from './forms.ts';
 import { initAdminWorkDays } from './admin-work-days.ts';
 import { initAdminConsultations } from './admin-consultations.ts';
+import { initAdminAppointments } from './admin-appointments.ts';
+import { initAdminGoogle } from './admin-google.ts';
 import { initAdminTabs } from './admin-tabs.ts';
 import { initAdminPassword } from './admin-password.ts';
 import { initContentEditors } from './admin-content.ts';
@@ -241,6 +243,8 @@ async function initAccount(supabase: SupabaseClient): Promise<void> {
   await Promise.all([
     initAdminWorkDays(supabase),
     initAdminConsultations(supabase),
+    initAdminAppointments(supabase),
+    initAdminGoogle(supabase),
     initContentAdmin(supabase),
   ]);
 }
