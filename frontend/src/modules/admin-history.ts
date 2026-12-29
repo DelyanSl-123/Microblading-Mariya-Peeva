@@ -18,6 +18,7 @@ import {
   type HistoryItem,
 } from '../lib/content-history.ts';
 import { contentErrorMessage } from '../lib/content-admin.ts';
+import { announceContentSaved } from './reload-on-return.ts';
 import { armedButton, el } from './admin-ui.ts';
 
 /** Survives the reload after a restore, so the page can say what was put back. */
@@ -161,6 +162,7 @@ export function initAdminHistory(supabase: SupabaseClient, root: Document = docu
       say(`Не можа да се върне. ${contentErrorMessage(error)}`, 'error');
       return;
     }
+    announceContentSaved();
     // The editors in the other sections hold the old content: reload them all.
     sessionStorage.setItem(RESTORED_KEY, historySectionLabel(item.section));
     window.location.reload();
