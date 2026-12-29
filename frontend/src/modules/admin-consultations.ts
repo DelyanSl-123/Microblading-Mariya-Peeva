@@ -1,6 +1,7 @@
 /**
  * Admin page "Запитвания": the photos and phone numbers sent from consultation.html. Maria opens
  * the chat in Viber with one tap, then marks the request as answered or deletes it.
+ * The menu shows how many are not answered, and a dot while there are some she has not opened.
  * Only the admin can read them (admin_* functions in *_consultations.sql).
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -33,6 +34,10 @@ export async function initAdminConsultations(
     root.querySelectorAll<HTMLElement>('[data-consultations-new]').forEach((badge) => {
       badge.textContent = n ? newLabel(n) : '';
       badge.hidden = !n;
+    });
+    const unread = items.some((i) => !i.seen && !i.handled);
+    root.querySelectorAll<HTMLElement>('[data-consultations-unread]').forEach((dot) => {
+      dot.hidden = !unread;
     });
   }
 
@@ -119,6 +124,16 @@ export async function initAdminConsultations(
     showCount();
   }
 
+  /** What is on screen counts as read. */
+  async function markSeen() {
+    const ids = items.filter((i) => !i.seen).map((i) => i.id);
+    if (!ids.length) return;
+    const { error } = await supabase.rpc('admin_mark_consultations_seen', { p_ids: ids });
+    if (error) return;
+    items = items.map((i) => (ids.includes(i.id) ? { ...i, seen: true } : i));
+    showCount();
+  }
+
   async function load() {
     const { data, error } = await supabase.rpc('admin_list_consultations');
     if (error) {
@@ -130,8 +145,12 @@ export async function initAdminConsultations(
       return;
     }
     items = parseConsultations(data);
-    if (panel!.hidden) showCount();
-    else render();
+    if (panel!.hidden) {
+      showCount();
+      return;
+    }
+    render();
+    await markSeen();
   }
 
   async function setHandled(item: Consultation, button: HTMLButtonElement) {

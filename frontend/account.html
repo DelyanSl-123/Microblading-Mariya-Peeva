@@ -141,8 +141,12 @@
               ><span data-admin-menu-current>Работни дни</span></span
             >
             <span class="new-count" data-consultations-new hidden></span>
-            <span class="new-dot" data-appointments-new hidden
-              ><span class="visually-hidden">Има нови запазени часове</span></span
+            <span class="new-dot"
+              ><span class="visually-hidden" data-appointments-new hidden
+                >Има нови запазени часове. </span
+              ><span class="visually-hidden" data-consultations-unread hidden
+                >Има непрочетени запитвания.</span
+              ></span
             >
           </button>
           <nav class="admin-tabs" id="admin-sections" aria-label="Раздели" data-admin-tabs hidden>
@@ -158,6 +162,9 @@
                 <li class="admin-tabs__item">
                   <a class="admin-tabs__link" href="#consultations">Запитвания</a>
                   <span class="new-count" data-consultations-new hidden></span>
+                  <span class="new-dot" data-consultations-unread hidden
+                    ><span class="visually-hidden">Има непрочетени</span></span
+                  >
                 </li>
                 <li><a class="admin-tabs__link" href="#work-days">Работни дни</a></li>
               </ul>

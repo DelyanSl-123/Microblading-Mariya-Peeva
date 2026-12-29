@@ -62,7 +62,7 @@ describe('sendConsultation', () => {
 it('parses the admin list and leaves out broken rows', () => {
   const row = { id: 1, createdAt: '2026-12-22T10:00:00Z', phone: '+359888123456', handled: false };
   expect(parseConsultations([row, null, { id: 2, phone: 'javascript:alert(1)' }])).toEqual([
-    { ...row, message: '', procedure: '' },
+    { ...row, message: '', procedure: '', seen: true },
   ]);
   expect(parseConsultations('x')).toEqual([]);
   expect([newLabel(1), newLabel(3)]).toEqual(['1 ново', '3 нови']);

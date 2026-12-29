@@ -1,7 +1,7 @@
 -- pgTAP tests for the free consultation form: what visitors can send, limits, admin-only access
 -- and deletion after 60 days.
 begin;
-select plan(49);
+select plan(54);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('22222222-2222-2222-2222-222222222222', 'bobi@test.bg', '{"full_name": "Боби"}'),
@@ -37,6 +37,8 @@ select function_privs_are('public', 'admin_consultation_photo', array['bigint'],
   array[]::text[], 'anon cannot read a photo');
 select function_privs_are('public', 'admin_set_consultation_handled', array['bigint', 'boolean'],
   'anon', array[]::text[], 'anon cannot mark a request');
+select function_privs_are('public', 'admin_mark_consultations_seen', array['bigint[]'], 'anon',
+  array[]::text[], 'anon cannot mark requests as opened');
 select function_privs_are('public', 'admin_delete_consultation', array['bigint'], 'anon',
   array[]::text[], 'anon cannot delete a request');
 select function_privs_are('public', 'prune_consultations', array[]::text[], 'anon',
@@ -125,6 +127,8 @@ select throws_ok($$select public.admin_list_consultations()$$, '42501', 'admin_o
   'another account cannot list requests');
 select throws_ok($$select public.admin_consultation_photo((select first from ids))$$, '42501',
   'admin_only', 'another account cannot open a photo');
+select throws_ok($$select public.admin_mark_consultations_seen(array[1])$$, '42501',
+  'admin_only', 'another account cannot mark requests as opened');
 select throws_ok($$select public.admin_delete_consultation((select first from ids))$$, '42501',
   'admin_only', 'another account cannot delete a request');
 reset role;
@@ -136,6 +140,13 @@ reset role;
 select pg_temp.login('33333333-3333-3333-3333-333333333333');
 select is(public.admin_consultation_photo((select first from ids)), pg_temp.jpeg(),
   'the admin gets the photo back byte for byte');
+select ok(not exists (select 1 from jsonb_array_elements(public.admin_list_consultations()) x
+                      where x ->> 'seen' <> 'false'), 'a new request is unread');
+select lives_ok($$select public.admin_mark_consultations_seen(array[(select first from ids)])$$,
+  'the admin opens a request');
+select is(array(select (x ->> 'id')::bigint from jsonb_array_elements(public.admin_list_consultations()) x
+                where x ->> 'seen' = 'true'), array[(select first from ids)],
+  'only the opened request is read');
 select lives_ok($$select public.admin_set_consultation_handled((select first from ids), true)$$,
   'the admin marks a request as answered');
 select is((select x ->> 'handled' from jsonb_array_elements(public.admin_list_consultations())
