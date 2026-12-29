@@ -1,12 +1,13 @@
 /**
- * Home page "Кога работя": the visitor picks a work day, then a free hour, and asks for it with
+ * Home page "Кога работя": the visitor picks a work day, sees all its hours (the ones that are
+ * not free are crossed out and cannot be pressed), picks a free one and asks for it with
  * a name, a phone and an e-mail (modules/booking-form.ts). Read and sent with a plain fetch (no
  * Supabase SDK on the home page). Without Supabase (e.g. a preview build) only the call button
  * is shown.
  */
 import { supabaseConfig } from '../lib/supabase.ts';
 import type { SupabaseConfig } from '../lib/supabase-config.ts';
-import { fetchOpenHours, hourLabel, type OpenHours } from '../lib/appointments.ts';
+import { fetchOpenHours, hourLabel, WORK_HOURS, type OpenHours } from '../lib/appointments.ts';
 import { MONTHS_AHEAD, workDaysLabel } from '../lib/work-days.ts';
 import { addMonths, longDate, monthTitle } from '../lib/studio-time.ts';
 import { studioToday } from './format.ts';
@@ -33,6 +34,7 @@ export async function initWorkCalendar(
 
   const title = picker.querySelector<HTMLElement>('[data-hours-title]')!;
   const list = picker.querySelector<HTMLElement>('[data-hours]')!;
+  const legendHours = picker.querySelector<HTMLElement>('[data-hours-legend]')!;
   const none = picker.querySelector<HTMLElement>('[data-hours-none]')!;
   const book = picker.querySelector<HTMLButtonElement>('[data-book]')!;
 
@@ -61,18 +63,19 @@ export async function initWorkCalendar(
     picker!.hidden = !day;
     book.hidden = hour === null;
     if (!day) return;
-    title.textContent = `Свободни часове за ${longDate(day)}`;
-    const hours = days.get(day) ?? [];
-    list.hidden = !hours.length;
-    none.hidden = hours.length > 0;
+    title.textContent = `Часове за ${longDate(day)}`;
+    const free = days.get(day) ?? [];
+    none.hidden = free.length > 0;
+    legendHours.hidden = !free.length || WORK_HOURS.every((h) => free.includes(h));
     const focused = Number((root.activeElement as HTMLElement | null)?.dataset?.hour ?? NaN);
     list.replaceChildren(
-      ...hours.map((h) => {
+      ...WORK_HOURS.map((h) => {
         const b = root.createElement('button');
         b.type = 'button';
         b.className = 'hour';
         b.dataset.hour = String(h);
         b.textContent = hourLabel(h);
+        b.disabled = !free.includes(h);
         b.setAttribute('aria-pressed', String(h === hour));
         b.addEventListener('click', () => {
           hour = h;

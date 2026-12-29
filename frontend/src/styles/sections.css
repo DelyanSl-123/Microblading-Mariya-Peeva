@@ -1859,6 +1859,14 @@ a.contacts__value::after {
   background: var(--primary);
   color: var(--on-primary);
 }
+.hour:disabled:not(.is-booked) {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 400;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
 .hour.is-booked {
   border-style: dashed;
   border-color: var(--accent-text);

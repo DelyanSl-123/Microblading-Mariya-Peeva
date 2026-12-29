@@ -35,7 +35,8 @@ describe('booking on the home page', () => {
         <p data-work-legend></p>
         <p data-work-status></p>
         <div data-hour-picker hidden>
-          <h4 data-hours-title></h4><div data-hours></div><p data-hours-none hidden></p>
+          <h4 data-hours-title></h4><div data-hours></div>
+          <p data-hours-legend hidden></p><p data-hours-none hidden></p>
           <button data-book hidden>Запази час</button>
         </div>
         <a href="tel:+359894434053" data-call-button>Обади се</a>
@@ -52,22 +53,27 @@ describe('booking on the home page', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('picking a work day shows its hours, picking an hour shows the button', async () => {
+  it('picking a work day shows all its hours, picking a free one shows the button', async () => {
     const { initWorkCalendar } = await import('../src/modules/work-calendar.ts');
     await initWorkCalendar(document, config, answer([{ day: today, hours: [17, 10] }]));
     expect(document.querySelectorAll('.cal__days button')).toHaveLength(1);
     expect($('[data-hour-picker]').hidden).toBe(true);
     $(`[data-date="${today}"]`).click();
     expect($(`[data-date="${today}"]`).getAttribute('aria-pressed')).toBe('true');
-    const hours = [...document.querySelectorAll<HTMLElement>('[data-hour]')];
-    expect(hours.map((h) => h.textContent)).toEqual(['10:00', '17:00']);
+    const hours = [...document.querySelectorAll<HTMLButtonElement>('[data-hour]')];
+    expect(hours.map((h) => h.dataset.hour).join()).toBe('10,11,12,13,14,15,16,17,18');
+    const free = hours.filter((h) => !h.disabled);
+    expect(free.map((h) => h.textContent)).toEqual(['10:00', '17:00']);
+    expect($('[data-hours-legend]').hidden).toBe(false);
     expect($('[data-book]').hidden).toBe(true);
-    hours[1]!.click();
+    $('[data-hour="11"]').click(); // not free
+    expect($('[data-book]').hidden).toBe(true);
+    free[1]!.click();
     expect($('[data-hour="17"]').getAttribute('aria-pressed')).toBe('true');
     expect($('[data-book]').hidden).toBe(false);
   });
 
-  it('a full day says so and offers no hours', async () => {
+  it('a full day says so and no hour can be picked', async () => {
     const { initWorkCalendar } = await import('../src/modules/work-calendar.ts');
     await initWorkCalendar(document, config, answer([{ day: today, hours: [] }]));
     const day = $(`[data-date="${today}"]`);
@@ -75,6 +81,8 @@ describe('booking on the home page', () => {
     expect(day.getAttribute('aria-label')).toMatch(/няма свободни часове/);
     day.click();
     expect($('[data-hours-none]').hidden).toBe(false);
+    expect($('[data-hours-legend]').hidden).toBe(true);
+    expect(document.querySelectorAll('[data-hour]:not(:disabled)')).toHaveLength(0);
     expect($('[data-book]').hidden).toBe(true);
   });
 

@@ -107,7 +107,7 @@ test.describe('home page: booking an hour', () => {
       },
     ]);
     await (await dayIn(card, FIRST)).click();
-    await expect(card.locator('.hour')).toHaveText(['10:00', '11:00', '18:00']);
+    await expect(card.locator('.hour:enabled')).toHaveText(['10:00', '11:00', '18:00']);
   });
 
   test('the button appears only after an hour is picked; another day starts over', async ({
@@ -117,7 +117,12 @@ test.describe('home page: booking an hour', () => {
     const card = page.locator('.work-days');
     const book = card.getByRole('button', { name: 'Запази час' });
     await (await dayIn(card, FIRST)).click();
-    await expect(card.locator('.hour')).toHaveText(['10:00', '11:00', '14:00', '18:00']);
+    // every hour of the day is shown, only the free ones can be pressed
+    await expect(card.locator('.hour')).toHaveText(
+      [10, 11, 12, 13, 14, 15, 16, 17, 18].map((h) => `${h}:00`),
+    );
+    await expect(card.locator('.hour:enabled')).toHaveText(['10:00', '11:00', '14:00', '18:00']);
+    await expect(card).toContainText('Задрасканите часове не са свободни.');
     await expect(book).toBeHidden();
     await card.getByRole('button', { name: '10:00' }).click();
     await expect(book).toBeVisible();
@@ -125,7 +130,7 @@ test.describe('home page: booking an hour', () => {
     await expect(book).toBeHidden();
     await (await dayIn(card, FULL)).click();
     await expect(card).toContainText('Няма свободни часове онлайн за този ден');
-    await expect(card.locator('.hour')).toHaveCount(0);
+    await expect(card.locator('.hour:disabled')).toHaveCount(9);
   });
 
   test('explains missing and wrong fields and sends nothing', async ({ page }) => {
@@ -164,7 +169,7 @@ test.describe('home page: booking an hour', () => {
     await dialog.getByRole('button', { name: 'Запази час' }).click();
     await expect(dialog.getByRole('alert')).toContainText('току-що беше зает');
     await dialog.getByRole('button', { name: 'Назад' }).click();
-    await expect(card.locator('.hour')).toHaveText(['10:00', '11:00', '18:00']);
+    await expect(card.locator('.hour:enabled')).toHaveText(['10:00', '11:00', '18:00']);
     await card.getByRole('button', { name: '18:00' }).click();
     await card.getByRole('button', { name: 'Запази час' }).click();
     await expect(dialog.getByLabel('Име и фамилия')).toHaveValue('Ана Иванова');
