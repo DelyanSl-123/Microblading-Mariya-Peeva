@@ -39,10 +39,12 @@ export async function framedJpeg(source: ImageBitmap, width: number): Promise<Bl
   return blob;
 }
 
-export async function decode(file: File): Promise<ImageBitmap> {
+/** Opens a photo; `maxBytes` is the largest file accepted (whole megabytes). */
+export async function decode(file: File, maxBytes = MAX_SOURCE_BYTES): Promise<ImageBitmap> {
   if (!file.type.startsWith('image/') && !/\.(heic|heif)$/i.test(file.name))
     throw new PhotoError(`„${file.name}“ не е снимка.`);
-  if (file.size > MAX_SOURCE_BYTES) throw new PhotoError(`„${file.name}“ е по-голяма от 30 MB.`);
+  if (file.size > maxBytes)
+    throw new PhotoError(`„${file.name}“ е по-голяма от ${maxBytes / 1024 / 1024} MB.`);
   try {
     return await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {

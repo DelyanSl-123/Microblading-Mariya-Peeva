@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import {
+  DEMO_PNG,
   test,
   expect,
   expectNoHorizontalScroll,
@@ -68,7 +69,19 @@ test.describe('free consultation form', () => {
     expect(body.p_procedure).toMatch(/микроблейдинг/i);
     const jpeg = Buffer.from(body.p_photo!, 'base64');
     expect([...jpeg.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
-    expect(jpeg.length).toBeLessThan(1_572_864);
+    expect(jpeg.length).toBeLessThanOrEqual(512_000);
+  });
+
+  test('a photo of exactly 10 MB is accepted', async ({ page }) => {
+    await page.goto(PATH);
+    // a real JPEG, padded after its end
+    const jpeg = Buffer.concat([readFileSync(PHOTO), Buffer.alloc(10 * 1024 * 1024)]);
+    await page.getByLabel(/Снимка/).setInputFiles({
+      name: 'снимка.jpg',
+      mimeType: 'image/jpeg',
+      buffer: jpeg.subarray(0, 10 * 1024 * 1024),
+    });
+    await expect(page.locator('[data-photo-preview]')).toBeVisible();
   });
 
   test('explains missing and wrong fields and sends nothing', async ({ page }) => {
@@ -85,6 +98,22 @@ test.describe('free consultation form', () => {
       buffer: Buffer.from('%PDF-1.4'),
     });
     await expect(page.getByText('„договор.pdf“ не е снимка.')).toBeVisible();
+    await page.getByLabel(/Снимка/).setInputFiles({
+      name: 'голяма.jpg',
+      mimeType: 'image/jpeg',
+      buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
+    });
+    await expect(page.getByText('„голяма.jpg“ е по-голяма от 10 MB.')).toBeVisible();
+    await page.getByLabel(/Снимка/).setInputFiles({
+      name: 'малка.png',
+      mimeType: 'image/png',
+      buffer: DEMO_PNG,
+    });
+    await expect(page.locator('#consultation-photo-error')).toHaveText(
+      'Снимката е твърде малка (1 × 1 px). Избери такава, която е поне 400 × 400 px.',
+    );
+    await expect(page.locator('[data-photo-preview]')).toBeHidden();
+    await expect(page.locator('#consultation-photo-hint')).toContainText('JPG или PNG, до 10 MB');
     await page.getByLabel('Телефон с Viber').fill('123');
     await page.getByRole('button', { name: 'Изпрати' }).click();
     await expect(page.getByText('Въведи валиден телефон, напр. 0888 123 456.')).toBeVisible();

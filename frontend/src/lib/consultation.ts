@@ -8,7 +8,7 @@ import type { SupabaseConfig } from './supabase-config.ts';
 export const CONSULTATION_PAGE = 'consultation.html';
 export const MESSAGE_MAX = 500;
 /** Same limit as the database. */
-export const PHOTO_MAX_BYTES = 1_572_864;
+export const PHOTO_MAX_BYTES = 512_000;
 
 export class ConsultationError extends Error {}
 

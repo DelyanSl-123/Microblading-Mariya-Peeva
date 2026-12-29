@@ -1,7 +1,7 @@
 -- pgTAP tests for the free consultation form: what visitors can send, limits, admin-only access
 -- and deletion after 60 days.
 begin;
-select plan(46);
+select plan(49);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('22222222-2222-2222-2222-222222222222', 'bobi@test.bg', '{"full_name": "Боби"}'),
@@ -69,8 +69,8 @@ select throws_ok($$select public.send_consultation('0888123456', 'не е base64
   '22023', 'invalid_photo', 'a broken photo is rejected');
 select throws_ok($$select public.send_consultation('0888123456', encode(convert_to(repeat('<svg/>', 50), 'UTF8'), 'base64'))$$,
   '22023', 'invalid_photo', 'a file that is not a JPEG is rejected');
-select throws_ok($$select public.send_consultation('0888123456', pg_temp.jpeg(1572864))$$,
-  '22023', 'invalid_photo', 'a photo over 1.5 MB is rejected');
+select throws_ok($$select public.send_consultation('0888123456', pg_temp.jpeg(511997))$$,
+  '22023', 'invalid_photo', 'a photo one byte over 500 KB is rejected');
 select throws_ok($$select public.send_consultation('0888123456', pg_temp.jpeg(), repeat('я', 501))$$,
   '22023', 'invalid_message', 'a message over 500 characters is rejected');
 select throws_ok($$select * from public.consultations$$, '42501', null,
@@ -81,6 +81,22 @@ select results_eq(
   $$select phone, message, procedure_name from public.consultations order by id limit 1$$,
   $$values ('+359888123456', 'Искам пудрови вежди', 'PhiBrows')$$,
   'phone, message and procedure are saved clean');
+
+set local role anon;
+select pg_temp.from_ip('203.0.113.9');
+select lives_ok($$select public.send_consultation('0888 000 003', pg_temp.jpeg(511996))$$,
+  'a photo of exactly 500 KB is accepted');
+reset role;
+select is((select octet_length(photo) from public.consultations where phone = '+359888000003'),
+  512000, 'and saved whole');
+delete from public.consultations where phone = '+359888000003';
+-- sent before the limit became 500 KB
+insert into public.consultations (phone, photo)
+values ('+359888000004', decode(pg_temp.jpeg(1000000), 'base64'));
+select lives_ok($$update public.consultations set handled_at = now() where phone = '+359888000004'$$,
+  'an older, larger photo can still be marked as answered');
+delete from public.consultations where phone = '+359888000004';
+select pg_temp.from_ip('203.0.113.1');
 
 -- ---------------------------------------------------------------- limits
 set local role anon;
