@@ -58,8 +58,9 @@ export interface Procedure {
    */
   slug?: string;
   /**
-   * Slugs of the procedures on whose pages it is shown as a section (e.g. the touch-up on
-   * "Микроблейдинг" and "Hairstroke"); then it has no page of its own.
+   * Slugs of the procedures on whose pages it is a card in the carousel "Свързани процедури"
+   * (e.g. the touch-up on "Микроблейдинг" and "Hairstroke"); its own page is then not for
+   * search engines (see procedureSubpages).
    */
   sectionOf?: string[];
   /** The tab of the procedures page it is shown under. */
@@ -907,7 +908,7 @@ const RESERVED_SLUGS = ['api', 'assets', 'fonts', 'images', 'procedure', 'video'
 export interface ProcedureRef {
   slug: string;
   procedure: Procedure;
-  /** Procedures shown as sections of this one's page (see procedurePages). */
+  /** Procedures shown as cards in the carousel of this one's page (see procedurePages). */
   sections?: ProcedureRef[];
 }
 
@@ -938,9 +939,9 @@ export function procedureRefs(procedures: Procedure[]): ProcedureRef[] {
 export const procedureHref = (slug: string): string => `${encodeURIComponent(slug)}/`;
 
 /**
- * The procedures that have a page of their own, each with the ones shown as its sections. A
- * section whose page does not exist (removed, or itself a section) gets its own page, so no
- * procedure is ever lost.
+ * The main procedures (their pages are the ones search engines index), each with the related ones
+ * shown as cards on its page. A related one whose main procedure does not exist (removed, or
+ * itself related to another) counts as a main one, so no procedure is ever lost.
  */
 export function procedurePages(procedures: Procedure[]): ProcedureRef[] {
   const refs = procedureRefs(procedures);
@@ -954,18 +955,19 @@ export function procedurePages(procedures: Procedure[]): ProcedureRef[] {
     });
 }
 
-/** Where each procedure is, by slug: "hairstroke/", or "mikrobleyding/#retush" for a section. */
+/**
+ * The related procedures (touch-up, yearly upkeep, Lash Filler …). Each has a page too, which its
+ * card opens (Delyan, 30 Dec), but with noindex and not in the sitemap: the client's SEO list wants
+ * search engines to see them only as a part of the main procedure's page.
+ */
+export function procedureSubpages(procedures: Procedure[]): ProcedureRef[] {
+  const main = new Set(procedurePages(procedures).map((r) => r.slug));
+  return procedureRefs(procedures).filter((r) => !main.has(r.slug));
+}
+
+/** The address of each procedure's page, by slug: "hairstroke/". */
 export function procedureLinks(procedures: Procedure[]): Map<string, string> {
-  const links = new Map<string, string>();
-  const pages = procedurePages(procedures);
-  for (const p of pages) links.set(p.slug, procedureHref(p.slug));
-  for (const r of procedureRefs(procedures)) {
-    if (links.has(r.slug)) continue;
-    // the first page the admin chose for it
-    const page = r.procedure.sectionOf!.find((s) => links.has(s) && !links.get(s)!.includes('#'))!;
-    links.set(r.slug, `${procedureHref(page)}#${r.slug}`);
-  }
-  return links;
+  return new Map(procedureRefs(procedures).map((r) => [r.slug, procedureHref(r.slug)]));
 }
 
 /** The price-list prices of a procedure, joined; empty when no row is linked to it. */
@@ -1068,7 +1070,11 @@ export function renderPriceTabs(groups: PriceGroup[], links?: ReadonlyMap<string
  * edge to edge (its middle; the procedure's own page shows it whole). Without a photo (or
  * without Supabase) the first letter of the name fills the frame, so the cards stay the same size.
  */
-function procedureCardPhoto(item: Procedure, urls?: PhotoUrls): string {
+export function procedureCardPhoto(
+  item: Procedure,
+  urls?: PhotoUrls,
+  sizes = '(max-width: 639px) 50vw, 320px',
+): string {
   // the main photo (shown only here, not on the procedure's own page); without one, the first
   // photo of the procedure's carousel
   const first = item.cover ?? item.photos?.[0];
@@ -1076,7 +1082,7 @@ function procedureCardPhoto(item: Procedure, urls?: PhotoUrls): string {
     urls && first
       ? uploadPicture(first, urls, {
           alt: item.photoAlts?.[first] ?? `${item.name} преди и след`,
-          sizes: '(max-width: 639px) 50vw, 320px',
+          sizes,
           attrs: 'class="procedure-card__img" loading="lazy"',
         })
       : null;

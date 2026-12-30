@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect } from './fixtures';
+import { demoWorkDays, test, expect } from './fixtures';
 
 for (const theme of ['light', 'dark'] as const) {
   test(`no WCAG 2.1 AA violations (${theme} theme)`, async ({ page }) => {
@@ -7,6 +7,9 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     // Wait for the work days so the dynamic calendar is included in the scan.
+    // On the last day of a month all of them are in the next one.
+    if (demoWorkDays()[0]!.endsWith('-01'))
+      await page.locator('.work-days [data-cal-next]').click();
     await expect(page.locator('.cal__day.is-work').first()).toBeAttached();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

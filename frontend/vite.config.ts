@@ -23,7 +23,10 @@ import {
   pricedProcedures,
   procedureHref,
   procedurePages,
+  procedureRefs,
+  procedureSubpages,
   type PhotoFiles,
+  type ProcedureRef,
   type SiteContent,
 } from './src/lib/site-content.ts';
 import type { SupabaseConfig } from './src/lib/supabase-config.ts';
@@ -65,7 +68,7 @@ function seoFiles(siteUrl: string, load: () => Promise<SiteContent>): Plugin {
     async generateBundle() {
       const lastmod = new Date().toISOString().slice(0, 10);
       const content = await load();
-      // sections of another page (touch-up, Lash Filler …) are part of it, not addresses of their own
+      // not the related procedures (touch-up, Lash Filler …): their pages are noindex
       const pages = procedurePages(pricedProcedures(content));
       this.emitFile({
         type: 'asset',
@@ -124,7 +127,7 @@ function procedureHtml(
       server.middlewares.use(async (req, _res, next) => {
         const pathname = (req.url ?? '').replace(/[?#].*$/, '');
         const slug = pathname.endsWith('/') ? slugFromLocation({ pathname, search: '' }) : '';
-        if (slug && procedurePages((await load()).procedures).some((p) => p.slug === slug))
+        if (slug && procedureRefs((await load()).procedures).some((p) => p.slug === slug))
           req.url = `${base}procedure.html`;
         next();
       });
@@ -134,7 +137,7 @@ function procedureHtml(
       if (!page || page.type !== 'asset') return;
       const template = String(page.source);
       const procedures = pricedProcedures(await load());
-      for (const ref of procedurePages(procedures)) {
+      const write = (ref: ProcedureRef, index: boolean) =>
         this.emitFile({
           type: 'asset',
           fileName: `${ref.slug}/index.html`,
@@ -143,9 +146,11 @@ function procedureHtml(
             base,
             supabaseUrl: config?.url ?? null,
             files,
+            index,
           }),
         });
-      }
+      for (const ref of procedurePages(procedures)) write(ref, true);
+      for (const ref of procedureSubpages(procedures)) write(ref, false);
       for (const [old, target] of oldAddresses(procedures)) {
         this.emitFile({
           type: 'asset',

@@ -22,6 +22,7 @@ import {
   procedurePages,
   procedurePhotos,
   procedureRefs,
+  procedureSubpages,
   regionSignature,
   renderAbout,
   renderFaq,
@@ -451,9 +452,7 @@ describe('fillContentMarkers', () => {
       `data-content="procedures" data-content-sig="${regionSignature('procedures', DEFAULT_CONTENT)}"`,
     );
     expect(html.match(/role="tabpanel"/g)).toHaveLength(3);
-    expect(html).toContain(
-      '<a href="laminirane-na-migli/#lash-filler-boyadisvane">Lash Filler + боядисване</a></h3>',
-    );
+    expect(html).toContain('<a href="lash-filler-boyadisvane/">Lash Filler + боядисване</a></h3>');
     expect(html).not.toContain('pricelist__price');
   });
   it('fills the tab panels of the price page', () => {
@@ -703,7 +702,7 @@ describe('pages of the procedures', () => {
     ]);
     expect(refs.map((r) => r.slug)).toEqual(['images-2', 'retush-2', 'retush']);
   });
-  it('sections are on the pages chosen for them; one without a page gets its own', () => {
+  it('related procedures are on the pages chosen for them; every procedure has its address', () => {
     const pages = procedurePages(seo);
     expect(pages.map((p) => [p.slug, (p.sections ?? []).map((x) => x.slug)])).toEqual([
       ['mikrobleyding', ['retush']],
@@ -713,9 +712,10 @@ describe('pages of the procedures', () => {
     expect(Object.fromEntries(procedureLinks(seo))).toEqual({
       mikrobleyding: 'mikrobleyding/',
       hairstroke: 'hairstroke/',
-      retush: 'mikrobleyding/#retush',
+      retush: 'retush/',
       izgubena: 'izgubena/',
     });
+    expect(procedureSubpages(seo).map((r) => r.slug)).toEqual(['retush']);
   });
   it('the linked price row gives the price of the page; without one the typed price stays', () => {
     const row = (procedure?: string) => [
@@ -736,7 +736,7 @@ describe('pages of the procedures', () => {
       procedureLinks(seo),
     );
     const links = [...document.querySelectorAll('a')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['mikrobleyding/#retush']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['retush/']);
     expect(links[0]!.querySelector('.pricelist__link-text')!.textContent).toBe('Ретуш');
     expect(links[0]!.querySelector('[aria-hidden="true"]')!.textContent).toContain('→');
     expect(links[0]!.closest('td')).toBeNull();
