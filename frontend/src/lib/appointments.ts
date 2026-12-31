@@ -118,7 +118,7 @@ export function bookingErrors(r: Pick<BookingRequest, 'name' | 'phone' | 'email'
   return errors;
 }
 
-/** Shown after the hour is taken (the client's text, 31 Dec). */
+/** Shown after "Часът е запазен." once the hour is taken (the client's text, 31 Dec). */
 export const BOOKED_MESSAGE =
   'За окончателното му потвърждение ще се свържем с Вас по телефон или Viber.';
 

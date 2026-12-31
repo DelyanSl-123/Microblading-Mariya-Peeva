@@ -98,7 +98,7 @@ test.describe('home page: booking an hour', () => {
     await expect(dialog).toBeHidden();
     const toast = page.locator('.toast--success');
     await expect(toast).toHaveText(
-      /За окончателното му потвърждение ще се свържем с Вас по телефон или Viber\./,
+      /Часът е запазен\. За окончателното му потвърждение ще се свържем с Вас по телефон или Viber\./,
     );
     await expect(card.locator('[data-work-status]')).toContainText('14:00 ч. е запазен');
     expect(calls.filter(isBook).map((c) => c.body)).toEqual([

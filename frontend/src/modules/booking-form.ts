@@ -56,7 +56,7 @@ export function initBookingForm(
       await bookAppointment(config, request, fetchImpl);
       dialog.close();
       form.reset();
-      toasts.show(BOOKED_MESSAGE, 'success');
+      toasts.show(`Часът е запазен. ${BOOKED_MESSAGE}`, 'success');
       events.onSent(request);
     } catch (err) {
       setStatus(
