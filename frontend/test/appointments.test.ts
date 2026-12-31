@@ -25,6 +25,7 @@ const appt = (over: Partial<Appointment> = {}): Appointment => ({
   name: 'Ана Иванова',
   phone: '+359888123456',
   email: 'ana@test.bg',
+  procedure: '',
   status: 'pending',
   seen: false,
   notified: false,
@@ -84,6 +85,7 @@ describe('home page calls', () => {
     name: 'Ана Иванова',
     phone: '0888123456',
     email: 'ana@test.bg',
+    procedure: '',
     website: '',
   };
   it('a taken hour is told apart from other errors', async () => {
@@ -159,6 +161,15 @@ describe('admin list', () => {
 
 describe('deliveryFor', () => {
   const site = 'https://studio.bg/';
+  it('the chosen procedure is in the e-mail and in the calendar', () => {
+    const d = deliveryFor(appt({ procedure: 'Лифтинг <b>' }), 'confirmed', site);
+    expect(d.mail.text).toContain('Процедура: Лифтинг <b>');
+    expect(d.mail.html).toContain('Процедура: Лифтинг &lt;b&gt;');
+    expect(d.event).toMatchObject({ title: 'Ана Иванова – Лифтинг <b>' });
+    const none = deliveryFor(appt(), 'confirmed', site);
+    expect(none.mail.text + none.event!.description).not.toContain('Процедура');
+    expect(none.event!.title).toBe('Ана Иванова');
+  });
   it('times are studio time, in winter and in summer', () => {
     expect(whenLabel('2026-12-31T08:00:00Z')).toBe('четвъртък, 31 декември, 10:00 ч.');
     expect(whenLabel('2027-07-01T07:00:00+00:00')).toBe('четвъртък, 1 юли, 10:00 ч.');

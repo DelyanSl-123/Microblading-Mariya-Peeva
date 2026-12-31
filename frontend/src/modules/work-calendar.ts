@@ -7,7 +7,13 @@
  */
 import { supabaseConfig } from '../lib/supabase.ts';
 import type { SupabaseConfig } from '../lib/supabase-config.ts';
-import { fetchOpenHours, hourLabel, WORK_HOURS, type OpenHours } from '../lib/appointments.ts';
+import {
+  BOOKED_MESSAGE,
+  fetchOpenHours,
+  hourLabel,
+  WORK_HOURS,
+  type OpenHours,
+} from '../lib/appointments.ts';
 import { MONTHS_AHEAD, workDaysLabel } from '../lib/work-days.ts';
 import { addMonths, longDate, monthTitle } from '../lib/studio-time.ts';
 import { studioToday } from './format.ts';
@@ -125,7 +131,7 @@ export async function initWorkCalendar(
 
   const form = initBookingForm(root, config, fetchImpl, {
     onSent: (request) => {
-      sent = `Заявката ти за ${longDate(request.day)}, ${hourLabel(request.hour)} ч. е изпратена. Ще се свържем с теб.`;
+      sent = `Часът за ${longDate(request.day)}, ${hourLabel(request.hour)} ч. е запазен. ${BOOKED_MESSAGE}`;
       day = null;
       hour = null;
       void load();

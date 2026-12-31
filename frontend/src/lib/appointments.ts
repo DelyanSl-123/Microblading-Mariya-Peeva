@@ -93,6 +93,8 @@ export interface BookingRequest {
   name: string;
   phone: string;
   email: string;
+  /** Name of a procedure of the site; empty = not decided yet. */
+  procedure: string;
   /** Hidden field, filled in only by bots. */
   website: string;
 }
@@ -116,10 +118,16 @@ export function bookingErrors(r: Pick<BookingRequest, 'name' | 'phone' | 'email'
   return errors;
 }
 
+/** Shown after the hour is taken (the client's text, 31 Dec). */
+export const BOOKED_MESSAGE =
+  'За окончателното му потвърждение ще се свържем с Вас по телефон или Viber.';
+
 const BOOK_MESSAGES: Record<string, string> = {
   invalid_name: 'Въведи име и фамилия.',
   invalid_phone: 'Телефонът не е валиден. Провери го и опитай отново.',
   invalid_email: 'Имейлът не е валиден. Провери го и опитай отново.',
+  invalid_procedure:
+    'Тази процедура вече не е в списъка. Избери друга или „Още не знам“ и опитай отново.',
   hour_taken: 'Този час току-що беше зает. Затвори формата и избери друг.',
   too_many_requests: `Вече имаш няколко заявки за час. За още един се обади на ${CONTACTS.phoneDisplay}.`,
   bookings_full: `В момента не можем да приемем повече заявки онлайн. Обади се на ${CONTACTS.phoneDisplay}.`,
@@ -141,6 +149,7 @@ export async function bookAppointment(
       p_phone: r.phone,
       p_email: r.email,
       p_website: r.website,
+      ...(r.procedure ? { p_procedure: r.procedure } : {}),
     },
     fetchImpl,
   );
@@ -178,6 +187,8 @@ export interface Appointment {
   name: string;
   phone: string;
   email: string;
+  /** Empty when the client has not decided. */
+  procedure: string;
   status: AppointmentStatus;
   seen: boolean;
   /** The last decision reached the client's e-mail and the Google Calendar. */
@@ -201,6 +212,7 @@ export function parseAppointments(data: unknown): Appointment[] {
         name: text(r.name),
         phone: text(r.phone),
         email: text(r.email),
+        procedure: text(r.procedure),
         status: r.status as AppointmentStatus,
         seen: r.seen === true,
         notified: r.notified === true,
@@ -288,9 +300,11 @@ export function deliveryFor(a: Appointment, status: Decision, siteUrl: string): 
     rejected: `Часът за ${when} не е потвърден`,
     cancelled: `Часът ти за ${when} е отказан`,
   }[status];
+  const procedure = a.procedure ? `Процедура: ${a.procedure}` : '';
   const lines = {
     confirmed: [
       `Часът ти при Мария Пеева е потвърден: ${when}`,
+      procedure,
       place ? `Адрес: ${place}` : '',
       `Ако не можеш да дойдеш, обади се на ${CONTACTS.phoneDisplay}.`,
     ],
@@ -312,8 +326,15 @@ export function deliveryFor(a: Appointment, status: Decision, siteUrl: string): 
     event:
       status === 'confirmed'
         ? {
-            title: a.name,
-            description: `Телефон: ${a.phone}\nИмейл: ${a.email}\nЗапазен от сайта.`,
+            title: [a.name, a.procedure].filter(Boolean).join(' – '),
+            description: [
+              procedure,
+              `Телефон: ${a.phone}`,
+              `Имейл: ${a.email}`,
+              'Запазен от сайта.',
+            ]
+              .filter(Boolean)
+              .join('\n'),
             location: place,
           }
         : null,

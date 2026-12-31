@@ -1963,6 +1963,9 @@
   font-size: 1.0625rem;
   overflow-wrap: anywhere;
 }
+.appointment__procedure {
+  overflow-wrap: anywhere;
+}
 .appointment__contacts {
   display: flex;
   flex-wrap: wrap;

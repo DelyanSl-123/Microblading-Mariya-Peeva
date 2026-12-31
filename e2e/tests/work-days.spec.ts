@@ -90,12 +90,17 @@ test.describe('home page: booking an hour', () => {
 
     const { dialog } = await openForm(page);
     await fill(dialog);
+    const procedure = dialog.getByLabel('Процедура');
+    await expect(procedure).toHaveValue(''); // optional
+    await procedure.selectOption('PhiBrows микроблейдинг');
     await dialog.getByRole('button', { name: 'Запази час' }).click();
 
     await expect(dialog).toBeHidden();
     const toast = page.locator('.toast--success');
-    await expect(toast).toContainText('Ще се свържем с теб');
-    await expect(card.locator('[data-work-status]')).toContainText('14:00 ч. е изпратена');
+    await expect(toast).toHaveText(
+      /За окончателното му потвърждение ще се свържем с Вас по телефон или Viber\./,
+    );
+    await expect(card.locator('[data-work-status]')).toContainText('14:00 ч. е запазен');
     expect(calls.filter(isBook).map((c) => c.body)).toEqual([
       {
         p_day: FIRST,
@@ -104,6 +109,7 @@ test.describe('home page: booking an hour', () => {
         p_phone: '0888 123 456',
         p_email: 'ana@test.bg',
         p_website: '',
+        p_procedure: 'PhiBrows микроблейдинг',
       },
     ]);
     await (await dayIn(card, FIRST)).click();

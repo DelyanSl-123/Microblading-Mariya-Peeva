@@ -65,7 +65,14 @@ export function applySiteContent(root: Document, content: SiteContent, urls: Pho
     if (!el) continue;
     const sig = regionSignature(region, content);
     if (el.dataset.contentSig === sig) continue;
+    // a list the visitor has already chosen from keeps the choice while it is still there
+    const chosen = el instanceof HTMLSelectElement ? el.value : '';
     el.innerHTML = renderRegion(region, content, urls);
+    if (chosen) {
+      const select = el as HTMLSelectElement;
+      select.value = chosen;
+      if (select.selectedIndex < 0) select.selectedIndex = 0;
+    }
     el.dataset.contentSig = sig;
     const section = root.querySelector<HTMLElement>(`[data-content-section="${region}"]`);
     if (section) section.hidden = isRegionEmpty(region, content, urls);

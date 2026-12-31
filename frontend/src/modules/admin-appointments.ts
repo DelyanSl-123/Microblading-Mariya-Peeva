@@ -105,6 +105,9 @@ export async function initAdminAppointments(
         fresh.has(a.id) ? el('span', { class: 'new-count', text: 'Ново' }) : null,
       ),
       el('p', { class: 'appointment__name', text: a.name }),
+      a.procedure
+        ? el('p', { class: 'appointment__procedure', text: `Процедура: ${a.procedure}` })
+        : null,
       el(
         'p',
         { class: 'appointment__contacts' },
@@ -213,7 +216,8 @@ export async function initAdminAppointments(
     panel!.focus({ preventScroll: true });
   }
 
-  const describe = (a: Appointment) => `${a.name}, ${whenLabel(a.startsAt)}`;
+  const describe = (a: Appointment) =>
+    [a.name, a.procedure, whenLabel(a.startsAt)].filter(Boolean).join(', ');
 
   const decide = (a: Appointment, decision: Decision) => {
     const d = DECISIONS[decision];

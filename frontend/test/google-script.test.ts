@@ -13,6 +13,7 @@ const appt: Appointment = {
   name: 'Ана Иванова',
   phone: '+359888123456',
   email: 'ana@test.bg',
+  procedure: '',
   status: 'pending',
   seen: true,
   notified: false,
