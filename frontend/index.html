@@ -667,6 +667,17 @@
       <form class="booking-dialog" method="post" novalidate>
         <h2 class="dialog__title" id="booking-dialog-title">Запази час</h2>
         <p class="booking-dialog__when" data-booking-when></p>
+        <div class="field" data-content-section="procedure-options">
+          <label class="field__label" for="booking-procedure">Процедура (по желание)</label>
+          <select
+            class="input select"
+            id="booking-procedure"
+            name="procedure"
+            data-content="procedure-options"
+          >
+            <!-- content:procedure-options --><!-- /content:procedure-options -->
+          </select>
+        </div>
         <div class="field">
           <label class="field__label" for="booking-name">Име и фамилия</label>
           <input

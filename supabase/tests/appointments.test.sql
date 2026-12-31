@@ -54,6 +54,7 @@ select throws_ok($$select public.admin_set_work_hours(array[pg_temp.day(-1)], ar
   '22023', 'date_out_of_range', 'a past day is rejected');
 reset role;
 insert into public.work_days (day) values (pg_temp.day(3));
+insert into public.procedures (category, name, slug, position) values ('brows', 'Тест процедура', 'test-protsedura', 999);
 
 set local role anon;
 select is(public.list_open_hours(), jsonb_build_array(
@@ -73,6 +74,8 @@ select throws_ok($$select public.book_appointment(pg_temp.day(1), 10, 'Ана И
 select throws_ok(format($$select public.book_appointment(pg_temp.day(1), 10, 'Ана Иванова', '0888123456', %L)$$, e),
   '22023', 'invalid_email', 'bad e-mail: ' || coalesce(e, 'null'))
 from unnest(array[null, '', 'ana', 'ana@test', 'ana@test.bg, b@test.bg', E'ana@test.bg\nBcc: x@y.bg', '<ana@test.bg>']) e;
+select throws_ok($$select public.book_appointment(pg_temp.day(1), 10, 'Ана Иванова', '0888123456', 'ana@test.bg', '', 'Купи от http://spam')$$,
+  '22023', 'invalid_procedure', 'a procedure that is not on the site is rejected');
 select throws_ok($$select pg_temp.book(1, 11)$$, 'P0001', 'hour_taken', 'an hour that is not open');
 select throws_ok($$select pg_temp.book(0, 0)$$, 'P0001', 'hour_taken', 'an hour in the past');
 select lives_ok($$select public.book_appointment(pg_temp.day(1), 10, 'Бот Ботов', '0888123456', 'bot@test.bg', 'http://spam')$$,
@@ -89,7 +92,13 @@ select results_eq($$select full_name, phone, email, status from public.appointme
 
 -- ---------------------------------------------------------------- limits
 set local role anon;
-select pg_temp.book(1, 12), pg_temp.book(1, 18);
+select pg_temp.book(1, 12);
+select lives_ok($$select public.book_appointment(pg_temp.day(1), 18, 'Ана Иванова', '0888 123 456', 'ana@test.bg',
+  p_procedure => ' Тест процедура ')$$, 'a procedure can be chosen');
+reset role;
+select is(array(select procedure_name from public.appointments order by hour), array['', '', 'Тест процедура'],
+  'the procedure is saved; without one it is empty');
+set local role anon;
 select throws_ok($$select pg_temp.book(2, 10)$$, 'P0001', 'too_many_requests',
   'a fourth coming appointment for one number is refused');
 select pg_temp.book(2, 10, '0888 000 001'), pg_temp.book(2, 12, '0888 000 002');
@@ -128,6 +137,7 @@ select pg_temp.login('33333333-3333-3333-3333-333333333333');
 select is(public.admin_list_appointments() -> 0 ->> 'seen', 'false', 'a new request is not seen');
 select is((public.admin_list_appointments() -> 0 ->> 'startsAt')::timestamptz,
   (pg_temp.day(1) + time '10:00') at time zone 'Europe/Sofia', 'the start is studio time');
+select is(public.admin_list_appointments() -> 0 ->> 'procedure', '', 'the list has the procedure');
 select ok(not (public.admin_list_appointments() -> 0) ? 'senderHash', 'the list has no sender hash');
 select public.admin_mark_appointments_seen(array(select id from appt));
 select is(public.admin_list_appointments() -> 0 ->> 'seen', 'true', 'opened requests are seen');

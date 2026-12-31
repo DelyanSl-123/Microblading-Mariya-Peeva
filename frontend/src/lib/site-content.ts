@@ -245,7 +245,7 @@ export interface SiteContent {
   faq: FaqItem[];
 }
 export type ContentRegion =
-  'hero' | 'reviews' | 'photos' | 'prices' | 'procedures' | 'about' | 'faq';
+  'hero' | 'reviews' | 'photos' | 'prices' | 'procedures' | 'about' | 'faq' | 'procedure-options';
 export const CONTENT_REGIONS: ContentRegion[] = [
   'hero',
   'reviews',
@@ -254,6 +254,7 @@ export const CONTENT_REGIONS: ContentRegion[] = [
   'procedures',
   'about',
   'faq',
+  'procedure-options',
 ];
 
 /** Limits – the same as in supabase/migrations/*_site_content.sql. */
@@ -1198,6 +1199,19 @@ export function renderFaq(items: FaqItem[]): string {
     .join('');
 }
 
+/** The choices of the field "Процедура" in the booking form, grouped like the procedures page. */
+export function renderProcedureOptions(procedures: Procedure[]): string {
+  const option = (name: string) =>
+    `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
+  return (
+    '<option value="">Още не знам</option>' +
+    PRICE_CATEGORIES.map(({ key, label }) => {
+      const own = procedures.filter((p) => p.category === key).map((p) => option(p.name.trim()));
+      return own.length ? `<optgroup label="${label}">${own.join('')}</optgroup>` : '';
+    }).join('')
+  );
+}
+
 export function renderRegion(region: ContentRegion, c: SiteContent, urls: PhotoUrls): string {
   switch (region) {
     case 'hero':
@@ -1214,6 +1228,8 @@ export function renderRegion(region: ContentRegion, c: SiteContent, urls: PhotoU
       return renderAbout(c.about);
     case 'faq':
       return renderFaq(c.faq);
+    case 'procedure-options':
+      return renderProcedureOptions(c.procedures);
   }
 }
 
@@ -1233,6 +1249,8 @@ export function isRegionEmpty(region: ContentRegion, c: SiteContent, urls: Photo
       return false;
     case 'faq':
       return c.faq.length === 0;
+    case 'procedure-options':
+      return c.procedures.length === 0;
   }
 }
 
@@ -1245,7 +1263,9 @@ export function regionSignature(region: ContentRegion, c: SiteContent): string {
         ? { ...c.hero, layout: c.heroLayout }
         : region === 'prices'
           ? { prices: c.prices, links: [...procedureLinks(c.procedures)] }
-          : (c[region] as unknown);
+          : region === 'procedure-options'
+            ? c.procedures.map(({ name, category }) => ({ name, category }))
+            : (c[region] as unknown);
   const s = JSON.stringify(data);
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {

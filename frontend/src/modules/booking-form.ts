@@ -1,7 +1,8 @@
-/** The window "Запази час" on the home page: name, phone and e-mail for the picked hour. */
+/** The window "Запази час" on the home page: procedure, name, phone and e-mail for the picked hour. */
 import type { SupabaseConfig } from '../lib/supabase-config.ts';
 import {
   bookAppointment,
+  BOOKED_MESSAGE,
   bookingErrors,
   BookingError,
   hourLabel,
@@ -45,6 +46,7 @@ export function initBookingForm(
       name: fieldValue(form, 'name'),
       phone: fieldValue(form, 'phone'),
       email: fieldValue(form, 'email'),
+      procedure: form.querySelector<HTMLSelectElement>('[name="procedure"]')?.value ?? '',
       website: fieldValue(form, 'website'),
     };
     if (!showFieldErrors(form, bookingErrors(request))) return;
@@ -54,7 +56,7 @@ export function initBookingForm(
       await bookAppointment(config, request, fetchImpl);
       dialog.close();
       form.reset();
-      toasts.show('Заявката ти е изпратена. Ще се свържем с теб, за да потвърдим часа.', 'success');
+      toasts.show(`Часът е запазен. ${BOOKED_MESSAGE}`, 'success');
       events.onSent(request);
     } catch (err) {
       setStatus(
