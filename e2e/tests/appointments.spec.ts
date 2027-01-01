@@ -34,7 +34,7 @@ const row = (id: string, name: string, days: number, status: string, over: objec
 });
 const rows = () => [
   row('past', 'Вяра Колева', -5, 'confirmed'),
-  row('new', 'Ана Иванова', 2, 'pending', { seen: false }),
+  row('new', 'Ана Иванова', 2, 'pending', { seen: false, procedure: 'Ламиниране + боядисване' }),
   row('ok', 'Мила Петрова', 3, 'confirmed'),
   row('no', 'Ива Стоянова', 4, 'rejected'),
 ];
@@ -102,6 +102,8 @@ test('the dot shows a new request and goes away once the section is opened', asy
   await expect(menu).toContainText('Има нови запазени часове');
   await openSection(page);
   await expect(item(page, 'new')).toContainText('Ново');
+  await expect(item(page, 'new')).toContainText('Процедура: Ламиниране + боядисване');
+  await expect(item(page, 'ok')).not.toContainText('Процедура'); // not decided
   await expect(menu.locator('.new-dot')).toBeHidden();
   expect(called(calls, 'admin_mark_appointments_seen')).toEqual([{ p_ids: ['new'] }]);
   // coming ones first, then the past and refused ones
@@ -138,7 +140,7 @@ test('confirming asks first, then sends the e-mail and the calendar event', asyn
   expect(sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({ key: GOOGLE_KEY, action: 'deliver', id: 'new' });
   expect(sent[0]!.mail.to).toBe('ana@test.bg');
-  expect(sent[0]!.event.title).toContain('Ана Иванова');
+  expect(sent[0]!.event.title).toBe('Ана Иванова – Ламиниране + боядисване');
 });
 
 test('a confirmed hour can be cancelled and leaves the calendar', async ({ page }) => {
