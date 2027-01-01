@@ -1,10 +1,10 @@
 /**
- * The own page of a procedure (/<slug>/, built for every procedure that is not a section of
- * another one; procedure.html?p=<slug> until the next build): its photos in a carousel at the
- * top, then its title, the box with its price, duration and how long it lasts, its text, and the
- * procedures shown as its sections. Everything comes from the procedures the admin edits
- * ("Процедури"), the price from the price list when a row is linked to it; pure functions,
- * rendered in the browser by modules/procedure-page.ts.
+ * The own page of a procedure (/<slug>/; procedure.html?p=<slug> until the next build): its photos
+ * in a carousel at the top, then its title, the box with its price, duration and how long it
+ * lasts, and its text. The additional procedures (touch-up, upkeep …) are not shown on it (Delyan,
+ * 1 Jan). Everything comes from the procedures the admin edits ("Процедури"), the price from the
+ * price list when a row is linked to it; pure functions, rendered in the browser by
+ * modules/procedure-page.ts.
  */
 import { CONSULTATION_PAGE } from './consultation.ts';
 import {
@@ -32,7 +32,7 @@ import { faqJsonLd, offerPrice } from './seo.ts';
 
 /**
  * The procedure an address names: by its slug or, for the addresses from before the slugs were
- * permanent, by its name. With its sections when it has a page of its own.
+ * permanent, by its name.
  */
 export function findProcedure(procedures: Procedure[], slug: string): ProcedureRef | null {
   const refs = [...procedurePages(procedures), ...procedureRefs(procedures)];
@@ -43,7 +43,7 @@ export function findProcedure(procedures: Procedure[], slug: string): ProcedureR
   );
 }
 
-/** Where that procedure is, relative to the site root ("hairstroke/", "mikrobleyding/#retush"). */
+/** Where that procedure is, relative to the site root ("hairstroke/"). */
 export function procedureTarget(procedures: Procedure[], slug: string): string | null {
   const ref = findProcedure(procedures, slug);
   return ref ? (procedureLinks(procedures).get(ref.slug) ?? null) : null;
@@ -79,24 +79,19 @@ export function metaDescription(ref: ProcedureRef): string {
  * The extra text blocks under the page text: a collapsible one is an open/close item that looks
  * like the FAQ (closed at first), an accented one sits on the plum booking background.
  */
-export function renderProcedureBlocks(
-  blocks: ProcedureBlock[] | undefined,
-  level: 2 | 3 = 2,
-): string {
+export function renderProcedureBlocks(blocks: ProcedureBlock[] | undefined): string {
   if (!blocks?.length) return '';
   const items = blocks.map((b) => {
     const accent = b.accent ? ' procedure-block--accent' : '';
     if (b.collapse && b.title)
       return (
         `<details class="faq-item procedure-block procedure-block--collapse${accent}">` +
-        `<summary><h${level}>${escapeHtml(b.title)}</h${level}></summary>` +
+        `<summary><h2>${escapeHtml(b.title)}</h2></summary>` +
         `<div class="faq-item__answer">${paragraphs(b.text)}</div></details>`
       );
     return (
       `<div class="procedure-block${accent}">` +
-      (b.title
-        ? `<h${level} class="procedure-block__title">${escapeHtml(b.title)}</h${level}>`
-        : '') +
+      (b.title ? `<h2 class="procedure-block__title">${escapeHtml(b.title)}</h2>` : '') +
       `<div class="procedure-block__text">${paragraphs(b.text)}</div></div>`
     );
   });
@@ -152,42 +147,12 @@ const pagePhotos = (item: Procedure): string[] =>
   (item.photos ?? []).filter((p) => p !== item.cover);
 
 const FACT_SIZES = '(max-width: 639px) 85vw, 360px';
-
-/**
- * A procedure shown on the page of another one (the touch-up on "Микроблейдинг"): its title, its
- * facts on one line, text, blocks and photos. Its slug is the anchor the price list links to.
- */
-export function renderProcedureSection(ref: ProcedureRef, urls: PhotoUrls): string {
-  const item = ref.procedure;
-  const facts = FACTS.flatMap(({ key, label }) => {
-    const value = item[key]?.trim();
-    return value ? [`<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`] : [];
-  });
-  const text = procedureText(ref);
-  const photos = pagePhotos(item);
-  const id = escapeHtml(ref.slug);
-  return (
-    `<section class="procedure__section" id="${id}" aria-labelledby="${id}-title">` +
-    `<h2 class="procedure__section-title" id="${id}-title">${escapeHtml(pageHeading(ref))}</h2>` +
-    (facts.length ? `<dl class="procedure__section-facts">${facts.join('')}</dl>` : '') +
-    (text ? `<div class="procedure__text">${paragraphs(text)}</div>` : '') +
-    renderProcedureBlocks(item.blocks, 3) +
-    (photos.length && (urls.supabaseUrl || urls.files)
-      ? procedurePhotos(item.name, photos, urls, `${id}-photos`, {
-          sizes: FACT_SIZES,
-          alts: item.photoAlts,
-        })
-      : '') +
-    `</section>`
-  );
-}
-
 const categoryLabel = (ref: ProcedureRef): string =>
   PRICE_CATEGORIES.find((c) => c.key === ref.procedure.category)?.label ?? '';
 
 /**
  * Inside of <article data-procedure>: the photos, breadcrumb, title (h1),
- * key facts, text, sections and buttons. `base` is the site's base path (links); `supabaseUrl` and
+ * key facts, text and buttons. `base` is the site's base path (links); `supabaseUrl` and
  * `files` say where the photos are (see PhotoUrls).
  */
 export function renderProcedurePage(
@@ -224,7 +189,6 @@ export function renderProcedurePage(
     facts +
     (text ? `<div class="procedure__text">${paragraphs(text)}</div>` : '') +
     renderProcedureBlocks(item.blocks) +
-    (ref.sections ?? []).map((x) => renderProcedureSection(x, urls)).join('') +
     `<div class="procedure__actions">` +
     // the booking button is in the box above; without a box it is here
     (facts ? '' : bookButton(base)) +
@@ -262,7 +226,6 @@ export const procedureSig = (ref: ProcedureRef): string =>
   JSON.stringify({
     slug: ref.slug,
     procedure: ref.procedure,
-    ...(ref.sections ? { sections: ref.sections } : {}),
   });
 
 const plain = (s: string): string =>
@@ -306,26 +269,17 @@ export function procedureJsonLd(
   if (text) service.description = text;
   if (cat) service.serviceType = cat;
   if (photos.length) service.image = photos;
-  // the procedure's own price, then the ones of its sections (touch-up, other sizes …)
-  const offers = [ref, ...(ref.sections ?? [])].flatMap((r) => {
-    const price = offerPrice(r.procedure.price ?? '');
-    if (!Object.keys(price).length) return [];
-    const own = r === ref;
-    return [
-      {
-        '@type': 'Offer',
-        name: pageHeading(r),
-        url: own ? url : `${url}#${r.slug}`,
-        availability: 'https://schema.org/InStock',
-        ...price,
-      },
-    ];
-  });
-  if (offers.length) service.offers = offers.length === 1 ? offers[0] : offers;
-  const questions = [ref, ...(ref.sections ?? [])].flatMap((r) =>
-    (r.procedure.blocks ?? []).flatMap((b) =>
-      b.title?.trim().endsWith('?') ? [{ question: b.title.trim(), answer: plain(b.text) }] : [],
-    ),
+  const price = offerPrice(item.price ?? '');
+  if (Object.keys(price).length)
+    service.offers = {
+      '@type': 'Offer',
+      name: pageHeading(ref),
+      url,
+      availability: 'https://schema.org/InStock',
+      ...price,
+    };
+  const questions = (item.blocks ?? []).flatMap((b) =>
+    b.title?.trim().endsWith('?') ? [{ question: b.title.trim(), answer: plain(b.text) }] : [],
   );
   const faq = faqJsonLd(questions, url);
   if (faq) delete faq['@context'];
@@ -371,11 +325,18 @@ function setMetaContent(html: string, key: string, value: string): string {
  * The built procedure.html turned into the static page of one procedure: its title, description,
  * address (canonical, og:url), the rendered procedure instead of the empty placeholder, and its
  * structured data. `siteUrl` is the public address of the site (no trailing slash needed).
+ * `index: false` keeps the page out of the search engines (see procedureSubpages).
  */
 export function staticProcedureHtml(
   template: string,
   ref: ProcedureRef,
-  opts: { siteUrl: string; base: string; supabaseUrl: string | null; files?: PhotoFiles },
+  opts: {
+    siteUrl: string;
+    base: string;
+    supabaseUrl: string | null;
+    files?: PhotoFiles;
+    index?: boolean;
+  },
 ): string {
   const root = `${opts.siteUrl.replace(/\/+$/, '')}/`;
   const url = `${root}${procedureHref(ref.slug)}`;
@@ -385,7 +346,11 @@ export function staticProcedureHtml(
     /<title>[\s\S]*?<\/title>/,
     () => `<title>${escapeHtml(title)}</title>`,
   );
-  html = setMetaContent(html, 'robots', 'index, follow, max-image-preview:large');
+  html = setMetaContent(
+    html,
+    'robots',
+    opts.index === false ? 'noindex, follow' : 'index, follow, max-image-preview:large',
+  );
   html = setMetaContent(html, 'description', description);
   html = setMetaContent(html, 'og:title', title);
   html = setMetaContent(html, 'og:description', description);

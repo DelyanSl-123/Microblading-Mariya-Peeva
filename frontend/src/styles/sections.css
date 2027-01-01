@@ -2551,39 +2551,6 @@ a.contacts__value::after {
 .procedure-block--accent summary:focus-visible {
   outline-color: var(--on-dark);
 }
-/* A procedure shown on another one's page (touch-up, yearly upkeep, Lash Filler …). */
-.procedure__section {
-  max-width: 68ch;
-  margin-top: clamp(32px, 1.25rem + 1.5vw, 48px);
-  padding-top: clamp(24px, 1rem + 1vw, 36px);
-  border-top: 1px solid var(--line-2);
-}
-.procedure__section-title {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: var(--fs-h3);
-  font-weight: 400;
-  line-height: 1.25;
-}
-.procedure__section-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 24px;
-  margin: 10px 0 0;
-}
-.procedure__section-facts > div {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-}
-.procedure__section-facts dt {
-  font-size: var(--fs-small);
-  color: var(--muted);
-}
-.procedure__section-facts dd {
-  margin: 0;
-  font-weight: 600;
-}
 .procedure__missing {
   margin-top: 16px;
   color: var(--ink-2);

@@ -95,8 +95,10 @@ test.describe('page of a procedure', () => {
     const box = page.locator('.procedure__facts');
     await expect(box.locator('dd')).toHaveText(['249 €']);
     await expect(box.getByRole('link', { name: 'Запиши час' })).toBeVisible();
-    // the touch-up is a section of this page, with its own price
-    await expect(page.locator('section#retush')).toContainText('79 €');
+    // the touch-up is not shown on this page (Delyan, 1 Jan)
+    await expect(page.locator('main #retush')).toHaveCount(0);
+    await expect(page.locator('main').getByRole('heading', { name: 'Ретуш' })).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText('79 €');
     expect(await page.locator('.procedure__text').innerHTML()).toBe(
       '<p>Косъм по косъм.<br>До 18 месеца.</p><p>Втори абзац.</p>',
     );
@@ -216,10 +218,9 @@ test.describe('page of a procedure', () => {
 
   test('without the server the page shows the procedures of the build', async ({ page }) => {
     await page.route(`${SUPABASE_URL}/**`, (r) => r.abort());
-    await page.goto('/mikrobleyding/#retush');
-    await expect(
-      page.getByRole('heading', { level: 2, name: 'Ретуш (до 8 седмици след процедура)' }),
-    ).toBeInViewport();
+    await page.goto('/mikrobleyding/');
+    await expect(page.locator('.procedure__facts dd')).toHaveText(['249 €']);
+    await expect(page.locator('main')).not.toContainText('Ретуш');
     await expect(page.locator('[data-ba-carousel]')).toHaveCount(0);
   });
 
@@ -248,6 +249,25 @@ test.describe('page of a procedure', () => {
     await context.close();
   });
 
+  test('an additional procedure opens from "Процедури" and "Цени", not for search engines', async ({
+    page,
+  }) => {
+    const c = content();
+    Object.assign(c.procedures[1]!, { details: 'До 8 седмици след процедурата.' });
+    await routeContent(page, c);
+    for (const from of ['/services.html#brows', '/prices.html#brows']) {
+      await page.goto(from);
+      await page.locator('#panel-brows').getByRole('link', { name: 'Ретуш', exact: true }).click();
+      await expect(page).toHaveURL(/\/retush\/$/);
+      await expect(page.locator('.procedure__text')).toHaveText('До 8 седмици след процедурата.');
+      await expect(page.locator('.procedure__facts dd')).toHaveText(['79 €']);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^noindex/);
+    }
+    const sitemap = await (await page.request.get('/sitemap.xml')).text();
+    expect(sitemap).toContain('/mikrobleyding/');
+    expect(sitemap).not.toContain('/retush/');
+  });
+
   test('a procedure newer than the build opens through procedure.html?p=', async ({ page }) => {
     const c = content();
     c.procedures.push({ name: 'Нова процедура', category: 'lashes', details: 'Съвсем нова.' });
@@ -263,9 +283,9 @@ test.describe('page of a procedure', () => {
     await routeContent(page, content());
     for (const [from, to] of [
       ['/procedure.html?p=mikrobleyding', /\/mikrobleyding\/$/],
-      ['/procedure.html?p=retush', /\/mikrobleyding\/#retush$/],
+      ['/procedure.html?p=retush', /\/retush\/$/],
       ['/procedure/mikrobleyding-na-vezhdi/', /\/mikrobleyding\/$/],
-      ['/procedure/godishna-poddrazhka/', /\/mikrobleyding\/#poddrazhka$/],
+      ['/procedure/godishna-poddrazhka/', /\/poddrazhka\/$/],
       ['/procedure/laminirane-i-boyadisvane-na-migli/', /\/laminirane-na-migli\/$/],
     ] as const) {
       await page.goto(from);
@@ -281,10 +301,7 @@ test.describe('page of a procedure', () => {
     const link = page.getByRole('link', { name: 'PhiBrows микроблейдинг' });
     const plain = page.locator('.pricelist__price').first();
     await expect(link).toHaveAttribute('href', 'mikrobleyding/');
-    await expect(page.getByRole('link', { name: 'Ретуш' })).toHaveAttribute(
-      'href',
-      'mikrobleyding/#retush',
-    );
+    await expect(page.getByRole('link', { name: 'Ретуш' })).toHaveAttribute('href', 'retush/');
     // same colour as the rest of the row, no underline until hovered or focused
     const color = await plain.evaluate((e) => getComputedStyle(e).color);
     await expect(link).toHaveCSS('color', color);
@@ -506,7 +523,7 @@ test.describe('admin: the page of a procedure', () => {
     expect(axe.violations).toEqual([]);
   });
 
-  test('photo descriptions, the page it is a section of, and the price from the price list', async ({
+  test('photo descriptions, the procedure it belongs to, and the price from the price list', async ({
     page,
   }) => {
     const c = content();
@@ -532,7 +549,7 @@ test.describe('admin: the page of a procedure', () => {
       .fill('Микроблейдинг 2027');
     // the touch-up: also on the lashes' page
     const second = form.locator('.edit-row__page').nth(1);
-    const pages = second.getByRole('group', { name: 'Показвай като секция в страницата на' });
+    const pages = second.getByRole('group', { name: 'Допълнителна услуга към' });
     await expect(pages.getByRole('checkbox', { name: /икроблейдинг/ })).toBeChecked();
     await pages.getByRole('checkbox', { name: 'Ламиниране + боядисване' }).check();
     const axe = await new AxeBuilder({ page }).include('#procedures').analyze();

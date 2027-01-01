@@ -468,7 +468,7 @@ describe('the built page of a procedure (procedure/<slug>/)', () => {
   });
 });
 
-describe('sections, addresses and redirects', () => {
+describe('additional procedures, addresses and redirects', () => {
   const list = (): Procedure[] => [
     {
       name: 'Микроблейдинг на вежди',
@@ -492,28 +492,29 @@ describe('sections, addresses and redirects', () => {
     },
   ];
   const opts = { siteUrl: 'https://site.bg', base: '/', supabaseUrl: null };
-  it('shows the section with its anchor, price and text, one heading level lower', () => {
+  it('the additional procedures are not shown on the page of the main one', () => {
     document.body.innerHTML = renderProcedurePage(findProcedure(list(), 'mikrobleyding')!, opts);
-    expect(document.querySelector('details > summary > h2')!.textContent).toBe('ТРАЙНОСТ');
-    const section = document.querySelector('section#retush')!;
-    expect(section.querySelector('h2')!.textContent).toBe('Ретуш');
-    expect(section.querySelector('h3')!.textContent).toBe('Кога?');
-    expect(section.textContent).toContain('79 €');
-    expect(section.textContent).toContain('До 8 седмици.');
-    expect(document.querySelectorAll('h1')).toHaveLength(1);
+    expect(document.body.textContent).not.toContain('Ретуш');
+    expect(document.body.textContent).not.toContain('79 €');
+    expect(document.querySelector('.procedure__facts')!.textContent).toContain('249 €');
+    document.body.innerHTML = renderProcedurePage(findProcedure(list(), 'retush')!, opts);
+    expect(document.querySelector('.procedure__text')!.textContent).toBe('До 8 седмици.');
+    expect(document.querySelector('.procedure__facts')!.textContent).toContain('79 €');
   });
-  it('structured data: both prices, and an FAQPage only of the questions', () => {
+  it('the page of an additional procedure is not for search engines', () => {
+    const template = '<html><head><meta name="robots" content="x" /></head></html>';
+    const ref = findProcedure(list(), 'retush')!;
+    expect(staticProcedureHtml(template, ref, { ...opts, index: false })).toContain(
+      'content="noindex, follow"',
+    );
+    expect(staticProcedureHtml(template, ref, opts)).toContain('content="index, follow');
+  });
+  it('structured data: only its own price, and an FAQPage only of the questions on the page', () => {
     const ref = findProcedure(list(), 'mikrobleyding')!;
     const graph = procedureJsonLd(ref, opts)['@graph'] as Record<string, unknown>[];
-    expect(graph[1]!.offers).toMatchObject([
-      { price: '249', url: 'https://site.bg/mikrobleyding/' },
-      { name: 'Ретуш', price: '79', url: 'https://site.bg/mikrobleyding/#retush' },
-    ]);
+    expect(graph[1]!.offers).toMatchObject({ price: '249', url: 'https://site.bg/mikrobleyding/' });
     const faq = graph.find((n) => n['@type'] === 'FAQPage')!;
-    expect((faq.mainEntity as { name: string }[]).map((x) => x.name)).toEqual([
-      'Боли ли?',
-      'Кога?',
-    ]);
+    expect((faq.mainEntity as { name: string }[]).map((x) => x.name)).toEqual(['Боли ли?']);
   });
   it('the title has "в София" once', () => {
     expect(procedureJsonLd(findProcedure(list(), 'mikrobleyding')!, opts)['@graph']).toMatchObject([
@@ -523,23 +524,21 @@ describe('sections, addresses and redirects', () => {
       {},
     ]);
   });
-  it('old addresses lead to the new ones, also to a section', () => {
+  it('old addresses lead to the new ones, also of an additional procedure', () => {
     expect(procedureTarget(list(), 'mikrobleyding-na-vezhdi')).toBe('mikrobleyding/');
     const old = oldAddresses(list());
     expect(old.get('mikrobleyding-na-vezhdi')).toBe('mikrobleyding/');
-    expect(old.get('retush-na-vezhdi-do-8-sedmitsi-sled-protsedura')).toBe('mikrobleyding/#retush');
+    expect(old.get('retush-na-vezhdi-do-8-sedmitsi-sled-protsedura')).toBe('retush/');
     expect(old.has('hairstroke-vezhdi')).toBe(false);
-    const html = redirectHtml('mikrobleyding/#retush', { siteUrl: 'https://s.bg/R/', base: '/R/' });
-    expect(html).toContain('content="0; url=/R/mikrobleyding/#retush"');
-    expect(html).toContain('rel="canonical" href="https://s.bg/R/mikrobleyding/"');
+    const html = redirectHtml('retush/', { siteUrl: 'https://s.bg/R/', base: '/R/' });
+    expect(html).toContain('content="0; url=/R/retush/"');
+    expect(html).toContain('rel="canonical" href="https://s.bg/R/retush/"');
   });
   it('procedure.html?p= goes on only to a page the build has', () => {
     const built = list();
-    expect(builtTarget(built, [], 'retush')).toBe('mikrobleyding/#retush');
+    expect(builtTarget(built, [], 'retush')).toBe('retush/');
     const added: Procedure = { name: 'Нова', category: 'brows', slug: 'nova' };
     expect(builtTarget(built, [...built, added], 'nova')).toBeNull();
-    const part = { ...added, sectionOf: ['mikrobleyding'] };
-    expect(builtTarget(built, [...built, part], 'nova')).toBe('mikrobleyding/#nova');
   });
   it('on a built page the browser changes the body but not the title, address and H1', () => {
     document.documentElement.innerHTML =

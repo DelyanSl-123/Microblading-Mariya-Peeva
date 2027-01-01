@@ -58,8 +58,9 @@ export interface Procedure {
    */
   slug?: string;
   /**
-   * Slugs of the procedures on whose pages it is shown as a section (e.g. the touch-up on
-   * "Микроблейдинг" and "Hairstroke"); then it has no page of its own.
+   * Slugs of the procedures it is an additional service of (e.g. the touch-up of
+   * "Микроблейдинг" and "Hairstroke"). It is not shown on their pages; its own page is then not
+   * for search engines (see procedureSubpages).
    */
   sectionOf?: string[];
   /** The tab of the procedures page it is shown under. */
@@ -908,8 +909,6 @@ const RESERVED_SLUGS = ['api', 'assets', 'fonts', 'images', 'procedure', 'video'
 export interface ProcedureRef {
   slug: string;
   procedure: Procedure;
-  /** Procedures shown as sections of this one's page (see procedurePages). */
-  sections?: ProcedureRef[];
 }
 
 /**
@@ -939,34 +938,28 @@ export function procedureRefs(procedures: Procedure[]): ProcedureRef[] {
 export const procedureHref = (slug: string): string => `${encodeURIComponent(slug)}/`;
 
 /**
- * The procedures that have a page of their own, each with the ones shown as its sections. A
- * section whose page does not exist (removed, or itself a section) gets its own page, so no
- * procedure is ever lost.
+ * The main procedures: their pages are the ones search engines index. An additional one whose main
+ * procedure does not exist (removed, or itself additional) counts as a main one.
  */
 export function procedurePages(procedures: Procedure[]): ProcedureRef[] {
   const refs = procedureRefs(procedures);
   const main = new Set(refs.filter((r) => !r.procedure.sectionOf?.length).map((r) => r.slug));
-  const parents = (r: ProcedureRef) => (r.procedure.sectionOf ?? []).filter((s) => main.has(s));
-  return refs
-    .filter((r) => !parents(r).length)
-    .map((page) => {
-      const sections = refs.filter((r) => parents(r).includes(page.slug));
-      return sections.length ? { ...page, sections } : page;
-    });
+  return refs.filter((r) => !(r.procedure.sectionOf ?? []).some((s) => main.has(s)));
 }
 
-/** Where each procedure is, by slug: "hairstroke/", or "mikrobleyding/#retush" for a section. */
+/**
+ * The additional procedures (touch-up, yearly upkeep, Lash Filler …). Each has a page, opened from
+ * "Процедури" and "Цени", but with noindex and not in the sitemap: the client's SEO list wants no
+ * separate search results for them.
+ */
+export function procedureSubpages(procedures: Procedure[]): ProcedureRef[] {
+  const main = new Set(procedurePages(procedures).map((r) => r.slug));
+  return procedureRefs(procedures).filter((r) => !main.has(r.slug));
+}
+
+/** The address of each procedure's page, by slug: "hairstroke/". */
 export function procedureLinks(procedures: Procedure[]): Map<string, string> {
-  const links = new Map<string, string>();
-  const pages = procedurePages(procedures);
-  for (const p of pages) links.set(p.slug, procedureHref(p.slug));
-  for (const r of procedureRefs(procedures)) {
-    if (links.has(r.slug)) continue;
-    // the first page the admin chose for it
-    const page = r.procedure.sectionOf!.find((s) => links.has(s) && !links.get(s)!.includes('#'))!;
-    links.set(r.slug, `${procedureHref(page)}#${r.slug}`);
-  }
-  return links;
+  return new Map(procedureRefs(procedures).map((r) => [r.slug, procedureHref(r.slug)]));
 }
 
 /** The price-list prices of a procedure, joined; empty when no row is linked to it. */

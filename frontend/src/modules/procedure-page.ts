@@ -15,6 +15,7 @@ import {
   fetchSiteContent,
   parseSiteContent,
   pricedProcedures,
+  procedureLinks,
   type PhotoFiles,
   type Procedure,
 } from '../lib/site-content.ts';
@@ -98,13 +99,12 @@ export function showProcedure(
 }
 
 /**
- * Where procedure.html?p=<slug> goes on to: the page the build made for the procedure (or for the
- * one it is a section of), or null while there is none.
+ * Where procedure.html?p=<slug> goes on to: the page the build made for the procedure, or null
+ * while there is none.
  */
 export function builtTarget(built: Procedure[], latest: Procedure[], slug: string): string | null {
   const target = procedureTarget(built, slug) ?? procedureTarget(latest, slug);
-  const page = target?.replace(/\/.*$/, '');
-  return page && procedureTarget(built, page) === `${page}/` ? target : null;
+  return target && [...procedureLinks(built).values()].includes(target) ? target : null;
 }
 
 export async function initProcedurePage(
