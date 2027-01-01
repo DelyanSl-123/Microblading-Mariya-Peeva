@@ -1166,8 +1166,8 @@ function pageEditor(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
 }
 
 /**
- * "Показвай в „Свързани процедури“ на": the pages with a card of this procedure at their end. Not
- * offered while other procedures are related to this one.
+ * "Допълнителна услуга към": the main procedures it belongs to, which keeps its page out of the
+ * search engines. Not offered while other procedures belong to this one.
  */
 function sectionOfField(api: EditorApi<Procedure[]>, pi: number, item: Procedure) {
   const own = item.slug;
@@ -1178,10 +1178,10 @@ function sectionOfField(api: EditorApi<Procedure[]>, pi: number, item: Procedure
   return el(
     'fieldset',
     { class: 'edit-row__pages' },
-    el('legend', { class: 'field__label', text: 'Показвай в „Свързани процедури“ на' }),
+    el('legend', { class: 'field__label', text: 'Допълнителна услуга към' }),
     el('p', {
       class: 'field__hint',
-      text: 'Показва се като карта със снимка, заглавие и цена в края на избраните страници. С отметка нейната страница не излиза отделно в Google.',
+      text: 'С отметка страницата на тази процедура не излиза отделно в Google. Тя се отваря от „Процедури“ и „Цени“ и не се показва в страницата на основната процедура.',
     }),
     ...pages.map((page) =>
       blockCheck(

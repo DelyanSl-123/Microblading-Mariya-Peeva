@@ -58,9 +58,9 @@ export interface Procedure {
    */
   slug?: string;
   /**
-   * Slugs of the procedures on whose pages it is a card in the carousel "Свързани процедури"
-   * (e.g. the touch-up on "Микроблейдинг" and "Hairstroke"); its own page is then not for
-   * search engines (see procedureSubpages).
+   * Slugs of the procedures it is an additional service of (e.g. the touch-up of
+   * "Микроблейдинг" and "Hairstroke"). It is not shown on their pages; its own page is then not
+   * for search engines (see procedureSubpages).
    */
   sectionOf?: string[];
   /** The tab of the procedures page it is shown under. */
@@ -909,8 +909,6 @@ const RESERVED_SLUGS = ['api', 'assets', 'fonts', 'images', 'procedure', 'video'
 export interface ProcedureRef {
   slug: string;
   procedure: Procedure;
-  /** Procedures shown as cards in the carousel of this one's page (see procedurePages). */
-  sections?: ProcedureRef[];
 }
 
 /**
@@ -940,26 +938,19 @@ export function procedureRefs(procedures: Procedure[]): ProcedureRef[] {
 export const procedureHref = (slug: string): string => `${encodeURIComponent(slug)}/`;
 
 /**
- * The main procedures (their pages are the ones search engines index), each with the related ones
- * shown as cards on its page. A related one whose main procedure does not exist (removed, or
- * itself related to another) counts as a main one, so no procedure is ever lost.
+ * The main procedures: their pages are the ones search engines index. An additional one whose main
+ * procedure does not exist (removed, or itself additional) counts as a main one.
  */
 export function procedurePages(procedures: Procedure[]): ProcedureRef[] {
   const refs = procedureRefs(procedures);
   const main = new Set(refs.filter((r) => !r.procedure.sectionOf?.length).map((r) => r.slug));
-  const parents = (r: ProcedureRef) => (r.procedure.sectionOf ?? []).filter((s) => main.has(s));
-  return refs
-    .filter((r) => !parents(r).length)
-    .map((page) => {
-      const sections = refs.filter((r) => parents(r).includes(page.slug));
-      return sections.length ? { ...page, sections } : page;
-    });
+  return refs.filter((r) => !(r.procedure.sectionOf ?? []).some((s) => main.has(s)));
 }
 
 /**
- * The related procedures (touch-up, yearly upkeep, Lash Filler …). Each has a page too, which its
- * card opens (Delyan, 30 Dec), but with noindex and not in the sitemap: the client's SEO list wants
- * search engines to see them only as a part of the main procedure's page.
+ * The additional procedures (touch-up, yearly upkeep, Lash Filler …). Each has a page, opened from
+ * "Процедури" and "Цени", but with noindex and not in the sitemap: the client's SEO list wants no
+ * separate search results for them.
  */
 export function procedureSubpages(procedures: Procedure[]): ProcedureRef[] {
   const main = new Set(procedurePages(procedures).map((r) => r.slug));
@@ -1071,11 +1062,7 @@ export function renderPriceTabs(groups: PriceGroup[], links?: ReadonlyMap<string
  * edge to edge (its middle; the procedure's own page shows it whole). Without a photo (or
  * without Supabase) the first letter of the name fills the frame, so the cards stay the same size.
  */
-export function procedureCardPhoto(
-  item: Procedure,
-  urls?: PhotoUrls,
-  sizes = '(max-width: 639px) 50vw, 320px',
-): string {
+function procedureCardPhoto(item: Procedure, urls?: PhotoUrls): string {
   // the main photo (shown only here, not on the procedure's own page); without one, the first
   // photo of the procedure's carousel
   const first = item.cover ?? item.photos?.[0];
@@ -1083,7 +1070,7 @@ export function procedureCardPhoto(
     urls && first
       ? uploadPicture(first, urls, {
           alt: item.photoAlts?.[first] ?? `${item.name} преди и след`,
-          sizes,
+          sizes: '(max-width: 639px) 50vw, 320px',
           attrs: 'class="procedure-card__img" loading="lazy"',
         })
       : null;

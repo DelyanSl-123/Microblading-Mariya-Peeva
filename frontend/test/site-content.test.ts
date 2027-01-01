@@ -702,12 +702,11 @@ describe('pages of the procedures', () => {
     ]);
     expect(refs.map((r) => r.slug)).toEqual(['images-2', 'retush-2', 'retush']);
   });
-  it('related procedures are on the pages chosen for them; every procedure has its address', () => {
-    const pages = procedurePages(seo);
-    expect(pages.map((p) => [p.slug, (p.sections ?? []).map((x) => x.slug)])).toEqual([
-      ['mikrobleyding', ['retush']],
-      ['hairstroke', ['retush']],
-      ['izgubena', []],
+  it('additional procedures are not main pages, unless their main one is gone; every procedure has its address', () => {
+    expect(procedurePages(seo).map((p) => p.slug)).toEqual([
+      'mikrobleyding',
+      'hairstroke',
+      'izgubena',
     ]);
     expect(Object.fromEntries(procedureLinks(seo))).toEqual({
       mikrobleyding: 'mikrobleyding/',

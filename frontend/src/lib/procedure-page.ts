@@ -1,9 +1,10 @@
 /**
  * The own page of a procedure (/<slug>/; procedure.html?p=<slug> until the next build): its photos
  * in a carousel at the top, then its title, the box with its price, duration and how long it
- * lasts, its text, and at the end a carousel with the related procedures (touch-up, upkeep …). Everything comes from the procedures the admin edits
- * ("Процедури"), the price from the price list when a row is linked to it; pure functions,
- * rendered in the browser by modules/procedure-page.ts.
+ * lasts, and its text. The additional procedures (touch-up, upkeep …) are not shown on it (Delyan,
+ * 1 Jan). Everything comes from the procedures the admin edits ("Процедури"), the price from the
+ * price list when a row is linked to it; pure functions, rendered in the browser by
+ * modules/procedure-page.ts.
  */
 import { CONSULTATION_PAGE } from './consultation.ts';
 import {
@@ -15,7 +16,6 @@ import {
   PROCEDURES_PAGE,
   photoFile,
   procedureHref,
-  procedureCardPhoto,
   procedureLinks,
   procedurePages,
   procedurePhotos,
@@ -32,7 +32,7 @@ import { faqJsonLd, offerPrice } from './seo.ts';
 
 /**
  * The procedure an address names: by its slug or, for the addresses from before the slugs were
- * permanent, by its name. A main procedure comes with its related ones.
+ * permanent, by its name.
  */
 export function findProcedure(procedures: Procedure[], slug: string): ProcedureRef | null {
   const refs = [...procedurePages(procedures), ...procedureRefs(procedures)];
@@ -147,41 +147,12 @@ const pagePhotos = (item: Procedure): string[] =>
   (item.photos ?? []).filter((p) => p !== item.cover);
 
 const FACT_SIZES = '(max-width: 639px) 85vw, 360px';
-const RELATED_SIZES = '(max-width: 639px) 65vw, 320px';
-
-/**
- * The related procedures at the end of the page as a carousel of small cards: photo, title and
- * price, nothing else (Delyan, 30 Dec). The whole card opens the page of that procedure. All of it
- * is real text in the HTML, also the cards that are swiped to. The slug stays the card's anchor,
- * for the old links to "mikrobleyding/#retush".
- */
-export function renderRelated(refs: ProcedureRef[] | undefined, urls: PhotoUrls): string {
-  if (!refs?.length) return '';
-  const cards = refs.map((ref) => {
-    const price = ref.procedure.price?.trim();
-    const href = escapeHtml(`${urls.assetBase}${procedureHref(ref.slug)}`);
-    return (
-      `<li class="procedure-card related__card" id="${escapeHtml(ref.slug)}">` +
-      procedureCardPhoto(ref.procedure, urls, RELATED_SIZES) +
-      `<div class="procedure-card__body">` +
-      `<h3 class="procedure-card__name"><a class="related__link" href="${href}">${escapeHtml(pageHeading(ref))}</a></h3>` +
-      (price ? `<p class="related__price">${escapeHtml(price)}</p>` : '') +
-      `</div></li>`
-    );
-  });
-  return (
-    `<section class="related" aria-labelledby="related-title">` +
-    `<h2 class="related__title" id="related-title">Свързани процедури</h2>` +
-    `<ul class="related__track">${cards.join('')}</ul></section>`
-  );
-}
-
 const categoryLabel = (ref: ProcedureRef): string =>
   PRICE_CATEGORIES.find((c) => c.key === ref.procedure.category)?.label ?? '';
 
 /**
  * Inside of <article data-procedure>: the photos, breadcrumb, title (h1),
- * key facts, text, buttons and the related procedures. `base` is the site's base path (links); `supabaseUrl` and
+ * key facts, text and buttons. `base` is the site's base path (links); `supabaseUrl` and
  * `files` say where the photos are (see PhotoUrls).
  */
 export function renderProcedurePage(
@@ -223,9 +194,7 @@ export function renderProcedurePage(
     (facts ? '' : bookButton(base)) +
     `<a class="btn btn--pink" href="${escapeHtml(`${base}${CONSULTATION_PAGE}?p=${ref.slug}`)}">Безплатна консултация</a>` +
     `<a class="btn btn--outline" href="${escapeHtml(`${base}${PRICES_PAGE}#${item.category}`)}">Всички цени</a>` +
-    `</div>` +
-    renderRelated(ref.sections, urls) +
-    `</div>`
+    `</div></div>`
   );
 }
 
@@ -257,7 +226,6 @@ export const procedureSig = (ref: ProcedureRef): string =>
   JSON.stringify({
     slug: ref.slug,
     procedure: ref.procedure,
-    ...(ref.sections ? { sections: ref.sections } : {}),
   });
 
 const plain = (s: string): string =>
@@ -301,22 +269,15 @@ export function procedureJsonLd(
   if (text) service.description = text;
   if (cat) service.serviceType = cat;
   if (photos.length) service.image = photos;
-  // the procedure's own price, then the ones on the cards of the related ones
-  const offers = [ref, ...(ref.sections ?? [])].flatMap((r) => {
-    const price = offerPrice(r.procedure.price ?? '');
-    if (!Object.keys(price).length) return [];
-    const own = r === ref;
-    return [
-      {
-        '@type': 'Offer',
-        name: pageHeading(r),
-        url: own ? url : `${url}#${r.slug}`,
-        availability: 'https://schema.org/InStock',
-        ...price,
-      },
-    ];
-  });
-  if (offers.length) service.offers = offers.length === 1 ? offers[0] : offers;
+  const price = offerPrice(item.price ?? '');
+  if (Object.keys(price).length)
+    service.offers = {
+      '@type': 'Offer',
+      name: pageHeading(ref),
+      url,
+      availability: 'https://schema.org/InStock',
+      ...price,
+    };
   const questions = (item.blocks ?? []).flatMap((b) =>
     b.title?.trim().endsWith('?') ? [{ question: b.title.trim(), answer: plain(b.text) }] : [],
   );

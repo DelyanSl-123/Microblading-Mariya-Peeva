@@ -68,7 +68,7 @@ function seoFiles(siteUrl: string, load: () => Promise<SiteContent>): Plugin {
     async generateBundle() {
       const lastmod = new Date().toISOString().slice(0, 10);
       const content = await load();
-      // not the related procedures (touch-up, Lash Filler …): their pages are noindex
+      // not the additional procedures (touch-up, Lash Filler …): their pages are noindex
       const pages = procedurePages(pricedProcedures(content));
       this.emitFile({
         type: 'asset',
